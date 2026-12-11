@@ -1,0 +1,12 @@
+# Keep line endings consistent so generated files do not show as changed.
+* text=auto eol=lf
+
+# Binary assets
+*.ttf binary
+*.woff binary
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.jar binary
