@@ -37,8 +37,38 @@ Brand sources (use these exact assets, from `C:\Users\TUF\cafe-nahum`):
 | Not made for the Philippines | Senior citizen and PWD discounts computed correctly, GCash and Maya, peso formatting, a business day that runs past midnight |
 | Assumes a receipt printer | Built for handwritten receipts: it shows exactly what to write and tracks booklet numbers |
 | Crowded screens | Simple: each person sees only their job, with one main action per screen |
+| Looks like every other register | Looks and feels like Café Nahum: a paper ticket, the menu board, a cup that fills, a cake board (see §1b) |
 
 ---
+
+## 1b. Not a common POS: the signature experience
+Common POS apps all look alike: a grey grid of buttons, a list of numbers, and a back office full of tables. Café Nahum POS must look and feel like **Café Nahum**, not like a register skin. These are the ideas that make it its own, and every one of them still follows the simplicity rules in §3.
+
+- **The order is a paper ticket, not a list.** The current order looks like a café order slip, tucked in place with tape. Items are "written" onto it with a soft ink animation, and the total sits at the bottom like a handwritten sum. A finished order slides away like a slip handed to the barista.
+- **The menu is the café's menu board.** Categories and items keep the café's real menu style: the paper look by day and a chalkboard at night (Night Shift). It is not a generic tile grid. Item cards carry the drink photo and a small cup icon that shows the sizes it comes in.
+- **A cup that fills as you build.** In the drink builder a simple cup illustration changes with the choices: taller for 16oz, ice for iced, a milk layer for oat or almond, whipped cream on top. One look confirms the order is right.
+- **Regulars before buttons.** Type or tap a regular's name and the app greets them: "Hi Ana — the usual Iced Spanish Latte, less ice?" One tap adds it. Their stamp card appears right there as a little punched card.
+- **Made for handwriting.** The receipt helper is laid out exactly like the café's booklet page, so copying it is line-for-line. No store app does this.
+- **The day is a story, not a spreadsheet.** "Today at Nahum" is a notebook page:
+  - "Busy from 8 to 11 PM";
+  - "Biscoff Latte led again";
+  - "12 study sessions";
+  - "₱320 short at close — check the paid-outs".
+
+  Charts are one tap away, never the first thing shown.
+- **Study café features.** Tables show as little desks with session timers. A gentle nudge appears when a long session might want a refill. Study groups share one open tab.
+- **The cake board.** Cake orders appear as polaroids pinned on a corkboard, arranged by pickup day, with the reference photo, the dedication and the deposit status.
+- **Closing the day is a ritual.** The closing wizard ends with a calm summary card and Papa's verse (Nahum 1:7) — a quiet tribute to why the café exists.
+- **Gestures that feel natural.**
+  - Swipe a line away to remove it (with Undo).
+  - Long-press an item to add it again.
+  - Drag an order onto a table.
+  - Pull the ticket down to park it.
+- **Insights in sentences.** "Oat milk add-ons are up 20% this month", "You'll run out of matcha by Friday". The insight is written plainly first, with the number behind it.
+- **Monthly memory.** At the end of each month there is a keepsake recap card: best seller, busiest night, most loyal Nahuman (first name only, with consent), cakes made and books sold.
+- **Sound and touch with restraint.** A soft "cup down" sound when a sale completes, gentle haptics, and nothing that beeps at customers.
+
+**Guardrail:** each signature idea must make the job faster or clearer, or it is cut. Brand flavour never adds taps, hides prices or slows the counter. Night Shift and reduce-motion turn the animations down.
 
 ## 2. Platform and architecture
 - **Flutter (Dart):** one codebase for Android tablets and phones, iPad and iPhone, and Windows. iPad builds need a Mac or cloud build service only for building, not for running.
