@@ -1,0 +1,262 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nahum_domain/nahum_domain.dart';
+import 'package:nahum_ui/nahum_ui.dart';
+
+import '../cart.dart';
+
+/// The current order: lines, total and the one main action, Pay.
+class CartPanel extends ConsumerWidget {
+  const CartPanel({super.key, required this.onPay});
+
+  final VoidCallback onPay;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cart = ref.watch(cartProvider);
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            NahumSpace.lg,
+            NahumSpace.lg,
+            NahumSpace.lg,
+            NahumSpace.sm,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Order #${cart.orderNumber}',
+                  style: text.headlineMedium,
+                ),
+              ),
+              if (!cart.isEmpty)
+                TextButton(
+                  onPressed: () => _clearWithUndo(context, ref),
+                  child: const Text('Clear'),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: cart.isEmpty
+              ? const _EmptyOrder()
+              : ListView.separated(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: NahumSpace.lg,
+                  ),
+                  itemCount: cart.lines.length,
+                  separatorBuilder: (_, _) => const Divider(),
+                  itemBuilder: (context, i) =>
+                      _LineRow(index: i, line: cart.lines[i]),
+                ),
+        ),
+        Container(
+          padding: const EdgeInsets.all(NahumSpace.lg),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: scheme.outline)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Text('Total', style: text.titleLarge),
+                  const Spacer(),
+                  Text(cart.total.format(), style: text.headlineLarge!.tabular),
+                ],
+              ),
+              if (!cart.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: NahumSpace.xs),
+                  child: Text(
+                    'Includes VAT ${cart.bill.vatAmount.format()}',
+                    style: text.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.right,
+                  ),
+                ),
+              const SizedBox(height: NahumSpace.md),
+              FilledButton(
+                onPressed: cart.isEmpty ? null : onPay,
+                child: Text(
+                  cart.isEmpty
+                      ? 'Add items to start'
+                      : 'Pay  ·  ${cart.total.format()}',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _clearWithUndo(BuildContext context, WidgetRef ref) {
+    final saved = ref.read(cartProvider).lines;
+    ref.read(cartProvider.notifier).clear();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Order cleared'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              final cart = ref.read(cartProvider.notifier);
+              for (final line in saved) {
+                cart.add(line);
+              }
+            },
+          ),
+        ),
+      );
+  }
+}
+
+class _EmptyOrder extends StatelessWidget {
+  const _EmptyOrder();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(NahumSpace.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Ready when you are',
+              style: TextStyle(
+                fontFamily: 'packages/${NahumFonts.package}/${NahumFonts.hand}',
+                fontSize: 22,
+                color: scheme.primary,
+              ),
+            ),
+            const SizedBox(height: NahumSpace.sm),
+            Text(
+              'Tap an item on the menu to add it.',
+              style: text.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LineRow extends ConsumerWidget {
+  const _LineRow({required this.index, required this.line});
+
+  final int index;
+  final OrderLine line;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cart = ref.read(cartProvider.notifier);
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final details = [
+      if (line.item.variants.length > 1) line.variant.name,
+      ...line.modifiers.map((m) => m.name),
+    ].join(' · ');
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: NahumSpace.sm),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(line.item.name, style: text.titleMedium),
+                if (details.isNotEmpty)
+                  Text(
+                    details,
+                    style: text.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                const SizedBox(height: NahumSpace.xs),
+                Text(line.total.format(), style: text.bodyMedium!.tabular),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: line.quantity == 1 ? 'Remove' : 'One less',
+            onPressed: () {
+              if (line.quantity > 1) {
+                cart.setQuantity(index, line.quantity - 1);
+                return;
+              }
+              final removed = cart.removeAt(index);
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text('${removed.item.name} removed'),
+                    action: SnackBarAction(
+                      label: 'Undo',
+                      onPressed: () => cart.insertAt(index, removed),
+                    ),
+                  ),
+                );
+            },
+            icon: Icon(
+              line.quantity == 1
+                  ? Icons.delete_outline
+                  : Icons.remove_circle_outline,
+            ),
+          ),
+          SizedBox(
+            width: 28,
+            child: Text(
+              '${line.quantity}',
+              textAlign: TextAlign.center,
+              style: text.titleMedium!.tabular,
+            ),
+          ),
+          IconButton(
+            tooltip: 'One more',
+            onPressed: () => cart.setQuantity(index, line.quantity + 1),
+            icon: const Icon(Icons.add_circle_outline),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact bar shown on phones in place of the side panel.
+class CartBar extends ConsumerWidget {
+  const CartBar({super.key, required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cart = ref.watch(cartProvider);
+    if (cart.isEmpty) return const SizedBox.shrink();
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.all(NahumSpace.md),
+        child: FilledButton(
+          onPressed: onOpen,
+          child: Text(
+            'View order (${cart.itemCount})  ·  ${cart.total.format()}',
+          ),
+        ),
+      ),
+    );
+  }
+}
