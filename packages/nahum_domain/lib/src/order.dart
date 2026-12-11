@@ -1,0 +1,189 @@
+import 'money.dart';
+import 'order_line.dart';
+import 'payment.dart';
+
+/// Why an order was saved without being paid.
+enum PayLater {
+  /// Same-day tab, paid before the customer leaves.
+  tab,
+
+  /// Charged to a known customer's account, settled on another day.
+  account,
+}
+
+enum OrderStatus {
+  /// Still being built at the register.
+  open,
+
+  /// Saved to pay later, nothing paid yet.
+  unpaid,
+
+  /// Some of it paid.
+  partlyPaid,
+  paid,
+  voided,
+}
+
+/// A customer's order and the money received for it.
+final class Order {
+  Order({
+    required this.id,
+    required this.number,
+    required this.createdAt,
+    required this.lines,
+    this.customerName,
+    this.customerId,
+    this.payLater,
+    this.payments = const [],
+    this.voidReason,
+  }) {
+    if (payLater != null &&
+        (customerName == null || customerName!.trim().isEmpty)) {
+      throw ArgumentError('A pay-later order needs the customer\'s name');
+    }
+    if (payLater == PayLater.account && customerId == null) {
+      throw ArgumentError('Charging to an account needs a customer record');
+    }
+    if (paid > total) {
+      throw ArgumentError('Payments are more than the order total');
+    }
+  }
+
+  final String id;
+  final int number;
+  final DateTime createdAt;
+  final List<OrderLine> lines;
+  final String? customerName;
+  final String? customerId;
+  final PayLater? payLater;
+  final List<Payment> payments;
+  final String? voidReason;
+
+  Money get total => Money.sum(lines.map((l) => l.total));
+  Money get paid => Money.sum(payments.map((p) => p.amount));
+
+  /// What is still owed. Zero for voided orders.
+  Money get balance => isVoided ? Money.zero : total - paid;
+
+  bool get isVoided => voidReason != null;
+
+  OrderStatus get status {
+    if (isVoided) return OrderStatus.voided;
+    if (total > Money.zero && balance.isZero) return OrderStatus.paid;
+    if (paid > Money.zero) return OrderStatus.partlyPaid;
+    if (payLater != null) return OrderStatus.unpaid;
+    return OrderStatus.open;
+  }
+
+  /// Records a payment. Cash may be more than the balance (change is given);
+  /// any other method must not be more than what is owed.
+  Order pay({
+    required String paymentId,
+    required PaymentMethod method,
+    required Money tendered,
+    required DateTime at,
+    String? reference,
+    String? staffId,
+  }) {
+    if (isVoided) throw StateError('Order #$number is voided');
+    if (balance.isZero) throw StateError('Order #$number is already paid');
+    // Cash can be more than the balance: the extra comes back as change.
+    if (method.kind != PaymentKind.cash && tendered > balance) {
+      throw ArgumentError.value(
+        tendered,
+        'tendered',
+        'is more than the ${balance.format()} owed',
+      );
+    }
+    final amount = tendered < balance ? tendered : balance;
+    return _copy(
+      payments: [
+        ...payments,
+        Payment(
+          id: paymentId,
+          orderId: id,
+          method: method,
+          amount: amount,
+          tendered: tendered,
+          at: at,
+          reference: reference,
+          staffId: staffId,
+        ),
+      ],
+    );
+  }
+
+  /// Saves the order to be paid later.
+  Order savePayLater(
+    PayLater kind, {
+    required String customerName,
+    String? customerId,
+  }) => _copy(
+    payLater: kind,
+    customerName: customerName,
+    customerId: customerId ?? this.customerId,
+  );
+
+  Order voided(String reason) {
+    if (reason.trim().isEmpty) throw ArgumentError('A reason is required');
+    if (paid > Money.zero) {
+      throw StateError('Refund the payments before voiding order #$number');
+    }
+    return _copy(voidReason: reason);
+  }
+
+  Order _copy({
+    List<Payment>? payments,
+    PayLater? payLater,
+    String? customerName,
+    String? customerId,
+    String? voidReason,
+  }) => Order(
+    id: id,
+    number: number,
+    createdAt: createdAt,
+    lines: lines,
+    customerName: customerName ?? this.customerName,
+    customerId: customerId ?? this.customerId,
+    payLater: payLater ?? this.payLater,
+    payments: payments ?? this.payments,
+    voidReason: voidReason ?? this.voidReason,
+  );
+}
+
+/// Splits one payment across a customer's unpaid orders, oldest first.
+/// Returns how much goes to each order id; any amount left over (more
+/// than everything owed) is not allocated.
+Map<String, Money> allocateOldestFirst(Iterable<Order> orders, Money amount) {
+  final owed =
+      orders.where((o) => o.balance > Money.zero).toList()
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+  final result = <String, Money>{};
+  var left = amount;
+  for (final order in owed) {
+    if (left <= Money.zero) break;
+    final part = left < order.balance ? left : order.balance;
+    result[order.id] = part;
+    left -= part;
+  }
+  return result;
+}
+
+/// How old unpaid balances are.
+enum UnpaidAge {
+  today('Today'),
+  week('1–7 days'),
+  month('8–30 days'),
+  older('Over 30 days');
+
+  const UnpaidAge(this.label);
+  final String label;
+
+  /// [days] is whole business days since the order was made.
+  static UnpaidAge of(int days) => switch (days) {
+    <= 0 => today,
+    <= 7 => week,
+    <= 30 => month,
+    _ => older,
+  };
+}
