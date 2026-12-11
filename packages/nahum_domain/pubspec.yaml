@@ -1,0 +1,11 @@
+name: nahum_domain
+description: Business rules for Café Nahum OS - money, pricing, discounts, VAT and the business day.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.7.0
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0
