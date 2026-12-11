@@ -1,8 +1,8 @@
-# Café Nahum OS
+# Café Nahum POS
 
-A point-of-sale and café operating system for **Café Nahum** — beans, bakes, books — in Jaro, Iloilo City.
+A point-of-sale app for **Café Nahum** — beans, bakes, books — in Jaro, Iloilo City.
 
-One Flutter codebase runs on Windows desktop, Android phones and tablets, and iPhone/iPad. It keeps selling with no internet, syncs when the connection returns, and is built for the Philippines: QR Ph, GCash and Maya, senior citizen and PWD discounts, and BIR readings.
+It installs like any POS app from the Play Store or App Store and runs entirely on one tablet. It needs no internet, account or printer, and everything stays inside the app on the device: selling, orders, tables, menu, stock, customers, reports and backups. Receipts are handwritten, and the app shows exactly what to write.
 
 ## Status
 
@@ -12,11 +12,12 @@ Phase 0 (foundation). See the full plan in [docs/MASTER_PLAN.md](docs/MASTER_PLA
 
 | Path | What it holds |
 |---|---|
-| `apps/pos/` | The Flutter app (register, make line, customer display, back office) |
-| `packages/nahum_domain/` | Pure Dart business rules: money, pricing, discounts, tax, business day |
+| `apps/pos/` | The Flutter app (Android tablet first, also iPad, phones and Windows) |
+| `packages/nahum_domain/` | Pure Dart business rules: money, pricing, VAT and senior/PWD discounts, business day |
 | `packages/nahum_ui/` | Design tokens and components in the Café Nahum brand |
-| `supabase/seed/` | Seed data, starting with the café menu |
-| `docs/` | Plan, architecture and compliance notes |
+| `data/seed/` | The preloaded Café Nahum menu |
+| `tool/` | Scripts, such as the menu seed generator |
+| `docs/` | Plan and notes |
 
 ## Getting started
 
@@ -27,5 +28,5 @@ cd packages/nahum_domain; dart pub get; dart test
 ```
 
 ```powershell
-cd apps/pos; flutter pub get; flutter run -d windows
+cd apps/pos; flutter pub get; flutter run
 ```
