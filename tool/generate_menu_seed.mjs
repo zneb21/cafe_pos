@@ -1,5 +1,6 @@
-// Builds supabase/seed/menu.json from the Café Nahum menu (posted 2 December 2026).
+// Builds data/seed/menu.json from the Café Nahum menu (posted 2 December 2026).
 // Prices are whole pesos here and written as centavos. null = size not offered.
+// Also writes the copy bundled in the app (apps/pos/assets/data/menu.json).
 // Run: node tool/generate_menu_seed.mjs
 import { writeFileSync } from 'node:fs';
 
@@ -91,5 +92,8 @@ const seed = {
   source: 'Café Nahum menu posted on Instagram, 2 December 2026',
   currency: 'PHP', priceUnit: 'centavos', modifierGroups, categories: out,
 };
-writeFileSync(new URL('../supabase/seed/menu.json', import.meta.url), JSON.stringify(seed, null, 2) + '\n');
+const json = JSON.stringify(seed, null, 2) + '\n';
+for (const target of ['../data/seed/menu.json', '../apps/pos/assets/data/menu.json']) {
+  writeFileSync(new URL(target, import.meta.url), json);
+}
 console.log(`${out.length} categories, ${out.reduce((n, c) => n + c.items.length, 0)} items`);
