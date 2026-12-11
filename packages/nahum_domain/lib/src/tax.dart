@@ -1,0 +1,124 @@
+import 'money.dart';
+
+/// Whether the café is VAT-registered with the BIR.
+enum VatStatus { vatRegistered, nonVat }
+
+/// Philippine VAT rate in basis points (12%).
+const int vatRateBasisPoints = 1200;
+
+/// Kinds of statutory discount that remove VAT and take 20% off
+/// (senior citizen, person with disability, and similar).
+enum SpecialDiscountType {
+  seniorCitizen('Senior Citizen', 'SC'),
+  pwd('Person with Disability', 'PWD'),
+  naac('National Athletes and Coaches', 'NAAC'),
+  soloParent('Solo Parent', 'SP'),
+  medalOfValor('Medal of Valor', 'MOV');
+
+  const SpecialDiscountType(this.label, this.code);
+  final String label;
+  final String code;
+}
+
+/// Splits a VAT-inclusive amount into the sale before VAT and the VAT.
+({Money net, Money vat}) splitVat(Money vatInclusive) {
+  final net = vatInclusive.scale(10000, 10000 + vatRateBasisPoints);
+  return (net: net, vat: vatInclusive - net);
+}
+
+/// The money breakdown of a bill, as printed on the sales invoice
+/// and counted in the X and Z readings.
+final class BillTotals {
+  const BillTotals({
+    required this.grossSales,
+    required this.vatableSales,
+    required this.vatAmount,
+    required this.vatExemptSales,
+    required this.vatExemption,
+    required this.specialDiscount,
+    required this.amountDue,
+  });
+
+  /// Sum of the menu prices (VAT included).
+  final Money grossSales;
+
+  /// Sales subject to VAT, before VAT.
+  final Money vatableSales;
+  final Money vatAmount;
+
+  /// The discounted customer's share, with VAT taken out.
+  final Money vatExemptSales;
+
+  /// VAT removed from the discounted share ("Less: VAT exemption").
+  final Money vatExemption;
+
+  /// The 20% statutory discount ("Less: 20% SC/PWD discount").
+  final Money specialDiscount;
+
+  final Money amountDue;
+}
+
+/// Computes a bill where [eligibleGross] of [grossSales] belongs to
+/// customers with a statutory 20% discount.
+///
+/// For a VAT-registered café the eligible share has its VAT removed first,
+/// then 20% is taken off the VAT-exempt amount. For a non-VAT café the
+/// 20% is taken off the eligible share directly.
+BillTotals computeBill({
+  required Money grossSales,
+  Money eligibleGross = Money.zero,
+  VatStatus vatStatus = VatStatus.vatRegistered,
+  int discountBasisPoints = 2000,
+}) {
+  if (eligibleGross.isNegative || eligibleGross > grossSales) {
+    throw ArgumentError.value(
+      eligibleGross,
+      'eligibleGross',
+      'must be between zero and the gross sales',
+    );
+  }
+  final regular = grossSales - eligibleGross;
+
+  if (vatStatus == VatStatus.nonVat) {
+    final discount = eligibleGross.percent(discountBasisPoints);
+    return BillTotals(
+      grossSales: grossSales,
+      vatableSales: Money.zero,
+      vatAmount: Money.zero,
+      vatExemptSales: Money.zero,
+      vatExemption: Money.zero,
+      specialDiscount: discount,
+      amountDue: grossSales - discount,
+    );
+  }
+
+  final regularSplit = splitVat(regular);
+  final eligibleSplit = splitVat(eligibleGross);
+  final discount = eligibleSplit.net.percent(discountBasisPoints);
+
+  return BillTotals(
+    grossSales: grossSales,
+    vatableSales: regularSplit.net,
+    vatAmount: regularSplit.vat,
+    vatExemptSales: eligibleSplit.net,
+    vatExemption: eligibleSplit.vat,
+    specialDiscount: discount,
+    amountDue: regular + eligibleSplit.net - discount,
+  );
+}
+
+/// The share of a shared bill that belongs to discounted diners when
+/// items cannot be assigned to one person: `gross × eligible / diners`.
+Money groupEligibleShare({
+  required Money sharedGross,
+  required int eligibleDiners,
+  required int totalDiners,
+}) {
+  if (totalDiners <= 0 || eligibleDiners < 0 || eligibleDiners > totalDiners) {
+    throw ArgumentError(
+      'eligibleDiners must be between 0 and totalDiners, '
+      'and totalDiners must be positive',
+    );
+  }
+  return sharedGross.scale(eligibleDiners, totalDiners);
+}
