@@ -140,8 +140,12 @@ Main navigation is a side rail on desktop and tablet landscape, and a bottom bar
 - **Cash:** quick amounts (Exact, ₱100/200/500/1000) and a large change-due display.
 - **GCash / Maya:** the app shows the café's own QR image, saved in Settings, full screen for the customer to scan with their own phone. The cashier checks the customer's confirmation and enters the reference number. The device itself stays offline.
 - **Card (external terminal):** record the reference and last 4 digits only.
+- **Bank transfer:** for events and bulk orders, with the reference recorded.
 - **Other tenders:** split payments, deposits (cakes, events), gift vouchers and store credit.
-- **Refunds and voids:** owner or manager PIN and a reason required, always logged.
+- **Payment methods are a list the owner controls:** turn methods on or off, rename them, and set an optional fee % per method (for example GCash or card fees) so reports can show the estimated amount actually received.
+- **Every payment records** its method, amount, time, staff member and reference, so all money reports come from real payment records.
+- **Refunds and voids:** owner or manager PIN and a reason required, always logged, and refunded by method.
+- **Paying later:** see §5.15.
 
 ### 5.3 Handwritten receipt helper
 - After payment, a **"Write the receipt"** card shows exactly what to copy into the booklet:
@@ -168,7 +172,12 @@ Main navigation is a side rail on desktop and tablet landscape, and a bottom bar
 ### 5.6 Opening and closing the day
 - **Open the day:** starting cash.
 - **During the day:** cash in, cash out and expenses with reasons.
-- **Closing wizard:** count cash by peso denomination, then see expected vs counted and over/short.
+- **Closing wizard:**
+  1. **Blind count:** count the cash by peso denomination *before* the app shows what it expects, so the count stays honest.
+  2. **Expected vs counted:** see over/short, with a note required when the difference is above a threshold the owner sets.
+  3. **Check e-wallets:** tick off any GCash or Maya references not yet checked against the café's GCash/Maya app.
+  4. **Unpaid orders:** every unpaid order must be collected, charged to a customer account or voided (with a reason). Nothing is silently lost.
+  5. **Float and deposit:** choose the float to leave for tomorrow, and the app shows how much cash to take out (to the safe or bank).
 - **Daily summary:** an X/Z-style summary for the books, covering sales by payment type, discounts by type, voids, refunds, and the first and last booklet numbers used.
 - **Business day:** the cutoff defaults to 5AM, so a 1AM sale counts toward the night before.
 
@@ -242,6 +251,52 @@ Main navigation is a side rail on desktop and tablet landscape, and a bottom bar
 
 ---
 
+### 5.15 Pay later: unpaid orders, tabs and customer accounts
+Some customers want their order now and to pay later. The app keeps every unpaid order safe and visible until it is settled.
+- **Save without paying:** on the order, "Pay later" saves it with the customer's name (required) and table or phone (optional). The order still goes to the Orders queue so the drink gets made.
+- **Two kinds of pay later:**
+  - **Tab (same day):** for study sessions and groups who pay before leaving. Open tabs show on the register and on their table, with the running total.
+  - **Charge to account (utang):** for trusted regulars who settle on another day. It must be linked to a customer record, can only be allowed by the owner or a manager, and can have a credit limit per customer.
+- **Settling:** pay a whole order or part of it, any time and with any payment method (including split). Paying a customer's balance can clear several orders at once, oldest first.
+- **Always visible:**
+  - an "Unpaid" badge with the total on the main screen;
+  - an Unpaid list grouped by customer, oldest first, with ageing (today, 1–7 days, 8–30 days, over 30 days);
+  - each customer's balance and history.
+- **Reminders without internet:** the app reminds staff when a regular with a balance is ordering. "Copy reminder" prepares a polite message the owner can paste into Messenger or SMS on their own.
+- **Rules that protect the money:**
+  - unpaid orders count as **sales** but not as **collected money**, so the drawer and e-wallet totals stay true;
+  - closing the day forces a decision on each open tab;
+  - writing off a balance needs the owner's PIN and a reason, and is logged.
+- **Receipts:** the handwritten receipt is written when the order is paid. For a charge account, the receipt helper shows each order being settled.
+
+### 5.16 Money: where the money is, at a glance
+A "Money" screen (owner and manager) answers "how much should I have, and where is it?" for today, any day, or any range.
+- **Cash on hand (expected in the drawer):** starting float + cash received (minus change given) + cash in − cash out and paid-outs − cash refunds − cash taken to the safe. It updates live, and is compared against the count at closing.
+- **Online and other payments,** each with its total, count and estimated fees:
+  - GCash
+  - Maya
+  - card
+  - bank transfer
+  - plus how many references are still unchecked.
+- **Sales vs collected:**
+  - total sales;
+  - money collected today, including old balances paid today;
+  - new unpaid amounts;
+  - total outstanding (all customer balances).
+- **Money held for later:** cake and event deposits, gift vouchers sold but not used, and store credit. This money is already in hand but not yet earned.
+- **Refunds and discounts** by method and by type.
+- **Gentle alerts:**
+  - "Drawer is over ₱X — consider moving cash to the safe";
+  - "3 GCash payments not checked yet";
+  - "Over/short on 3 of the last 7 closings";
+  - "Ana's balance is 30 days old".
+- **Trends in Reports:**
+  - payment mix over time (cash vs online);
+  - average order by method;
+  - collection rate and unpaid ageing;
+  - over/short history by day and by staff member, to spot patterns, not to punish anyone.
+- **Exports:** a daily money summary that lists, per method, what to compare against the GCash/Maya app and the bank. It is useful for the bookkeeper.
+
 ## 6. Deliberately left out
 Printers, cash drawers, kitchen screens, customer displays, card terminal integration, cloud sync, online or QR ordering, SMS or email, online payment gateways, AI services and multi-device networking. The data layer stays clean so a future version could add any of them.
 
@@ -277,7 +332,7 @@ cafe_pos/
 | Phase | Scope | Done when |
 |---|---|---|
 | 0 Foundation | Domain package, design system, menu seed, register prototype | Tests green; register works on tablet, phone and desktop layouts |
-| 1 Sell | Local database, register, drink builder, payments, receipt helper, order history, staff PINs, open and close the day | 100 sales survive app kills and restarts; daily summary matches the sales |
+| 1 Sell | Local database, register, drink builder, payment methods, pay later (tabs and accounts), Money screen, receipt helper, order history, staff PINs, open and close the day | 100 sales survive app kills and restarts; expected cash, per-method totals and unpaid balances match the payments exactly |
 | 2 Orders & tables | Orders queue, tables, park/split/merge, all discounts, voids and refunds, audit log | Senior/PWD scenarios pass; a new cashier finishes a sale unaided |
 | 3 Back office | Menu editing, reports dashboard, expenses, backups and restore, setup wizard | Backup → wipe → restore gives identical data |
 | 4 Stock | Inventory, recipes, automatic deduction, counts, costing, menu engineering | Usage report correct on a test week |
@@ -301,7 +356,7 @@ cafe_pos/
 ---
 
 ## 11. Verification
-- **Unit tests:** pricing, modifiers, senior/PWD and VAT maths (including group bills), split bills, rounding, the business day across midnight, daily totals, receipt-number gap detection.
+- **Unit tests:** expected cash on hand, per-method totals, partial and later payments, unpaid ageing, sales vs collected, pricing, modifiers, senior/PWD and VAT maths (including group bills), split bills, rounding, the business day across midnight, daily totals, receipt-number gap detection.
 - **Widget and golden tests:** key screens in Paper and Night Shift themes at desktop, tablet landscape, tablet portrait and phone sizes.
 - **Integration tests:** run on an Android phone emulator, an Android tablet emulator and Windows. Sale → receipt helper → close the day → report.
 - **Offline proof:**
