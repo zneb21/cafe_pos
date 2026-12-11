@@ -8,7 +8,7 @@ void main() {
   late MenuCatalog catalog;
 
   setUpAll(() {
-    final file = File('../../supabase/seed/menu.json');
+    final file = File('../../data/seed/menu.json');
     catalog = MenuCatalog.fromJson(
       jsonDecode(file.readAsStringSync()) as Map<String, Object?>,
     );
