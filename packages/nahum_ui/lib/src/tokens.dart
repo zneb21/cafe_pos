@@ -32,8 +32,17 @@ abstract final class NahumFonts {
   static const hand = 'Gorditas';
   static const package = 'nahum_ui';
 
-  /// Used for any character the brand subsets lack (for example ₱).
-  static const fallback = ['Segoe UI', 'Roboto', '.SF UI Text', 'Noto Sans'];
+  static const peso = 'NahumPeso';
+
+  /// Fonts tried, in order, for characters the brand fonts lack. Nahum Peso
+  /// comes first so ₱ always matches Poppins; system fonts cover the rest.
+  static const fallback = [
+    'packages/$package/$peso',
+    'Segoe UI',
+    'Roboto',
+    '.SF UI Text',
+    'Noto Sans',
+  ];
 }
 
 /// 8-point spacing scale.

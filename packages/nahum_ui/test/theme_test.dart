@@ -40,6 +40,19 @@ void main() {
         expect(theme.textTheme.displayLarge!.fontFamily, contains('Cubano'));
         expect(theme.textTheme.bodyMedium!.fontFamily, contains('Poppins'));
       });
+
+      test('the peso sign comes from Nahum Peso first', () {
+        for (final style in [
+          theme.textTheme.bodyMedium!,
+          theme.textTheme.displayLarge!,
+          theme.textTheme.labelLarge!,
+        ]) {
+          expect(
+            style.fontFamilyFallback!.first,
+            'packages/nahum_ui/NahumPeso',
+          );
+        }
+      });
     });
   }
 
