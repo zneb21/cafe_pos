@@ -1,0 +1,106 @@
+import 'package:drift/drift.dart';
+
+/// All money columns hold whole centavos. Names and prices are copied onto
+/// each order when it is made, so editing the menu later never changes
+/// past sales or receipts.
+
+@DataClassName('OrderRow')
+class Orders extends Table {
+  TextColumn get id => text()();
+  IntColumn get number => integer()();
+
+  /// The business day the order belongs to, as yyyy-mm-dd.
+  TextColumn get businessDate => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get customerName => text().nullable()();
+  TextColumn get customerId => text().nullable()();
+
+  /// 'tab' or 'account' when saved to pay later.
+  TextColumn get payLater => text().nullable()();
+  TextColumn get voidReason => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('OrderLineRow')
+class OrderLines extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get orderId =>
+      text().references(Orders, #id, onDelete: KeyAction.cascade)();
+  IntColumn get position => integer()();
+  TextColumn get itemId => text()();
+  TextColumn get itemName => text()();
+  TextColumn get categoryId => text()();
+  TextColumn get station => text()();
+  TextColumn get variantId => text()();
+  TextColumn get variantName => text()();
+  IntColumn get variantPrice => integer()();
+  IntColumn get quantity => integer()();
+  TextColumn get note => text().nullable()();
+}
+
+@DataClassName('LineModifierRow')
+class LineModifiers extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get lineId =>
+      integer().references(OrderLines, #id, onDelete: KeyAction.cascade)();
+  IntColumn get position => integer()();
+  TextColumn get modifierId => text()();
+  TextColumn get name => text()();
+  IntColumn get price => integer()();
+}
+
+@DataClassName('PaymentRow')
+class Payments extends Table {
+  TextColumn get id => text()();
+  TextColumn get orderId => text().references(Orders, #id)();
+  TextColumn get methodId => text()();
+  TextColumn get methodName => text()();
+  TextColumn get methodKind => text()();
+  IntColumn get feeBasisPoints => integer().withDefault(const Constant(0))();
+  IntColumn get amount => integer()();
+  IntColumn get tendered => integer()();
+  DateTimeColumn get at => dateTime()();
+  TextColumn get reference => text().nullable()();
+  TextColumn get staffId => text().nullable()();
+  BoolColumn get verified => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('CashMovementRow')
+class CashMovements extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get kind => text()();
+  IntColumn get amount => integer()();
+  DateTimeColumn get at => dateTime()();
+  TextColumn get reason => text()();
+}
+
+@DataClassName('RefundRow')
+class Refunds extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get orderId => text().references(Orders, #id)();
+  TextColumn get methodId => text()();
+  TextColumn get methodName => text()();
+  TextColumn get methodKind => text()();
+  IntColumn get amount => integer()();
+  DateTimeColumn get at => dateTime()();
+  TextColumn get reason => text()();
+}
+
+/// One row per business day: the starting cash and how the day closed.
+@DataClassName('BusinessDayRow')
+class BusinessDays extends Table {
+  TextColumn get date => text()();
+  IntColumn get float => integer()();
+  DateTimeColumn get openedAt => dateTime()();
+  DateTimeColumn get closedAt => dateTime().nullable()();
+  IntColumn get countedCash => integer().nullable()();
+  TextColumn get closingNote => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {date};
+}
