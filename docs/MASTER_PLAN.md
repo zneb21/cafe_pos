@@ -1,6 +1,6 @@
 # Café Nahum POS — master plan
 
-> A point-of-sale **app**, like the ones on the Play Store and App Store (Loyverse, Square POS, StoreHub), installed on one tablet at the counter. It works fully offline, needs no account, internet or printer, and keeps everything inside the app. We build it better than those apps: made for this café, simpler to use, and complete without a subscription or a website back office.
+> A point-of-sale **app**, like the ones on the Play Store and App Store (Loyverse, Square POS, StoreHub), installed on a single device at the counter — a phone, a tablet or a desktop/laptop. It works fully offline, needs no account, internet or printer, and keeps everything inside the app. We build it better than those apps: made for this café, simpler to use, and complete without a subscription or a website back office.
 
 ---
 
@@ -12,11 +12,11 @@
 | Decision | Choice |
 |---|---|
 | Kind of product | A POS app installed from the Play Store or App Store (or as an APK) |
-| Device | One tablet runs everything (Android tablet first, iPad too). The same app also runs on phones and Windows, and each install stands alone |
+| Device | Any single device runs everything: Android or iOS phone, Android tablet or iPad, or a Windows desktop/laptop (macOS too). Phone, tablet and desktop are all first-class, each with its own layout. Each install stands alone and keeps its own data |
 | Internet | Not needed, ever. No cloud, no sync, no online services, no account sign-up |
 | Data | Stored only on the device, in an encrypted local database |
 | Receipts | Handwritten. The café writes them in its own receipt or invoice booklet. The app does not print |
-| Hardware | None besides the tablet. No printer, cash drawer, kitchen screen, customer display or card terminal integration |
+| Hardware | None besides the device itself. No printer, cash drawer, kitchen screen, customer display or card terminal integration |
 
 Brand sources (use these exact assets, from `C:\Users\TUF\cafe-nahum`):
 - Colours from `css/universal.css`: cream `#F8EBD3`, paper `#FFF8E7`, sand `#E4C58A`, tan `#F3DFB8`, rust `#89330A`, rust-dark `#6B2606`, orange `#D0680F`, olive `#4F5A1E`, text `#3B2414`. Radii 14/10/pill. Motion 150/250/400ms.
@@ -71,7 +71,7 @@ Common POS apps all look alike: a grey grid of buttons, a list of numbers, and a
 **Guardrail:** each signature idea must make the job faster or clearer, or it is cut. Brand flavour never adds taps, hides prices or slows the counter. Night Shift and reduce-motion turn the animations down.
 
 ## 2. Platform and architecture
-- **Flutter (Dart):** one codebase for Android tablets and phones, iPad and iPhone, and Windows. iPad builds need a Mac or cloud build service only for building, not for running.
+- **Flutter (Dart):** one codebase for Android phones and tablets, iPhone and iPad, Windows and macOS. iOS and macOS builds need a Mac, or a cloud build service, only for building, not for running.
 - **Local database:** SQLite through Drift, encrypted with SQLCipher. Photos are kept in the app's private storage.
 - **State and navigation:** Riverpod and go_router.
 - **Offline by design:** the Android release build has no INTERNET permission. This proves nothing leaves the device.
@@ -107,10 +107,10 @@ These rules come before any feature and win any conflict with one.
 ## 4. Design language
 - **Feel:** "paper café, professional counter." Cream and paper surfaces, rust primary, olive for success, orange for attention. A faint paper grain. Tape and polaroid touches only in empty states and celebrations.
 - **Type:** Cubano for titles, order numbers and totals. Poppins for the interface, with tabular figures for prices. Gorditas for small human touches ("Salamat, Nahuman!").
-- **Tablet first:**
-  - Landscape: categories, menu and order side by side.
-  - Portrait: menu with the order panel below.
-  - Phone: menu with an order bar.
+- **Every screen size is first-class:**
+  - Desktop/laptop: categories, menu and order side by side, with keyboard shortcuts (`/` search, `Enter` pay) and mouse hover.
+  - Tablet landscape: menu and order side by side. Tablet portrait: menu with the order panel below.
+  - Phone: one column with an order bar at the bottom, designed for one hand, with all the same features.
 - **Ergonomics:** 48dp minimum tap targets (56dp for register buttons), press scale 0.96, light haptics, WCAG AA contrast, reduce-motion support, large-text mode.
 - **Themes:**
   - Paper (day).
@@ -121,7 +121,7 @@ These rules come before any feature and win any conflict with one.
 ---
 
 ## 5. App sections and features
-Main navigation is a side rail in tablet landscape and a bottom bar on phones. Each role sees only its own sections.
+Main navigation is a side rail on desktop and tablet landscape, and a bottom bar on phones and tablet portrait. Each role sees only its own sections.
 
 ### 5.1 Sell (register)
 - **Browsing:** menu by category, search that ignores accents, favourites, and a "popular now" row based on this device's own sales history.
@@ -138,7 +138,7 @@ Main navigation is a side rail in tablet landscape and a bottom bar on phones. E
 
 ### 5.2 Payments (recorded, not processed)
 - **Cash:** quick amounts (Exact, ₱100/200/500/1000) and a large change-due display.
-- **GCash / Maya:** the app shows the café's own QR image, saved in Settings, full screen for the customer to scan with their own phone. The cashier checks the customer's confirmation and enters the reference number. The tablet itself stays offline.
+- **GCash / Maya:** the app shows the café's own QR image, saved in Settings, full screen for the customer to scan with their own phone. The cashier checks the customer's confirmation and enters the reference number. The device itself stays offline.
 - **Card (external terminal):** record the reference and last 4 digits only.
 - **Other tenders:** split payments, deposits (cakes, events), gift vouchers and store credit.
 - **Refunds and voids:** owner or manager PIN and a reason required, always logged.
@@ -154,7 +154,7 @@ Main navigation is a side rail in tablet landscape and a bottom bar on phones. E
 - **Show receipt:** a full-screen digital receipt the customer can look at, or photograph.
 - **Order history:** search by number, name, date or amount, and reprint the "write" card if a receipt must be rewritten.
 
-### 5.4 Orders (making queue on the same tablet)
+### 5.4 Orders (making queue on the same device)
 - Every paid or parked order appears as **New → Making → Ready → Done**, with timers.
 - Identical drinks are grouped across orders, e.g. "3× Iced Spanish Latte".
 - Modifiers are emphasised.
@@ -174,7 +174,7 @@ Main navigation is a side rail in tablet landscape and a bottom bar on phones. E
 
 ### 5.7 Staff (on the device)
 - Owner, Manager, Cashier and Barista roles, with an editable permission list.
-- Quick PIN switching on the shared tablet, with auto-lock when idle.
+- Quick PIN switching on the shared device, with auto-lock when idle.
 - Time clock (in, out, breaks) with hours and night-differential totals for payroll (10PM–6AM).
 - Sales per staff member.
 - An audit log of sensitive actions.
@@ -237,7 +237,7 @@ Main navigation is a side rail in tablet landscape and a bottom bar on phones. E
   - automatic daily backups kept on the device (last 14 days);
   - a "Back up now" button that saves an encrypted backup file to the device, an SD card or USB, or anywhere the owner chooses to share it;
   - a step-by-step restore.
-- Export of all data as CSV, and a guide for moving the app to a new tablet with a backup file.
+- Export of all data as CSV, and a guide for moving the app to a new device with a backup file (for example from a phone to a desktop).
 - Help inside the app (offline guides), the first-run tour, and Training mode.
 
 ---
@@ -302,8 +302,8 @@ cafe_pos/
 
 ## 11. Verification
 - **Unit tests:** pricing, modifiers, senior/PWD and VAT maths (including group bills), split bills, rounding, the business day across midnight, daily totals, receipt-number gap detection.
-- **Widget and golden tests:** key screens in Paper and Night Shift themes at tablet landscape, tablet portrait and phone sizes.
-- **Integration tests:** run on an Android tablet emulator and on Windows. Sale → receipt helper → close the day → report.
+- **Widget and golden tests:** key screens in Paper and Night Shift themes at desktop, tablet landscape, tablet portrait and phone sizes.
+- **Integration tests:** run on an Android phone emulator, an Android tablet emulator and Windows. Sale → receipt helper → close the day → report.
 - **Offline proof:**
   - confirm the release APK has no INTERNET permission;
   - run with airplane mode on;
@@ -314,7 +314,7 @@ cafe_pos/
 
 ## 12. Open questions for the owner
 - Is the café VAT-registered or non-VAT?
-- Which tablet will it run on (model and size)?
+- Which device will the café use first (phone, tablet or desktop; model and size)?
 - Stamp card or points?
 - Which delivery apps are used?
 - Does the café have a GCash or Maya QR image to load?
