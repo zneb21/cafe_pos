@@ -1,0 +1,1612 @@
+{
+  "source": "Café Nahum menu posted on Instagram, 2 December 2026",
+  "currency": "PHP",
+  "priceUnit": "centavos",
+  "modifierGroups": [
+    {
+      "id": "milk",
+      "name": "Milk substitute",
+      "minSelected": 0,
+      "maxSelected": 1,
+      "modifiers": [
+        {
+          "id": "regular-milk",
+          "name": "Regular milk",
+          "price": 4500
+        },
+        {
+          "id": "oat-milk",
+          "name": "Oat milk",
+          "price": 5000
+        },
+        {
+          "id": "almond-milk",
+          "name": "Almond milk",
+          "price": 5500
+        }
+      ]
+    },
+    {
+      "id": "add-ons",
+      "name": "Add-ons",
+      "minSelected": 0,
+      "maxSelected": 3,
+      "modifiers": [
+        {
+          "id": "biscoff-biscuit",
+          "name": "Biscoff biscuit",
+          "price": 2500
+        },
+        {
+          "id": "sinkers",
+          "name": "Sinkers",
+          "price": 2000
+        },
+        {
+          "id": "whipped-cream",
+          "name": "Whipped cream",
+          "price": 4000
+        }
+      ]
+    },
+    {
+      "id": "extras",
+      "name": "More choices",
+      "minSelected": 0,
+      "maxSelected": 2,
+      "modifiers": [
+        {
+          "id": "extra-shot",
+          "name": "Extra espresso shot",
+          "price": 4500
+        },
+        {
+          "id": "syrup",
+          "name": "Syrup",
+          "price": 1500
+        }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "house-blends",
+      "name": "Nahum House Blends",
+      "station": "bar",
+      "sortOrder": 0,
+      "items": [
+        {
+          "id": "nahum-latte",
+          "name": "Nahum Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 17500
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 15900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 17500
+            }
+          ]
+        },
+        {
+          "id": "biscoff-latte",
+          "name": "Biscoff Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 18500
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 16900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 18500
+            }
+          ]
+        },
+        {
+          "id": "coco-latte",
+          "name": "Coco Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 15900
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 13900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 15900
+            }
+          ]
+        },
+        {
+          "id": "nutella-latte",
+          "name": "Nutella Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 15900
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 13900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 15900
+            }
+          ]
+        },
+        {
+          "id": "dark-mocha",
+          "name": "Dark Mocha",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 17500
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 15900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 17500
+            }
+          ]
+        },
+        {
+          "id": "white-mocha",
+          "name": "White Mocha",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 15900
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 13900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 15900
+            }
+          ]
+        },
+        {
+          "id": "pumpkin-spice-latte",
+          "name": "Pumpkin Spice Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 16900
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 14900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 16900
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "classic-blends",
+      "name": "Classic Blends",
+      "station": "bar",
+      "sortOrder": 1,
+      "items": [
+        {
+          "id": "americano",
+          "name": "Americano",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 10900
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 9900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 9900
+            },
+            {
+              "id": "h8",
+              "name": "Hot 8oz",
+              "price": 8900
+            }
+          ]
+        },
+        {
+          "id": "coffee-latte",
+          "name": "Coffee Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 11900
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 10900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 11900
+            },
+            {
+              "id": "h8",
+              "name": "Hot 8oz",
+              "price": 10900
+            }
+          ]
+        },
+        {
+          "id": "vanilla-latte",
+          "name": "Vanilla Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 12900
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 11900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 12900
+            },
+            {
+              "id": "h8",
+              "name": "Hot 8oz",
+              "price": 11900
+            }
+          ]
+        },
+        {
+          "id": "caramel-macchiato",
+          "name": "Caramel Macchiato",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 15500
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 13900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 15500
+            },
+            {
+              "id": "h8",
+              "name": "Hot 8oz",
+              "price": 12900
+            }
+          ]
+        },
+        {
+          "id": "spanish-latte",
+          "name": "Spanish Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 15500
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 13900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 15500
+            },
+            {
+              "id": "h8",
+              "name": "Hot 8oz",
+              "price": 12900
+            }
+          ]
+        },
+        {
+          "id": "vietnamese-latte",
+          "name": "Vietnamese Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 15500
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 13900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 15500
+            },
+            {
+              "id": "h8",
+              "name": "Hot 8oz",
+              "price": 12900
+            }
+          ]
+        },
+        {
+          "id": "salted-caramel-latte",
+          "name": "Salted Caramel Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 15500
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 13900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 15500
+            },
+            {
+              "id": "h8",
+              "name": "Hot 8oz",
+              "price": 12900
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barista-specials",
+      "name": "Barista Specials",
+      "station": "bar",
+      "sortOrder": 2,
+      "items": [
+        {
+          "id": "mont-blanc",
+          "name": "Mont Blanc",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 17900
+            }
+          ]
+        },
+        {
+          "id": "seasalt-cream-latte",
+          "name": "Seasalt Cream Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 17900
+            }
+          ]
+        },
+        {
+          "id": "pistachio-cream-latte",
+          "name": "Pistachio Cream Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 19000
+            }
+          ]
+        },
+        {
+          "id": "honey-oat-latte",
+          "name": "Honey Oat Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 17000
+            }
+          ]
+        },
+        {
+          "id": "cinnamon-oat-latte",
+          "name": "Cinnamon Oat Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 16500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "matcha-series",
+      "name": "Matcha Series",
+      "station": "bar",
+      "sortOrder": 3,
+      "items": [
+        {
+          "id": "matcha-latte",
+          "name": "Matcha Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 13900
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 12900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 13900
+            }
+          ]
+        },
+        {
+          "id": "matcha-oat-latte",
+          "name": "Matcha Oat Latte",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 17900
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 16900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 17900
+            }
+          ]
+        },
+        {
+          "id": "dirty-matcha",
+          "name": "Dirty Matcha",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 17900
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 16900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 17900
+            }
+          ]
+        },
+        {
+          "id": "caramel-matcha",
+          "name": "Caramel Matcha",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 15500
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 13900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 15500
+            }
+          ]
+        },
+        {
+          "id": "seasalt-cream-matcha",
+          "name": "Seasalt Cream Matcha",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 16900
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 15900
+            }
+          ]
+        },
+        {
+          "id": "strawberry-matcha",
+          "name": "Strawberry Matcha",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 15900
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 14900
+            }
+          ]
+        },
+        {
+          "id": "biscoff-matcha",
+          "name": "Biscoff Matcha",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 18500
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 16900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 18500
+            }
+          ]
+        },
+        {
+          "id": "coco-matcha",
+          "name": "Coco Matcha",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 16900
+            },
+            {
+              "id": "i12",
+              "name": "Iced 12oz",
+              "price": 15900
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "milk-drinks",
+      "name": "Milk Drinks",
+      "station": "bar",
+      "sortOrder": 4,
+      "items": [
+        {
+          "id": "biscoff-milk",
+          "name": "Biscoff Milk",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 11900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 11900
+            }
+          ]
+        },
+        {
+          "id": "nutella-milk",
+          "name": "Nutella Milk",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 11900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 11900
+            }
+          ]
+        },
+        {
+          "id": "strawberry-milk",
+          "name": "Strawberry Milk",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 11900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 11900
+            }
+          ]
+        },
+        {
+          "id": "dark-chocolate-milk",
+          "name": "Dark Chocolate Milk",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 11900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 11900
+            }
+          ]
+        },
+        {
+          "id": "white-chocolate-milk",
+          "name": "White Chocolate Milk",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "milk",
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "i16",
+              "name": "Iced 16oz",
+              "price": 11900
+            },
+            {
+              "id": "h12",
+              "name": "Hot 12oz",
+              "price": 11900
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fruit-tea",
+      "name": "Fruit Tea Series",
+      "station": "bar",
+      "sortOrder": 5,
+      "items": [
+        {
+          "id": "menta-cubano",
+          "name": "Menta Cubano",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons"
+          ],
+          "variants": [
+            {
+              "id": "tea",
+              "name": "Tea 16oz",
+              "price": 11900
+            },
+            {
+              "id": "soda",
+              "name": "Soda 16oz",
+              "price": 13500
+            }
+          ]
+        },
+        {
+          "id": "strawberry",
+          "name": "Strawberry",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons"
+          ],
+          "variants": [
+            {
+              "id": "tea",
+              "name": "Tea 16oz",
+              "price": 11900
+            },
+            {
+              "id": "soda",
+              "name": "Soda 16oz",
+              "price": 13500
+            }
+          ]
+        },
+        {
+          "id": "lemon-blue-ocean",
+          "name": "Lemon Blue Ocean",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons"
+          ],
+          "variants": [
+            {
+              "id": "tea",
+              "name": "Tea 16oz",
+              "price": 12900
+            },
+            {
+              "id": "soda",
+              "name": "Soda 16oz",
+              "price": 14500
+            }
+          ]
+        },
+        {
+          "id": "passionfruit",
+          "name": "Passionfruit",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons"
+          ],
+          "variants": [
+            {
+              "id": "tea",
+              "name": "Tea 16oz",
+              "price": 11900
+            },
+            {
+              "id": "soda",
+              "name": "Soda 16oz",
+              "price": 13500
+            }
+          ]
+        },
+        {
+          "id": "lychee",
+          "name": "Lychee",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons"
+          ],
+          "variants": [
+            {
+              "id": "tea",
+              "name": "Tea 16oz",
+              "price": 11900
+            },
+            {
+              "id": "soda",
+              "name": "Soda 16oz",
+              "price": 13500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frappes-shakes",
+      "name": "Milkshakes & Frappés",
+      "station": "bar",
+      "sortOrder": 6,
+      "items": [
+        {
+          "id": "biscoff-frappe",
+          "name": "Biscoff Frappé",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "o20",
+              "name": "20oz",
+              "price": 22500
+            }
+          ]
+        },
+        {
+          "id": "nutella-frappe",
+          "name": "Nutella Frappé",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "o20",
+              "name": "20oz",
+              "price": 22500
+            }
+          ]
+        },
+        {
+          "id": "dark-mocha-frappe",
+          "name": "Dark Mocha Frappé",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "o20",
+              "name": "20oz",
+              "price": 22500
+            }
+          ]
+        },
+        {
+          "id": "white-mocha-frappe",
+          "name": "White Mocha Frappé",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "o20",
+              "name": "20oz",
+              "price": 22500
+            }
+          ]
+        },
+        {
+          "id": "biscoff-milkshake",
+          "name": "Biscoff Milkshake",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "o20",
+              "name": "20oz",
+              "price": 18500
+            }
+          ]
+        },
+        {
+          "id": "nutella-milkshake",
+          "name": "Nutella Milkshake",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "o20",
+              "name": "20oz",
+              "price": 18500
+            }
+          ]
+        },
+        {
+          "id": "dark-choco-milkshake",
+          "name": "Dark Choco Milkshake",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "o20",
+              "name": "20oz",
+              "price": 18500
+            }
+          ]
+        },
+        {
+          "id": "strawberry-milkshake",
+          "name": "Strawberry Milkshake",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "o20",
+              "name": "20oz",
+              "price": 18500
+            }
+          ]
+        },
+        {
+          "id": "matcha-milkshake",
+          "name": "Matcha Milkshake",
+          "comingSoon": false,
+          "modifierGroupIds": [
+            "add-ons",
+            "extras"
+          ],
+          "variants": [
+            {
+              "id": "o20",
+              "name": "20oz",
+              "price": 18500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "snacks",
+      "name": "Snacks",
+      "station": "kitchen",
+      "sortOrder": 7,
+      "items": [
+        {
+          "id": "nahum-bacon-double-cheeseburger",
+          "name": "Nahum Bacon Double Cheeseburger",
+          "comingSoon": true,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 27500
+            }
+          ]
+        },
+        {
+          "id": "nahum-junior-burger",
+          "name": "Nahum Junior Burger",
+          "comingSoon": true,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 18500
+            }
+          ]
+        },
+        {
+          "id": "meaty-nachos",
+          "name": "Meaty Nachos",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 13500
+            }
+          ]
+        },
+        {
+          "id": "veggie-n-salsa-chips",
+          "name": "Veggie ’n Salsa Chips",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 16900
+            }
+          ]
+        },
+        {
+          "id": "potato-frenzy",
+          "name": "Potato Frenzy",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 16900
+            }
+          ]
+        },
+        {
+          "id": "potato-wedges",
+          "name": "Potato Wedges",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 16900
+            }
+          ]
+        },
+        {
+          "id": "quesadilla",
+          "name": "Quesadilla",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 16900
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sandwiches",
+      "name": "Sandwiches",
+      "station": "kitchen",
+      "sortOrder": 8,
+      "items": [
+        {
+          "id": "bacon-eggdrop",
+          "name": "Bacon Eggdrop",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 15500
+            }
+          ]
+        },
+        {
+          "id": "grilled-ham-n-cheese",
+          "name": "Grilled Ham ’n Cheese",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 16500
+            }
+          ]
+        },
+        {
+          "id": "spamwich",
+          "name": "Spamwich",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 15500
+            }
+          ]
+        },
+        {
+          "id": "french-toast-n-egg",
+          "name": "French Toast ’n Egg",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 24500
+            }
+          ]
+        },
+        {
+          "id": "biscoff-sandwich",
+          "name": "Biscoff Sandwich",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 10900
+            }
+          ]
+        },
+        {
+          "id": "nutella-sandwich",
+          "name": "Nutella Sandwich",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 10900
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "all-day-breakfast",
+      "name": "All-Day Breakfast",
+      "station": "kitchen",
+      "sortOrder": 9,
+      "items": [
+        {
+          "id": "spamsilog",
+          "name": "Spamsilog",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 9900
+            }
+          ]
+        },
+        {
+          "id": "cornsilog",
+          "name": "Cornsilog",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 9900
+            }
+          ]
+        },
+        {
+          "id": "hamsilog",
+          "name": "Hamsilog",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 9900
+            }
+          ]
+        },
+        {
+          "id": "chosilog",
+          "name": "Chosilog",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 9900
+            }
+          ]
+        },
+        {
+          "id": "tocilog",
+          "name": "Tocilog",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 9900
+            }
+          ]
+        },
+        {
+          "id": "bangsilog",
+          "name": "Bangsilog",
+          "comingSoon": true,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 13900
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rice-meals",
+      "name": "House Specialty Rice Meals",
+      "station": "kitchen",
+      "sortOrder": 10,
+      "items": [
+        {
+          "id": "chicken-pastil",
+          "name": "Chicken Pastil",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 11900
+            }
+          ]
+        },
+        {
+          "id": "cheesy-con-carne",
+          "name": "Cheesy Con Carne",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 12900
+            }
+          ]
+        },
+        {
+          "id": "chili-con-carne",
+          "name": "Chili Con Carne",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 12900
+            }
+          ]
+        },
+        {
+          "id": "bacon-egg-rice",
+          "name": "Bacon Egg Rice",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 13500
+            }
+          ]
+        },
+        {
+          "id": "hungarian-sausage",
+          "name": "Hungarian Sausage",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 14500
+            }
+          ]
+        },
+        {
+          "id": "sardine-rice",
+          "name": "Sardine Rice",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 12900
+            }
+          ]
+        },
+        {
+          "id": "extra-rice",
+          "name": "Extra Rice",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 2000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pasta",
+      "name": "Pasta",
+      "station": "kitchen",
+      "sortOrder": 11,
+      "items": [
+        {
+          "id": "chicken-cheesy-pesto",
+          "name": "Chicken Cheesy Pesto",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 19900
+            }
+          ]
+        },
+        {
+          "id": "red-tuna-pesto",
+          "name": "Red Tuna Pesto",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 19900
+            }
+          ]
+        },
+        {
+          "id": "nahum-red-sauce",
+          "name": "Nahum Red Sauce",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 19900
+            }
+          ]
+        },
+        {
+          "id": "italian-carbonara",
+          "name": "Italian Carbonara",
+          "comingSoon": false,
+          "modifierGroupIds": [],
+          "variants": [
+            {
+              "id": "one",
+              "name": "Regular",
+              "price": 22000
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
