@@ -10,6 +10,7 @@ import '../day/day_providers.dart';
 import '../payments/payment_photos_screen.dart';
 import '../receipt/receipt_helper_screen.dart';
 import '../register/checkout.dart';
+import '../register/widgets/cart_panel.dart' show discountCodes;
 import '../register/widgets/pay_sheet.dart';
 import '../register/widgets/sale_done_dialog.dart';
 import 'history_providers.dart';
@@ -72,7 +73,7 @@ class _Detail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final order = detail.order;
     final text = Theme.of(context).textTheme;
-    final bill = computeBill(grossSales: order.total);
+    final bill = order.bill;
 
     return Center(
       child: ConstrainedBox(
@@ -99,8 +100,21 @@ class _Detail extends ConsumerWidget {
                   children: [
                     for (final line in order.lines) _LineRow(line: line),
                     const Divider(),
+                    if (order.discount != null) ...[
+                      _Amount('Subtotal', order.subtotal),
+                      _Amount(
+                        'Discount: ${discountCodes(order.discount!)}',
+                        order.subtotal - order.total,
+                      ),
+                    ],
                     _Amount('Total', order.total, strong: true),
                     _Amount('VAT included', bill.vatAmount),
+                    if (order.discount case final StatutoryDiscount d)
+                      for (final h in d.holders)
+                        Text(
+                          '${h.type.code} ID No. ${h.idNumber}  ·  ${h.name}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                     if (order.paid > Money.zero &&
                         order.balance > Money.zero) ...[
                       _Amount('Paid so far', order.paid),

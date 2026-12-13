@@ -70,7 +70,9 @@ class _RegisterLayout extends ConsumerWidget {
 
     final Sale sale;
     try {
-      sale = await ref.read(checkoutProvider).sell(cart.lines, result);
+      sale = await ref
+          .read(checkoutProvider)
+          .sell(cart.lines, result, discount: cart.discount);
     } catch (e) {
       // The cart stays as it was, so nothing is lost; try again.
       if (context.mounted) {
@@ -91,9 +93,11 @@ class _RegisterLayout extends ConsumerWidget {
   Future<void> _payLater(BuildContext context, WidgetRef ref) async {
     final name = await askPayLaterName(context);
     if (name == null || !context.mounted) return;
-    final lines = ref.read(cartProvider).lines;
+    final cart = ref.read(cartProvider);
     try {
-      final order = await ref.read(checkoutProvider).saveForLater(lines, name);
+      final order = await ref
+          .read(checkoutProvider)
+          .saveForLater(cart.lines, name, discount: cart.discount);
       ref.read(cartProvider.notifier).clear();
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

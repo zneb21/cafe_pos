@@ -3,17 +3,25 @@ import 'package:nahum_domain/nahum_domain.dart';
 
 /// The order being built at the register.
 final class CartState {
-  const CartState({this.lines = const []});
+  const CartState({this.lines = const [], this.discount});
 
   final List<OrderLine> lines;
 
+  /// A senior/PWD or promo discount for this order, if any.
+  final OrderDiscount? discount;
+
   bool get isEmpty => lines.isEmpty;
   int get itemCount => lines.fold(0, (n, l) => n + l.quantity);
-  Money get total => Money.sum(lines.map((l) => l.total));
-  BillTotals get bill => computeBill(grossSales: total);
+
+  /// Before any discount.
+  Money get subtotal => Money.sum(lines.map((l) => l.total));
+  BillTotals get bill => billFor(lines, discount);
+
+  /// What the customer pays.
+  Money get total => bill.amountDue;
 
   CartState copyWith({List<OrderLine>? lines}) =>
-      CartState(lines: lines ?? this.lines);
+      CartState(lines: lines ?? this.lines, discount: discount);
 }
 
 final cartProvider = NotifierProvider<Cart, CartState>(Cart.new);
@@ -50,6 +58,7 @@ class Cart extends Notifier<CartState> {
     final lines = [...state.lines];
     final removed = lines.removeAt(index);
     state = state.copyWith(lines: lines);
+    _dropItemDiscount();
     return removed;
   }
 
@@ -57,9 +66,22 @@ class Cart extends Notifier<CartState> {
     final lines = [...state.lines];
     lines.insert(index.clamp(0, lines.length), line);
     state = state.copyWith(lines: lines);
+    _dropItemDiscount();
   }
 
-  void clear() => state = state.copyWith(lines: const []);
+  void clear() => state = const CartState();
+
+  void setDiscount(OrderDiscount? discount) =>
+      state = CartState(lines: state.lines, discount: discount);
+
+  /// Line positions shift when a line is removed or put back, so a
+  /// discount tied to particular items no longer fits and is dropped.
+  void _dropItemDiscount() {
+    final d = state.discount;
+    if (d is StatutoryDiscount && d.lineIndexes != null) {
+      state = CartState(lines: state.lines);
+    }
+  }
 
   static bool _sameChoice(OrderLine a, OrderLine b) =>
       a.item.id == b.item.id &&

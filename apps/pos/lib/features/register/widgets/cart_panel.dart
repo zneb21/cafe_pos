@@ -5,6 +5,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../cart.dart';
 import '../checkout.dart';
+import 'discount_sheet.dart';
 
 /// The current order: lines, total and the one main action, Pay.
 class CartPanel extends ConsumerWidget {
@@ -69,6 +70,25 @@ class CartPanel extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (cart.discount != null) ...[
+                _SmallRow('Subtotal', cart.subtotal.format()),
+                if (!cart.bill.vatExemption.isZero)
+                  _SmallRow(
+                    'Less: VAT exemption',
+                    '−${cart.bill.vatExemption.format()}',
+                  ),
+                if (!cart.bill.specialDiscount.isZero)
+                  _SmallRow(
+                    'Less: 20% ${discountCodes(cart.discount!)} discount',
+                    '−${cart.bill.specialDiscount.format()}',
+                  ),
+                if (!cart.bill.otherDiscount.isZero)
+                  _SmallRow(
+                    'Less: ${(cart.discount! as ManualDiscount).kind.label}',
+                    '−${cart.bill.otherDiscount.format()}',
+                  ),
+                const SizedBox(height: NahumSpace.xs),
+              ],
               Row(
                 children: [
                   Text('Total', style: text.titleLarge),
@@ -98,9 +118,28 @@ class CartPanel extends ConsumerWidget {
               ),
               if (!cart.isEmpty) ...[
                 const SizedBox(height: NahumSpace.sm),
-                OutlinedButton(
-                  onPressed: onPayLater,
-                  child: const Text('Pay later'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _discount(context, ref),
+                        child: Text(
+                          cart.discount == null
+                              ? 'Discount'
+                              : 'Discount: ${discountCodes(cart.discount!)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: NahumSpace.sm),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: onPayLater,
+                        child: const Text('Pay later'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ],
@@ -108,6 +147,18 @@ class CartPanel extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  Future<void> _discount(BuildContext context, WidgetRef ref) async {
+    final cart = ref.read(cartProvider);
+    final result = await showDiscountSheet(
+      context,
+      lines: cart.lines,
+      current: cart.discount,
+    );
+    if (result != null) {
+      ref.read(cartProvider.notifier).setDiscount(result.discount);
+    }
   }
 
   void _clearWithUndo(BuildContext context, WidgetRef ref) {
@@ -269,6 +320,32 @@ class CartBar extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "SC", "SC + PWD" or "Promo", for short labels.
+String discountCodes(OrderDiscount discount) => switch (discount) {
+  final StatutoryDiscount d => {
+    for (final h in d.holders) h.type.code,
+  }.join(' + '),
+  final ManualDiscount d => d.kind.label,
+};
+
+class _SmallRow extends StatelessWidget {
+  const _SmallRow(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyMedium!;
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: style)),
+        Text(value, style: style.tabular),
+      ],
     );
   }
 }

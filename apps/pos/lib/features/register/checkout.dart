@@ -44,13 +44,21 @@ class Checkout {
   final Ref _ref;
 
   /// A new order, paid now.
-  Future<Sale> sell(List<OrderLine> lines, PaymentResult result) async =>
-      _record(await _newOrder(lines), result);
+  Future<Sale> sell(
+    List<OrderLine> lines,
+    PaymentResult result, {
+    OrderDiscount? discount,
+  }) async => _record(await _newOrder(lines, discount), result);
 
   /// A new order saved under [customerName] to be paid later, as a tab.
-  Future<Order> saveForLater(List<OrderLine> lines, String customerName) async {
+  Future<Order> saveForLater(
+    List<OrderLine> lines,
+    String customerName, {
+    OrderDiscount? discount,
+  }) async {
     final order = (await _newOrder(
       lines,
+      discount,
     )).savePayLater(PayLater.tab, customerName: customerName.trim());
     await _ref.read(databaseProvider).saveOrder(order);
     _refresh();
@@ -69,7 +77,10 @@ class Checkout {
     return ok;
   }
 
-  Future<Order> _newOrder(List<OrderLine> lines) async {
+  Future<Order> _newOrder(
+    List<OrderLine> lines,
+    OrderDiscount? discount,
+  ) async {
     final now = _ref.read(clockProvider)();
     return Order(
       id: newId(),
@@ -77,6 +88,7 @@ class Checkout {
       createdAt: now,
       lines: lines,
       staffId: _ref.read(currentStaffProvider)?.id,
+      discount: discount,
     );
   }
 

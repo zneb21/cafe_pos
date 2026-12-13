@@ -90,7 +90,8 @@ class _ReceiptCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final bill = computeBill(grossSales: order.total);
+    final bill = order.bill;
+    final discount = order.discount;
     final d = order.createdAt;
 
     Widget row(String label, Money amount, {bool strong = false}) {
@@ -157,13 +158,34 @@ class _ReceiptCard extends StatelessWidget {
                 ),
               ),
             const Divider(),
+            if (discount != null) ...[
+              row('Total sales', bill.grossSales),
+              if (!bill.vatExemption.isZero)
+                row('Less: VAT exemption', bill.vatExemption),
+              if (!bill.specialDiscount.isZero)
+                row('Less: 20% discount', bill.specialDiscount),
+              if (discount is ManualDiscount)
+                row(
+                  'Less: ${discount.kind.label.toLowerCase()} discount',
+                  bill.otherDiscount,
+                ),
+              const SizedBox(height: NahumSpace.sm),
+            ],
             row('VATable sales', bill.vatableSales),
             row('VAT (12%)', bill.vatAmount),
             if (!bill.vatExemptSales.isZero)
               row('VAT-exempt sales', bill.vatExemptSales),
-            if (!bill.specialDiscount.isZero)
-              row('Less: discount', bill.specialDiscount),
             row('Total amount due', bill.amountDue, strong: true),
+            if (discount is StatutoryDiscount) ...[
+              const SizedBox(height: NahumSpace.sm),
+              for (final h in discount.holders)
+                Text(
+                  '${h.type.code} ID No. ${h.idNumber}  ·  ${h.name}',
+                  style: text.bodyLarge,
+                ),
+            ],
+            if (discount is ManualDiscount)
+              Text('Reason: ${discount.reason}', style: text.bodyMedium),
             if (order.payments.isNotEmpty) ...[
               const SizedBox(height: NahumSpace.sm),
               for (final p in order.payments) ...[
