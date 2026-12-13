@@ -72,7 +72,7 @@ final class MethodTotal {
   /// Given back through this method.
   final Money refunded;
 
-  /// Payments with a reference not yet checked in the wallet or bank app.
+  /// Online payments not yet checked in the wallet or bank app.
   final int unchecked;
 
   Money get net => amount - refunded;

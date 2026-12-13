@@ -5,7 +5,7 @@ enum PaymentKind {
   /// Goes into the cash drawer.
   cash,
 
-  /// GCash, Maya and similar: checked against the wallet app by reference.
+  /// GCash, Maya and similar: checked later against the wallet app.
   eWallet,
 
   /// Paid on an external card terminal.
@@ -19,7 +19,8 @@ enum PaymentKind {
 
   other;
 
-  /// Whether a reference number is asked for and can be checked later.
+  /// Whether the payment can be checked later against the wallet or bank
+  /// app. A reference number and a receipt photo help but are optional.
   bool get hasReference => this == eWallet || this == card || this == bank;
 }
 
@@ -115,7 +116,7 @@ final class Payment {
   final String? reference;
   final String? staffId;
 
-  /// Ticked once the reference has been checked in the wallet or bank app.
+  /// Ticked once the payment has been found in the wallet or bank app.
   final bool verified;
 
   Money get change => tendered - amount;
