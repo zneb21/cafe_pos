@@ -1,6 +1,8 @@
+import 'discount.dart';
 import 'money.dart';
 import 'order_line.dart';
 import 'payment.dart';
+import 'tax.dart';
 
 /// Why an order was saved without being paid.
 enum PayLater {
@@ -37,6 +39,7 @@ final class Order {
     this.payments = const [],
     this.voidReason,
     this.staffId,
+    this.discount,
   }) {
     if (payLater != null &&
         (customerName == null || customerName!.trim().isEmpty)) {
@@ -63,7 +66,17 @@ final class Order {
   /// Who took the order.
   final String? staffId;
 
-  Money get total => Money.sum(lines.map((l) => l.total));
+  /// A senior/PWD or promo discount, if any.
+  final OrderDiscount? discount;
+
+  /// The menu prices added up, before any discount.
+  Money get subtotal => Money.sum(lines.map((l) => l.total));
+
+  /// VAT and discounts, as written on the receipt.
+  BillTotals get bill => billFor(lines, discount);
+
+  /// What the customer pays, after any discount.
+  Money get total => bill.amountDue;
   Money get paid => Money.sum(payments.map((p) => p.amount));
 
   /// What is still owed. Zero for voided orders.
@@ -128,6 +141,26 @@ final class Order {
     customerId: customerId ?? this.customerId,
   );
 
+  /// Applies, changes or (with null) removes the discount. Only before
+  /// any payment, so money already received always matches the bill.
+  Order withDiscount(OrderDiscount? discount) {
+    if (payments.isNotEmpty) {
+      throw StateError('Order #$number already has payments');
+    }
+    return Order(
+      id: id,
+      number: number,
+      createdAt: createdAt,
+      lines: lines,
+      customerName: customerName,
+      customerId: customerId,
+      payLater: payLater,
+      voidReason: voidReason,
+      staffId: staffId,
+      discount: discount,
+    );
+  }
+
   Order voided(String reason) {
     if (reason.trim().isEmpty) throw ArgumentError('A reason is required');
     if (paid > Money.zero) {
@@ -153,6 +186,7 @@ final class Order {
     payments: payments ?? this.payments,
     voidReason: voidReason ?? this.voidReason,
     staffId: staffId,
+    discount: discount,
   );
 }
 

@@ -3,6 +3,7 @@ library;
 
 export 'src/business_day.dart';
 export 'src/catalog.dart';
+export 'src/discount.dart';
 export 'src/menu.dart';
 export 'src/money.dart';
 export 'src/money_summary.dart';

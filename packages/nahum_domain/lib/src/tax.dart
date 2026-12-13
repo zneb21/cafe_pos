@@ -37,6 +37,7 @@ final class BillTotals {
     required this.vatExemption,
     required this.specialDiscount,
     required this.amountDue,
+    this.otherDiscount = Money.zero,
   });
 
   /// Sum of the menu prices (VAT included).
@@ -55,11 +56,16 @@ final class BillTotals {
   /// The 20% statutory discount ("Less: 20% SC/PWD discount").
   final Money specialDiscount;
 
+  /// A promo, employee meal or other discount taken off the price before
+  /// VAT is worked out ("Less: discount").
+  final Money otherDiscount;
+
   final Money amountDue;
 }
 
 /// Computes a bill where [eligibleGross] of [grossSales] belongs to
-/// customers with a statutory 20% discount.
+/// customers with a statutory 20% discount, and [otherDiscount] is a
+/// promo or similar taken off the rest of the bill.
 ///
 /// For a VAT-registered café the eligible share has its VAT removed first,
 /// then 20% is taken off the VAT-exempt amount. For a non-VAT café the
@@ -69,6 +75,7 @@ BillTotals computeBill({
   Money eligibleGross = Money.zero,
   VatStatus vatStatus = VatStatus.vatRegistered,
   int discountBasisPoints = 2000,
+  Money otherDiscount = Money.zero,
 }) {
   if (eligibleGross.isNegative || eligibleGross > grossSales) {
     throw ArgumentError.value(
@@ -77,7 +84,14 @@ BillTotals computeBill({
       'must be between zero and the gross sales',
     );
   }
-  final regular = grossSales - eligibleGross;
+  if (otherDiscount.isNegative || otherDiscount > grossSales - eligibleGross) {
+    throw ArgumentError.value(
+      otherDiscount,
+      'otherDiscount',
+      'must be between zero and the undiscounted part of the bill',
+    );
+  }
+  final regular = grossSales - eligibleGross - otherDiscount;
 
   if (vatStatus == VatStatus.nonVat) {
     final discount = eligibleGross.percent(discountBasisPoints);
@@ -88,7 +102,8 @@ BillTotals computeBill({
       vatExemptSales: Money.zero,
       vatExemption: Money.zero,
       specialDiscount: discount,
-      amountDue: grossSales - discount,
+      otherDiscount: otherDiscount,
+      amountDue: grossSales - otherDiscount - discount,
     );
   }
 
@@ -103,6 +118,7 @@ BillTotals computeBill({
     vatExemptSales: eligibleSplit.net,
     vatExemption: eligibleSplit.vat,
     specialDiscount: discount,
+    otherDiscount: otherDiscount,
     amountDue: regular + eligibleSplit.net - discount,
   );
 }
