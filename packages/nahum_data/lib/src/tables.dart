@@ -70,6 +70,18 @@ class Payments extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// A photo of the customer's payment receipt (GCash, Maya, bank slip),
+/// kept as an image file in the app's own folder. Only the file name is
+/// stored, so a restored backup finds its photos wherever the folder is.
+@DataClassName('PaymentPhotoRow')
+class PaymentPhotos extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get paymentId =>
+      text().references(Payments, #id, onDelete: KeyAction.cascade)();
+  TextColumn get fileName => text().unique()();
+  DateTimeColumn get takenAt => dateTime()();
+}
+
 @DataClassName('CashMovementRow')
 class CashMovements extends Table {
   IntColumn get id => integer().autoIncrement()();

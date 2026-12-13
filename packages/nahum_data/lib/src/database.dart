@@ -12,6 +12,7 @@ part 'database.g.dart';
     OrderLines,
     LineModifiers,
     Payments,
+    PaymentPhotos,
     CashMovements,
     Refunds,
     BusinessDays,
@@ -23,10 +24,14 @@ class PosDatabase extends _$PosDatabase {
   final BusinessDay businessDay;
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(paymentPhotos);
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
@@ -159,6 +164,79 @@ class PosDatabase extends _$PosDatabase {
     ..where(
       (p) => p.id.equals(paymentId),
     )).write(const PaymentsCompanion(verified: Value(true)));
+
+  // -------------------------------------------------------- payment photos
+
+  /// Attaches a receipt photo, already saved as [fileName] in the photos
+  /// folder, to a payment.
+  Future<void> addPaymentPhoto(
+    String paymentId,
+    String fileName, {
+    DateTime? at,
+  }) => into(paymentPhotos).insert(
+    PaymentPhotosCompanion.insert(
+      paymentId: paymentId,
+      fileName: fileName,
+      takenAt: at ?? DateTime.now(),
+    ),
+  );
+
+  /// Removes a photo's record and returns its file name so the caller can
+  /// delete the file, or null if there was no such photo.
+  Future<String?> removePaymentPhoto(int id) async {
+    final row =
+        await (select(paymentPhotos)
+          ..where((p) => p.id.equals(id))).getSingleOrNull();
+    if (row == null) return null;
+    await (delete(paymentPhotos)..where((p) => p.id.equals(id))).go();
+    return row.fileName;
+  }
+
+  /// Receipt photos with their payment and order, newest first. Narrow by
+  /// business day, payment method or one order.
+  Future<List<PaymentPhotoEntry>> paymentPhotoEntries({
+    DateTime? day,
+    String? methodId,
+    String? orderId,
+  }) async {
+    final q = select(paymentPhotos).join([
+      innerJoin(payments, payments.id.equalsExp(paymentPhotos.paymentId)),
+      innerJoin(orders, orders.id.equalsExp(payments.orderId)),
+    ]);
+    if (day != null) {
+      q.where(
+        payments.at.isBetweenValues(
+          businessDay.startOf(day),
+          businessDay.endOf(day),
+        ),
+      );
+    }
+    if (methodId != null) q.where(payments.methodId.equals(methodId));
+    if (orderId != null) q.where(orders.id.equals(orderId));
+    q.orderBy([
+      OrderingTerm.desc(payments.at),
+      OrderingTerm.desc(paymentPhotos.takenAt),
+    ]);
+    final rows = await q.get();
+    return [
+      for (final r in rows)
+        PaymentPhotoEntry(
+          id: r.readTable(paymentPhotos).id,
+          fileName: r.readTable(paymentPhotos).fileName,
+          takenAt: r.readTable(paymentPhotos).takenAt,
+          paymentId: r.readTable(payments).id,
+          methodId: r.readTable(payments).methodId,
+          methodName: r.readTable(payments).methodName,
+          amount: Money(r.readTable(payments).amount),
+          paidAt: r.readTable(payments).at,
+          reference: r.readTable(payments).reference,
+          verified: r.readTable(payments).verified,
+          orderId: r.readTable(orders).id,
+          orderNumber: r.readTable(orders).number,
+          customerName: r.readTable(orders).customerName,
+        ),
+    ];
+  }
 
   Future<Order?> order(String id) async {
     final list = await _load(select(orders)..where((o) => o.id.equals(id)));
@@ -369,4 +447,37 @@ class PosDatabase extends _$PosDatabase {
         ),
     ];
   }
+}
+
+/// One receipt photo, with what the gallery shows beside it.
+final class PaymentPhotoEntry {
+  const PaymentPhotoEntry({
+    required this.id,
+    required this.fileName,
+    required this.takenAt,
+    required this.paymentId,
+    required this.methodId,
+    required this.methodName,
+    required this.amount,
+    required this.paidAt,
+    required this.orderId,
+    required this.orderNumber,
+    this.reference,
+    this.verified = false,
+    this.customerName,
+  });
+
+  final int id;
+  final String fileName;
+  final DateTime takenAt;
+  final String paymentId;
+  final String methodId;
+  final String methodName;
+  final Money amount;
+  final DateTime paidAt;
+  final String? reference;
+  final bool verified;
+  final String orderId;
+  final int orderNumber;
+  final String? customerName;
 }

@@ -2381,6 +2381,314 @@ class PaymentsCompanion extends UpdateCompanion<PaymentRow> {
   }
 }
 
+class $PaymentPhotosTable extends PaymentPhotos
+    with TableInfo<$PaymentPhotosTable, PaymentPhotoRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PaymentPhotosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _paymentIdMeta = const VerificationMeta(
+    'paymentId',
+  );
+  @override
+  late final GeneratedColumn<String> paymentId = GeneratedColumn<String>(
+    'payment_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES payments (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _takenAtMeta = const VerificationMeta(
+    'takenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> takenAt = GeneratedColumn<DateTime>(
+    'taken_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, paymentId, fileName, takenAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'payment_photos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PaymentPhotoRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('payment_id')) {
+      context.handle(
+        _paymentIdMeta,
+        paymentId.isAcceptableOrUnknown(data['payment_id']!, _paymentIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_paymentIdMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('taken_at')) {
+      context.handle(
+        _takenAtMeta,
+        takenAt.isAcceptableOrUnknown(data['taken_at']!, _takenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_takenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PaymentPhotoRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PaymentPhotoRow(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      paymentId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}payment_id'],
+          )!,
+      fileName:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}file_name'],
+          )!,
+      takenAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}taken_at'],
+          )!,
+    );
+  }
+
+  @override
+  $PaymentPhotosTable createAlias(String alias) {
+    return $PaymentPhotosTable(attachedDatabase, alias);
+  }
+}
+
+class PaymentPhotoRow extends DataClass implements Insertable<PaymentPhotoRow> {
+  final int id;
+  final String paymentId;
+  final String fileName;
+  final DateTime takenAt;
+  const PaymentPhotoRow({
+    required this.id,
+    required this.paymentId,
+    required this.fileName,
+    required this.takenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['payment_id'] = Variable<String>(paymentId);
+    map['file_name'] = Variable<String>(fileName);
+    map['taken_at'] = Variable<DateTime>(takenAt);
+    return map;
+  }
+
+  PaymentPhotosCompanion toCompanion(bool nullToAbsent) {
+    return PaymentPhotosCompanion(
+      id: Value(id),
+      paymentId: Value(paymentId),
+      fileName: Value(fileName),
+      takenAt: Value(takenAt),
+    );
+  }
+
+  factory PaymentPhotoRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PaymentPhotoRow(
+      id: serializer.fromJson<int>(json['id']),
+      paymentId: serializer.fromJson<String>(json['paymentId']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      takenAt: serializer.fromJson<DateTime>(json['takenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'paymentId': serializer.toJson<String>(paymentId),
+      'fileName': serializer.toJson<String>(fileName),
+      'takenAt': serializer.toJson<DateTime>(takenAt),
+    };
+  }
+
+  PaymentPhotoRow copyWith({
+    int? id,
+    String? paymentId,
+    String? fileName,
+    DateTime? takenAt,
+  }) => PaymentPhotoRow(
+    id: id ?? this.id,
+    paymentId: paymentId ?? this.paymentId,
+    fileName: fileName ?? this.fileName,
+    takenAt: takenAt ?? this.takenAt,
+  );
+  PaymentPhotoRow copyWithCompanion(PaymentPhotosCompanion data) {
+    return PaymentPhotoRow(
+      id: data.id.present ? data.id.value : this.id,
+      paymentId: data.paymentId.present ? data.paymentId.value : this.paymentId,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      takenAt: data.takenAt.present ? data.takenAt.value : this.takenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentPhotoRow(')
+          ..write('id: $id, ')
+          ..write('paymentId: $paymentId, ')
+          ..write('fileName: $fileName, ')
+          ..write('takenAt: $takenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, paymentId, fileName, takenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaymentPhotoRow &&
+          other.id == this.id &&
+          other.paymentId == this.paymentId &&
+          other.fileName == this.fileName &&
+          other.takenAt == this.takenAt);
+}
+
+class PaymentPhotosCompanion extends UpdateCompanion<PaymentPhotoRow> {
+  final Value<int> id;
+  final Value<String> paymentId;
+  final Value<String> fileName;
+  final Value<DateTime> takenAt;
+  const PaymentPhotosCompanion({
+    this.id = const Value.absent(),
+    this.paymentId = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.takenAt = const Value.absent(),
+  });
+  PaymentPhotosCompanion.insert({
+    this.id = const Value.absent(),
+    required String paymentId,
+    required String fileName,
+    required DateTime takenAt,
+  }) : paymentId = Value(paymentId),
+       fileName = Value(fileName),
+       takenAt = Value(takenAt);
+  static Insertable<PaymentPhotoRow> custom({
+    Expression<int>? id,
+    Expression<String>? paymentId,
+    Expression<String>? fileName,
+    Expression<DateTime>? takenAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (paymentId != null) 'payment_id': paymentId,
+      if (fileName != null) 'file_name': fileName,
+      if (takenAt != null) 'taken_at': takenAt,
+    });
+  }
+
+  PaymentPhotosCompanion copyWith({
+    Value<int>? id,
+    Value<String>? paymentId,
+    Value<String>? fileName,
+    Value<DateTime>? takenAt,
+  }) {
+    return PaymentPhotosCompanion(
+      id: id ?? this.id,
+      paymentId: paymentId ?? this.paymentId,
+      fileName: fileName ?? this.fileName,
+      takenAt: takenAt ?? this.takenAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (paymentId.present) {
+      map['payment_id'] = Variable<String>(paymentId.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (takenAt.present) {
+      map['taken_at'] = Variable<DateTime>(takenAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentPhotosCompanion(')
+          ..write('id: $id, ')
+          ..write('paymentId: $paymentId, ')
+          ..write('fileName: $fileName, ')
+          ..write('takenAt: $takenAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CashMovementsTable extends CashMovements
     with TableInfo<$CashMovementsTable, CashMovementRow> {
   @override
@@ -3661,6 +3969,7 @@ abstract class _$PosDatabase extends GeneratedDatabase {
   late final $OrderLinesTable orderLines = $OrderLinesTable(this);
   late final $LineModifiersTable lineModifiers = $LineModifiersTable(this);
   late final $PaymentsTable payments = $PaymentsTable(this);
+  late final $PaymentPhotosTable paymentPhotos = $PaymentPhotosTable(this);
   late final $CashMovementsTable cashMovements = $CashMovementsTable(this);
   late final $RefundsTable refunds = $RefundsTable(this);
   late final $BusinessDaysTable businessDays = $BusinessDaysTable(this);
@@ -3673,6 +3982,7 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     orderLines,
     lineModifiers,
     payments,
+    paymentPhotos,
     cashMovements,
     refunds,
     businessDays,
@@ -3692,6 +4002,13 @@ abstract class _$PosDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('line_modifiers', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'payments',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('payment_photos', kind: UpdateKind.delete)],
     ),
   ]);
   @override
@@ -5209,6 +5526,24 @@ final class $$PaymentsTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$PaymentPhotosTable, List<PaymentPhotoRow>>
+  _paymentPhotosRefsTable(_$PosDatabase db) => MultiTypedResultKey.fromTable(
+    db.paymentPhotos,
+    aliasName: 'payments__id__payment_photos__payment_id',
+  );
+
+  $$PaymentPhotosTableProcessedTableManager get paymentPhotosRefs {
+    final manager = $$PaymentPhotosTableTableManager(
+      $_db,
+      $_db.paymentPhotos,
+    ).filter((f) => f.paymentId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_paymentPhotosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$PaymentsTableFilterComposer
@@ -5296,6 +5631,31 @@ class $$PaymentsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> paymentPhotosRefs(
+    Expression<bool> Function($$PaymentPhotosTableFilterComposer f) f,
+  ) {
+    final $$PaymentPhotosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.paymentPhotos,
+      getReferencedColumn: (t) => t.paymentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentPhotosTableFilterComposer(
+            $db: $db,
+            $table: $db.paymentPhotos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -5457,6 +5817,31 @@ class $$PaymentsTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> paymentPhotosRefs<T extends Object>(
+    Expression<T> Function($$PaymentPhotosTableAnnotationComposer a) f,
+  ) {
+    final $$PaymentPhotosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.paymentPhotos,
+      getReferencedColumn: (t) => t.paymentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentPhotosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paymentPhotos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PaymentsTableTableManager
@@ -5472,7 +5857,7 @@ class $$PaymentsTableTableManager
           $$PaymentsTableUpdateCompanionBuilder,
           (PaymentRow, $$PaymentsTableReferences),
           PaymentRow,
-          PrefetchHooks Function({bool orderId})
+          PrefetchHooks Function({bool orderId, bool paymentPhotosRefs})
         > {
   $$PaymentsTableTableManager(_$PosDatabase db, $PaymentsTable table)
     : super(
@@ -5555,10 +5940,15 @@ class $$PaymentsTableTableManager
                         ),
                       )
                       .toList(),
-          prefetchHooksCallback: ({orderId = false}) {
+          prefetchHooksCallback: ({
+            orderId = false,
+            paymentPhotosRefs = false,
+          }) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [],
+              explicitlyWatchedTables: [
+                if (paymentPhotosRefs) db.paymentPhotos,
+              ],
               addJoins: <
                 T extends TableManagerState<
                   dynamic,
@@ -5590,7 +5980,29 @@ class $$PaymentsTableTableManager
                 return state;
               },
               getPrefetchedDataCallback: (items) async {
-                return [];
+                return [
+                  if (paymentPhotosRefs)
+                    await $_getPrefetchedDataByColumns<
+                      PaymentRow,
+                      $PaymentsTable,
+                      PaymentPhotoRow,
+                      $PaymentPhotosTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$PaymentsTableReferences
+                          ._paymentPhotosRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$PaymentsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).paymentPhotosRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'payment_id',
+                      typedResults: items,
+                    ),
+                ];
               },
             );
           },
@@ -5610,7 +6022,312 @@ typedef $$PaymentsTableProcessedTableManager =
       $$PaymentsTableUpdateCompanionBuilder,
       (PaymentRow, $$PaymentsTableReferences),
       PaymentRow,
-      PrefetchHooks Function({bool orderId})
+      PrefetchHooks Function({bool orderId, bool paymentPhotosRefs})
+    >;
+typedef $$PaymentPhotosTableCreateCompanionBuilder =
+    PaymentPhotosCompanion Function({
+      Value<int> id,
+      required String paymentId,
+      required String fileName,
+      required DateTime takenAt,
+    });
+typedef $$PaymentPhotosTableUpdateCompanionBuilder =
+    PaymentPhotosCompanion Function({
+      Value<int> id,
+      Value<String> paymentId,
+      Value<String> fileName,
+      Value<DateTime> takenAt,
+    });
+
+final class $$PaymentPhotosTableReferences
+    extends
+        BaseReferences<_$PosDatabase, $PaymentPhotosTable, PaymentPhotoRow> {
+  $$PaymentPhotosTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PaymentsTable _paymentIdTable(_$PosDatabase db) =>
+      db.payments.createAlias('payment_photos__payment_id__payments__id');
+
+  $$PaymentsTableProcessedTableManager get paymentId {
+    final $_column = $_itemColumn<String>('payment_id')!;
+
+    final manager = $$PaymentsTableTableManager(
+      $_db,
+      $_db.payments,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_paymentIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PaymentPhotosTableFilterComposer
+    extends Composer<_$PosDatabase, $PaymentPhotosTable> {
+  $$PaymentPhotosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get takenAt => $composableBuilder(
+    column: $table.takenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PaymentsTableFilterComposer get paymentId {
+    final $$PaymentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paymentId,
+      referencedTable: $db.payments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentsTableFilterComposer(
+            $db: $db,
+            $table: $db.payments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PaymentPhotosTableOrderingComposer
+    extends Composer<_$PosDatabase, $PaymentPhotosTable> {
+  $$PaymentPhotosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get takenAt => $composableBuilder(
+    column: $table.takenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PaymentsTableOrderingComposer get paymentId {
+    final $$PaymentsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paymentId,
+      referencedTable: $db.payments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentsTableOrderingComposer(
+            $db: $db,
+            $table: $db.payments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PaymentPhotosTableAnnotationComposer
+    extends Composer<_$PosDatabase, $PaymentPhotosTable> {
+  $$PaymentPhotosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get takenAt =>
+      $composableBuilder(column: $table.takenAt, builder: (column) => column);
+
+  $$PaymentsTableAnnotationComposer get paymentId {
+    final $$PaymentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paymentId,
+      referencedTable: $db.payments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.payments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PaymentPhotosTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $PaymentPhotosTable,
+          PaymentPhotoRow,
+          $$PaymentPhotosTableFilterComposer,
+          $$PaymentPhotosTableOrderingComposer,
+          $$PaymentPhotosTableAnnotationComposer,
+          $$PaymentPhotosTableCreateCompanionBuilder,
+          $$PaymentPhotosTableUpdateCompanionBuilder,
+          (PaymentPhotoRow, $$PaymentPhotosTableReferences),
+          PaymentPhotoRow,
+          PrefetchHooks Function({bool paymentId})
+        > {
+  $$PaymentPhotosTableTableManager(_$PosDatabase db, $PaymentPhotosTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$PaymentPhotosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () =>
+                  $$PaymentPhotosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$PaymentPhotosTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> paymentId = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<DateTime> takenAt = const Value.absent(),
+              }) => PaymentPhotosCompanion(
+                id: id,
+                paymentId: paymentId,
+                fileName: fileName,
+                takenAt: takenAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String paymentId,
+                required String fileName,
+                required DateTime takenAt,
+              }) => PaymentPhotosCompanion.insert(
+                id: id,
+                paymentId: paymentId,
+                fileName: fileName,
+                takenAt: takenAt,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<$PaymentPhotosTable, PaymentPhotoRow>(
+                            table,
+                          ),
+                          $$PaymentPhotosTableReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: ({paymentId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                T extends TableManagerState<
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic
+                >
+              >(state) {
+                if (paymentId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.paymentId,
+                            referencedTable: $$PaymentPhotosTableReferences
+                                ._paymentIdTable(db),
+                            referencedColumn:
+                                $$PaymentPhotosTableReferences
+                                    ._paymentIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PaymentPhotosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $PaymentPhotosTable,
+      PaymentPhotoRow,
+      $$PaymentPhotosTableFilterComposer,
+      $$PaymentPhotosTableOrderingComposer,
+      $$PaymentPhotosTableAnnotationComposer,
+      $$PaymentPhotosTableCreateCompanionBuilder,
+      $$PaymentPhotosTableUpdateCompanionBuilder,
+      (PaymentPhotoRow, $$PaymentPhotosTableReferences),
+      PaymentPhotoRow,
+      PrefetchHooks Function({bool paymentId})
     >;
 typedef $$CashMovementsTableCreateCompanionBuilder =
     CashMovementsCompanion Function({
@@ -6444,6 +7161,8 @@ class $PosDatabaseManager {
       $$LineModifiersTableTableManager(_db, _db.lineModifiers);
   $$PaymentsTableTableManager get payments =>
       $$PaymentsTableTableManager(_db, _db.payments);
+  $$PaymentPhotosTableTableManager get paymentPhotos =>
+      $$PaymentPhotosTableTableManager(_db, _db.paymentPhotos);
   $$CashMovementsTableTableManager get cashMovements =>
       $$CashMovementsTableTableManager(_db, _db.cashMovements);
   $$RefundsTableTableManager get refunds =>

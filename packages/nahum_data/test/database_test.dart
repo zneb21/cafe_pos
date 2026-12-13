@@ -220,6 +220,87 @@ void main() {
     expect(closed.closedAt, isNotNull);
   });
 
+  group('payment photos', () {
+    Future<void> seed() async {
+      // Order 1 today by GCash with no reference, order 2 today by Maya,
+      // and order 1 of the next business day by GCash.
+      await db.saveOrder(
+        latteOrder('a', 1, t(11, 10)).pay(
+          paymentId: 'pa',
+          method: PaymentMethod.gcash,
+          tendered: const Money.pesos(670),
+          at: t(11, 10, 1),
+        ),
+      );
+      await db.saveOrder(
+        latteOrder('b', 2, t(11, 15)).pay(
+          paymentId: 'pb',
+          method: PaymentMethod.maya,
+          tendered: const Money.pesos(670),
+          at: t(11, 15, 1),
+          reference: '8812',
+        ),
+      );
+      await db.saveOrder(
+        latteOrder('c', 1, t(12, 11)).pay(
+          paymentId: 'pc',
+          method: PaymentMethod.gcash,
+          tendered: const Money.pesos(670),
+          at: t(12, 11, 1),
+        ),
+      );
+      await db.addPaymentPhoto('pa', 'pa-1.jpg', at: t(11, 10, 2));
+      await db.addPaymentPhoto('pb', 'pb-1.jpg', at: t(11, 15, 2));
+      await db.addPaymentPhoto('pc', 'pc-1.jpg', at: t(12, 11, 2));
+    }
+
+    test('an e-wallet payment needs no reference', () async {
+      await seed();
+      final order = (await db.order('a'))!;
+      expect(order.status, OrderStatus.paid);
+      expect(order.payments.single.reference, isNull);
+    });
+
+    test('the gallery lists newest first with the order details', () async {
+      await seed();
+      final all = await db.paymentPhotoEntries();
+      expect(all.map((e) => e.fileName), ['pc-1.jpg', 'pb-1.jpg', 'pa-1.jpg']);
+      final b = all[1];
+      expect(b.orderNumber, 2);
+      expect(b.methodName, 'Maya');
+      expect(b.amount, const Money.pesos(670));
+      expect(b.reference, '8812');
+    });
+
+    test('the gallery filters by business day, method and order', () async {
+      await seed();
+      final today = await db.paymentPhotoEntries(day: DateTime(2026, 12, 11));
+      expect(today.map((e) => e.paymentId), ['pb', 'pa']);
+      final gcash = await db.paymentPhotoEntries(methodId: 'gcash');
+      expect(gcash.map((e) => e.paymentId), ['pc', 'pa']);
+      final orderB = await db.paymentPhotoEntries(orderId: 'b');
+      expect(orderB.single.fileName, 'pb-1.jpg');
+    });
+
+    test('a photo survives saving its order again', () async {
+      await seed();
+      await db.saveOrder((await db.order('a'))!);
+      expect(await db.paymentPhotoEntries(orderId: 'a'), hasLength(1));
+    });
+
+    test('removing a photo returns its file name', () async {
+      await seed();
+      final id = (await db.paymentPhotoEntries(orderId: 'a')).single.id;
+      expect(await db.removePaymentPhoto(id), 'pa-1.jpg');
+      expect(await db.removePaymentPhoto(id), isNull);
+      expect(await db.paymentPhotoEntries(orderId: 'a'), isEmpty);
+    });
+
+    test('a photo must belong to a saved payment', () async {
+      expect(db.addPaymentPhoto('nope', 'x.jpg'), throwsA(anything));
+    });
+  });
+
   test('closing a day that was never opened is refused', () async {
     expect(
       () => db.closeDay(DateTime(2026, 1, 1), counted: Money.zero),
@@ -252,5 +333,31 @@ void main() {
     expect(orders.every((o) => o.status == OrderStatus.paid), isTrue);
     final summary = await second.moneySummary(DateTime(2026, 12, 11));
     expect(summary.collected, const Money.pesos(670 * 100));
+  });
+
+  test('a version 1 database gains payment photos on upgrade', () async {
+    final dir = await Directory.systemTemp.createTemp('nahum_db_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/pos.sqlite');
+
+    // Make a database as version 1 left it: no photos table.
+    final old = PosDatabase(NativeDatabase(file));
+    await old.saveOrder(
+      latteOrder('o1', 1, t(11, 10)).pay(
+        paymentId: 'p1',
+        method: PaymentMethod.gcash,
+        tendered: const Money.pesos(670),
+        at: t(11, 11),
+      ),
+    );
+    await old.customStatement('DROP TABLE payment_photos');
+    await old.customStatement('PRAGMA user_version = 1');
+    await old.close();
+
+    final upgraded = PosDatabase(NativeDatabase(file));
+    addTearDown(upgraded.close);
+    expect((await upgraded.order('o1'))!.status, OrderStatus.paid);
+    await upgraded.addPaymentPhoto('p1', 'p1-1.jpg');
+    expect(await upgraded.paymentPhotoEntries(), hasLength(1));
   });
 }
