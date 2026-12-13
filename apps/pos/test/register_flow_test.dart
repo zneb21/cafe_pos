@@ -131,6 +131,106 @@ void main() {
     expect(payment.reference, '5521');
   });
 
+  Future<void> addCarbonara(WidgetTester tester) async {
+    await tester.tap(find.text('Pasta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Italian Carbonara'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('pay later saves the order under a name, then settle it', (
+    tester,
+  ) async {
+    final pos = await pumpRegister(tester, const Size(1440, 900));
+    expect(find.byTooltip('Unpaid orders  ·  ₱220.00'), findsNothing);
+    await addCarbonara(tester);
+
+    await tester.tap(find.text('Pay later'));
+    await tester.pumpAndSettle();
+    // A name is required.
+    final save = find.widgetWithText(FilledButton, 'Save order');
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Customer name'),
+      '  Ana ',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Order #1 saved for Ana. Find it under Unpaid.'),
+      findsOneWidget,
+    );
+    expect(find.text('Order #2'), findsOneWidget);
+    expect(find.text('Add items to start'), findsOneWidget);
+    final unpaid = await pos.db.unpaidOrders();
+    expect(unpaid.single.customerName, 'Ana');
+    expect(unpaid.single.payLater, PayLater.tab);
+    expect(unpaid.single.status, OrderStatus.unpaid);
+
+    // The badge opens the list, grouped by customer.
+    await tester.tap(find.byTooltip('Unpaid orders  ·  ₱220.00'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.textContaining('Italian Carbonara'), findsOneWidget);
+    expect(find.textContaining('Today'), findsOneWidget);
+
+    await tester.tap(find.text('Pay  ·  ₱220.00'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('GCash'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Complete sale'));
+    await tester.pumpAndSettle();
+    expect(find.text('Order #1 paid'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Everyone has paid'), findsOneWidget);
+
+    expect(await pos.db.unpaidOrders(), isEmpty);
+    final paid = (await pos.db.ordersOn(DateTime(2026, 12, 11))).single;
+    expect(paid.status, OrderStatus.paid);
+    expect(paid.payments.single.method.id, 'gcash');
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Unpaid orders  ·  ₱220.00'), findsNothing);
+  });
+
+  testWidgets('cancelling pay later keeps the order on the register', (
+    tester,
+  ) async {
+    final pos = await pumpRegister(tester, const Size(1440, 900));
+    await addCarbonara(tester);
+    await tester.tap(find.text('Pay later'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pay  ·  ₱220.00'), findsOneWidget);
+    expect(await pos.db.unpaidOrders(), isEmpty);
+  });
+
+  testWidgets('phone: pay later from the order sheet', (tester) async {
+    final pos = await pumpRegister(tester, const Size(400, 860));
+    await tester.enterText(find.byType(SearchBar), 'carbonara');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Italian Carbonara'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View order (1)  ·  ₱220.00'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pay later'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Customer name'),
+      'Ben',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save order'));
+    await tester.pumpAndSettle();
+    expect((await pos.db.unpaidOrders()).single.customerName, 'Ben');
+    expect(find.byTooltip('Unpaid orders  ·  ₱220.00'), findsOneWidget);
+  });
+
   testWidgets('the gallery starts empty with a hint', (tester) async {
     await pumpRegister(tester, const Size(1440, 900));
     await tester.tap(find.byTooltip('Payment photos'));

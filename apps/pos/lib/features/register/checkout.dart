@@ -13,6 +13,11 @@ final nextOrderNumberProvider = FutureProvider<int>((ref) {
   return db.nextOrderNumber(ref.watch(clockProvider)());
 });
 
+/// Every saved order that still has a balance, oldest first.
+final unpaidOrdersProvider = FutureProvider<List<Order>>(
+  (ref) => ref.watch(databaseProvider).unpaidOrders(),
+);
+
 /// A finished sale, for the "done" message.
 final class Sale {
   const Sale({required this.order, required this.photoSaved});
@@ -34,34 +39,57 @@ class Checkout {
 
   final Ref _ref;
 
-  Future<Sale> sell(List<OrderLine> lines, PaymentResult result) async {
-    final db = _ref.read(databaseProvider);
-    final now = _ref.read(clockProvider)();
-    final reference = result.reference?.trim();
+  /// A new order, paid now.
+  Future<Sale> sell(List<OrderLine> lines, PaymentResult result) async =>
+      _record(await _newOrder(lines), result);
 
-    final order =
-        Order(
-          id: newId(),
-          number: await db.nextOrderNumber(now),
-          createdAt: now,
-          lines: lines,
-        ).pay(
-          paymentId: newId(),
-          method: result.method,
-          tendered: result.received,
-          at: now,
-          reference: reference == null || reference.isEmpty ? null : reference,
-        );
-    await db.saveOrder(order);
+  /// A new order saved under [customerName] to be paid later, as a tab.
+  Future<Order> saveForLater(List<OrderLine> lines, String customerName) async {
+    final order = (await _newOrder(
+      lines,
+    )).savePayLater(PayLater.tab, customerName: customerName.trim());
+    await _ref.read(databaseProvider).saveOrder(order);
+    _refresh();
+    return order;
+  }
+
+  /// Pays what is still owed on a saved order.
+  Future<Sale> settle(Order order, PaymentResult result) =>
+      _record(order, result);
+
+  Future<Order> _newOrder(List<OrderLine> lines) async {
+    final now = _ref.read(clockProvider)();
+    return Order(
+      id: newId(),
+      number: await _ref.read(databaseProvider).nextOrderNumber(now),
+      createdAt: now,
+      lines: lines,
+    );
+  }
+
+  Future<Sale> _record(Order order, PaymentResult result) async {
+    final reference = result.reference?.trim();
+    final paid = order.pay(
+      paymentId: newId(),
+      method: result.method,
+      tendered: result.received,
+      at: _ref.read(clockProvider)(),
+      reference: reference == null || reference.isEmpty ? null : reference,
+    );
+    await _ref.read(databaseProvider).saveOrder(paid);
 
     var photoSaved = true;
     if (result.photo != null) {
-      photoSaved = await _keepPhoto(order.payments.last.id, result.photo!);
+      photoSaved = await _keepPhoto(paid.payments.last.id, result.photo!);
     }
+    _refresh();
+    return Sale(order: paid, photoSaved: photoSaved);
+  }
 
+  void _refresh() {
     _ref.invalidate(nextOrderNumberProvider);
+    _ref.invalidate(unpaidOrdersProvider);
     _ref.invalidate(paymentPhotosProvider);
-    return Sale(order: order, photoSaved: photoSaved);
   }
 
   Future<bool> _keepPhoto(String paymentId, Uint8List bytes) async {

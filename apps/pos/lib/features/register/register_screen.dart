@@ -4,6 +4,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
 import '../payments/payment_photos_screen.dart';
+import '../unpaid/unpaid_screen.dart';
 import 'cart.dart';
 import 'checkout.dart';
 import 'menu_provider.dart';
@@ -11,6 +12,7 @@ import 'widgets/cart_panel.dart';
 import 'widgets/item_builder_sheet.dart';
 import 'widgets/menu_browser.dart';
 import 'widgets/pay_sheet.dart';
+import 'widgets/sale_done_dialog.dart';
 
 /// The counter register. Three layouts from one screen:
 /// desktop (categories | menu | order), tablet (menu | order) and
@@ -70,8 +72,33 @@ class _RegisterLayout extends ConsumerWidget {
     if (!context.mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (_) => _SaleDoneDialog(sale: sale),
+      builder: (_) => SaleDoneDialog(sale: sale),
     );
+  }
+
+  Future<void> _payLater(BuildContext context, WidgetRef ref) async {
+    final name = await askPayLaterName(context);
+    if (name == null || !context.mounted) return;
+    final lines = ref.read(cartProvider).lines;
+    try {
+      final order = await ref.read(checkoutProvider).saveForLater(lines, name);
+      ref.read(cartProvider.notifier).clear();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Order #${order.number} saved for ${order.customerName}. '
+            'Find it under Unpaid.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('The order was not saved. Try again. ($e)')),
+        );
+      }
+    }
   }
 
   void _openCart(BuildContext context, WidgetRef ref) {
@@ -85,6 +112,10 @@ class _RegisterLayout extends ConsumerWidget {
           onPay: () {
             Navigator.pop(sheet);
             _pay(context, ref);
+          },
+          onPayLater: () {
+            Navigator.pop(sheet);
+            _payLater(context, ref);
           },
         ),
       ),
@@ -101,7 +132,10 @@ class _RegisterLayout extends ConsumerWidget {
     );
     final cartPanel = Material(
       color: scheme.surface,
-      child: CartPanel(onPay: () => _pay(context, ref)),
+      child: CartPanel(
+        onPay: () => _pay(context, ref),
+        onPayLater: () => _payLater(context, ref),
+      ),
     );
 
     if (width >= 1100) {
@@ -122,6 +156,7 @@ class _RegisterLayout extends ConsumerWidget {
                 const Row(
                   children: [
                     Expanded(child: _SearchBar()),
+                    _UnpaidButton(),
                     _PhotosButton(),
                   ],
                 ),
@@ -144,6 +179,7 @@ class _RegisterLayout extends ConsumerWidget {
                   children: [
                     _Brand(compact: true),
                     Expanded(child: _SearchBar()),
+                    _UnpaidButton(),
                     _PhotosButton(),
                   ],
                 ),
@@ -163,6 +199,7 @@ class _RegisterLayout extends ConsumerWidget {
           children: [
             _Brand(compact: true),
             Expanded(child: _SearchBar()),
+            _UnpaidButton(),
             _PhotosButton(),
           ],
         ),
@@ -189,6 +226,28 @@ class _Brand extends StatelessWidget {
         height: compact ? 40 : 56,
         semanticLabel: 'Café Nahum',
       ),
+    );
+  }
+}
+
+/// Shows how much is still owed; hidden when everyone has paid.
+class _UnpaidButton extends ConsumerWidget {
+  const _UnpaidButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final orders = ref.watch(unpaidOrdersProvider).value ?? const [];
+    if (orders.isEmpty) return const SizedBox.shrink();
+    final owed = Money.sum(orders.map((o) => o.balance));
+    return IconButton(
+      tooltip: 'Unpaid orders  ·  ${owed.format()}',
+      icon: Badge(
+        label: Text('${orders.length}'),
+        child: const Icon(Icons.receipt_long_outlined),
+      ),
+      onPressed: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const UnpaidScreen())),
     );
   }
 }
@@ -256,62 +315,6 @@ class _SearchBarState extends ConsumerState<_SearchBar> {
         ],
         onChanged: (v) => ref.read(searchQueryProvider.notifier).set(v),
       ),
-    );
-  }
-}
-
-class _SaleDoneDialog extends StatelessWidget {
-  const _SaleDoneDialog({required this.sale});
-
-  final Sale sale;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return AlertDialog(
-      title: Text(
-        'Order #${sale.order.number} paid',
-        style: text.headlineMedium,
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (!sale.payment.change.isZero) ...[
-            Text('Give change', style: text.titleMedium),
-            Text(
-              sale.payment.change.format(),
-              style: text.displaySmall!.tabular.copyWith(
-                color: scheme.secondary,
-              ),
-            ),
-            const SizedBox(height: NahumSpace.md),
-          ] else
-            Text('Paid by ${sale.payment.method.name}.', style: text.bodyLarge),
-          if (!sale.photoSaved)
-            Text(
-              'The receipt photo could not be kept, but the sale is saved.',
-              style: text.bodyMedium!.copyWith(color: scheme.error),
-            ),
-          const SizedBox(height: NahumSpace.sm),
-          Text(
-            'Salamat, Nahuman!',
-            style: TextStyle(
-              fontFamily: 'packages/${NahumFonts.package}/${NahumFonts.hand}',
-              fontSize: 22,
-              color: scheme.primary,
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        FilledButton(
-          autofocus: true,
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Next order'),
-        ),
-      ],
     );
   }
 }

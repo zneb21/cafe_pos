@@ -8,9 +8,12 @@ import '../checkout.dart';
 
 /// The current order: lines, total and the one main action, Pay.
 class CartPanel extends ConsumerWidget {
-  const CartPanel({super.key, required this.onPay});
+  const CartPanel({super.key, required this.onPay, required this.onPayLater});
 
   final VoidCallback onPay;
+
+  /// Saves the order under the customer's name, unpaid.
+  final VoidCallback onPayLater;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -93,6 +96,13 @@ class CartPanel extends ConsumerWidget {
                       : 'Pay  ·  ${cart.total.format()}',
                 ),
               ),
+              if (!cart.isEmpty) ...[
+                const SizedBox(height: NahumSpace.sm),
+                OutlinedButton(
+                  onPressed: onPayLater,
+                  child: const Text('Pay later'),
+                ),
+              ],
             ],
           ),
         ),
