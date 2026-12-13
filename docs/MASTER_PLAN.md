@@ -138,12 +138,14 @@ Main navigation is a side rail on desktop and tablet landscape, and a bottom bar
 
 ### 5.2 Payments (recorded, not processed)
 - **Cash:** quick amounts (Exact, ₱100/200/500/1000) and a large change-due display.
-- **GCash / Maya:** the app shows the café's own QR image, saved in Settings, full screen for the customer to scan with their own phone. The cashier checks the customer's confirmation and enters the reference number. The device itself stays offline.
-- **Card (external terminal):** record the reference and last 4 digits only.
-- **Bank transfer:** for events and bulk orders, with the reference recorded.
+- **GCash / Maya:** the app shows the café's own QR image, saved in Settings, full screen for the customer to scan with their own phone. The cashier checks the customer's confirmation on their phone. The device itself stays offline.
+- **Proof of payment, both optional:** a reference number field, and a **photo of the customer's payment receipt** taken with the device camera (or chosen from a file on desktop). Neither is required to finish the sale, so a busy counter is never slowed down. The photo is saved inside the app, on the device only, and attached to that payment.
+- **Card (external terminal):** optionally record the reference and last 4 digits.
+- **Bank transfer:** for events and bulk orders, with an optional reference or photo of the transfer slip.
+- **Payment photos gallery:** every receipt photo in one place, newest first, filtered by day and method, each showing the order number, amount, method and time. Tapping a photo opens it full screen with its order. A photo can also be added later to a payment that has none (for example a slip sent late). Photos are included in backups and are deleted only together with their order's records.
 - **Other tenders:** split payments, deposits (cakes, events), gift vouchers and store credit.
 - **Payment methods are a list the owner controls:** turn methods on or off, rename them, and set an optional fee % per method (for example GCash or card fees) so reports can show the estimated amount actually received.
-- **Every payment records** its method, amount, time, staff member and reference, so all money reports come from real payment records.
+- **Every payment records** its method, amount, time and staff member, plus the reference and receipt photo when given, so all money reports come from real payment records.
 - **Refunds and voids:** owner or manager PIN and a reason required, always logged, and refunded by method.
 - **Paying later:** see §5.15.
 
@@ -277,7 +279,7 @@ A "Money" screen (owner and manager) answers "how much should I have, and where 
   - Maya
   - card
   - bank transfer
-  - plus how many references are still unchecked.
+  - plus how many online payments are still unchecked against the wallet or bank app (the reference or photo makes checking quick).
 - **Sales vs collected:**
   - total sales;
   - money collected today, including old balances paid today;
@@ -305,7 +307,7 @@ Printers, cash drawers, kitchen screens, customer displays, card terminal integr
 ## 7. Data model (local tables)
 - **Setup:** settings, staff, roles, time_entries.
 - **Menu:** categories, items, variants, modifier_groups, modifiers, item_modifier_groups.
-- **Sales:** orders, order_lines, line_modifiers, payments, refunds, discount_applications (with ID fields), receipt_numbers.
+- **Sales:** orders, order_lines, line_modifiers, payments, payment_photos (image files kept in the app's own folder), refunds, discount_applications (with ID fields), receipt_numbers.
 - **Floor and the day:** tables, floor_zones, business_days, cash_movements, cash_counts.
 - **Customers:** customers, loyalty_ledger, vouchers.
 - **Stock:** ingredients, recipes, recipe_lines, stock_movements, suppliers, purchases.
@@ -332,7 +334,7 @@ cafe_pos/
 | Phase | Scope | Done when |
 |---|---|---|
 | 0 Foundation | Domain package, design system, menu seed, register prototype | Tests green; register works on tablet, phone and desktop layouts |
-| 1 Sell | Local database, register, drink builder, payment methods, pay later (tabs and accounts), Money screen, receipt helper, order history, staff PINs, open and close the day | 100 sales survive app kills and restarts; expected cash, per-method totals and unpaid balances match the payments exactly |
+| 1 Sell | Local database, register, drink builder, payment methods, pay later (tabs and accounts), Money screen, payment photos and gallery, receipt helper, order history, staff PINs, open and close the day | 100 sales survive app kills and restarts; expected cash, per-method totals and unpaid balances match the payments exactly |
 | 2 Orders & tables | Orders queue, tables, park/split/merge, all discounts, voids and refunds, audit log | Senior/PWD scenarios pass; a new cashier finishes a sale unaided |
 | 3 Back office | Menu editing, reports dashboard, expenses, backups and restore, setup wizard | Backup → wipe → restore gives identical data |
 | 4 Stock | Inventory, recipes, automatic deduction, counts, costing, menu engineering | Usage report correct on a test week |
