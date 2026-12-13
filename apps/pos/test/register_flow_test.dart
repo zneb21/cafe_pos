@@ -5,6 +5,12 @@ import 'package:nahum_pos/app.dart';
 
 import 'support.dart';
 
+Future<void> openMenu(WidgetTester tester, String item) async {
+  await tester.tap(find.byTooltip('Menu'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(item));
+}
+
 Future<TestPos> pumpRegister(WidgetTester tester, Size size) async {
   final pos = TestPos();
   await pos.pump(tester, size);
@@ -90,7 +96,7 @@ void main() {
     expect(pos.photos.files, hasLength(1));
 
     // The gallery shows it; opening it lets the cashier mark it checked.
-    await tester.tap(find.byTooltip('Payment photos'));
+    await openMenu(tester, 'Payment photos');
     await tester.pumpAndSettle();
     expect(find.text('#1  ·  ₱220.00'), findsOneWidget);
     expect(find.text('GCash  ·  2:00 PM'), findsOneWidget);
@@ -233,7 +239,7 @@ void main() {
 
   testWidgets('the gallery starts empty with a hint', (tester) async {
     await pumpRegister(tester, const Size(1440, 900));
-    await tester.tap(find.byTooltip('Payment photos'));
+    await openMenu(tester, 'Payment photos');
     await tester.pumpAndSettle();
     expect(find.text('No payment photos here'), findsOneWidget);
   });

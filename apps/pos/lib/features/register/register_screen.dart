@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../money/money_screen.dart';
 import '../payments/payment_photos_screen.dart';
 import '../unpaid/unpaid_screen.dart';
 import 'cart.dart';
@@ -157,7 +158,7 @@ class _RegisterLayout extends ConsumerWidget {
                   children: [
                     Expanded(child: _SearchBar()),
                     _UnpaidButton(),
-                    _PhotosButton(),
+                    _MenuButton(),
                   ],
                 ),
                 Expanded(child: grid),
@@ -180,7 +181,7 @@ class _RegisterLayout extends ConsumerWidget {
                     _Brand(compact: true),
                     Expanded(child: _SearchBar()),
                     _UnpaidButton(),
-                    _PhotosButton(),
+                    _MenuButton(),
                   ],
                 ),
                 CategoryChips(catalog: catalog),
@@ -200,7 +201,7 @@ class _RegisterLayout extends ConsumerWidget {
             _Brand(compact: true),
             Expanded(child: _SearchBar()),
             _UnpaidButton(),
-            _PhotosButton(),
+            _MenuButton(),
           ],
         ),
         CategoryChips(catalog: catalog),
@@ -252,19 +253,42 @@ class _UnpaidButton extends ConsumerWidget {
   }
 }
 
-class _PhotosButton extends StatelessWidget {
-  const _PhotosButton();
+/// Everything beyond the register, in one menu so the top bar stays calm.
+class _MenuButton extends StatelessWidget {
+  const _MenuButton();
+
+  void _open(BuildContext context, Widget screen) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(right: NahumSpace.sm),
-      child: IconButton(
-        tooltip: 'Payment photos',
-        icon: const Icon(Icons.photo_library_outlined),
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const PaymentPhotosScreen()),
+      child: MenuAnchor(
+        builder: (context, controller, _) => IconButton(
+          tooltip: 'Menu',
+          icon: const Icon(Icons.menu),
+          onPressed: () =>
+              controller.isOpen ? controller.close() : controller.open(),
         ),
+        menuChildren: [
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.payments_outlined),
+            onPressed: () => _open(context, const MoneyScreen()),
+            child: const Text('Money'),
+          ),
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.receipt_long_outlined),
+            onPressed: () => _open(context, const UnpaidScreen()),
+            child: const Text('Unpaid orders'),
+          ),
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.photo_library_outlined),
+            onPressed: () => _open(context, const PaymentPhotosScreen()),
+            child: const Text('Payment photos'),
+          ),
+        ],
       ),
     );
   }

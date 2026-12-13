@@ -4,6 +4,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 
 import '../../data/ids.dart';
 import '../../data/providers.dart';
+import '../money/money_providers.dart';
 import '../payments/payment_photos.dart';
 import 'payment.dart';
 
@@ -90,6 +91,7 @@ class Checkout {
     _ref.invalidate(nextOrderNumberProvider);
     _ref.invalidate(unpaidOrdersProvider);
     _ref.invalidate(paymentPhotosProvider);
+    _ref.invalidate(moneySummaryProvider);
   }
 
   Future<bool> _keepPhoto(String paymentId, Uint8List bytes) async {
