@@ -4,6 +4,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
 import '../cart.dart';
+import '../checkout.dart';
 
 /// The current order: lines, total and the one main action, Pay.
 class CartPanel extends ConsumerWidget {
@@ -14,6 +15,7 @@ class CartPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.watch(cartProvider);
+    final number = ref.watch(nextOrderNumberProvider).value;
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
@@ -31,7 +33,7 @@ class CartPanel extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Order #${cart.orderNumber}',
+                  number == null ? 'New order' : 'Order #$number',
                   style: text.headlineMedium,
                 ),
               ),

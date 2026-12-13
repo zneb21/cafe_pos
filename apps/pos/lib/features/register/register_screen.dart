@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../payments/payment_photos_screen.dart';
 import 'cart.dart';
+import 'checkout.dart';
 import 'menu_provider.dart';
 import 'widgets/cart_panel.dart';
 import 'widgets/item_builder_sheet.dart';
@@ -51,15 +53,24 @@ class _RegisterLayout extends ConsumerWidget {
     final cart = ref.read(cartProvider);
     final result = await showPaySheet(context, due: cart.total);
     if (result == null || !context.mounted) return;
-    final change = result.received - cart.total;
-    ref.read(cartProvider.notifier).completeSale();
+
+    final Sale sale;
+    try {
+      sale = await ref.read(checkoutProvider).sell(cart.lines, result);
+    } catch (e) {
+      // The cart stays as it was, so nothing is lost; try again.
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('The sale was not saved. Try again. ($e)')),
+        );
+      }
+      return;
+    }
+    ref.read(cartProvider.notifier).clear();
+    if (!context.mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (_) => _SaleDoneDialog(
-        orderNumber: cart.orderNumber,
-        change: change,
-        tender: result.tender.label,
-      ),
+      builder: (_) => _SaleDoneDialog(sale: sale),
     );
   }
 
@@ -108,7 +119,12 @@ class _RegisterLayout extends ConsumerWidget {
           Expanded(
             child: Column(
               children: [
-                const _SearchBar(),
+                const Row(
+                  children: [
+                    Expanded(child: _SearchBar()),
+                    _PhotosButton(),
+                  ],
+                ),
                 Expanded(child: grid),
               ],
             ),
@@ -128,6 +144,7 @@ class _RegisterLayout extends ConsumerWidget {
                   children: [
                     _Brand(compact: true),
                     Expanded(child: _SearchBar()),
+                    _PhotosButton(),
                   ],
                 ),
                 CategoryChips(catalog: catalog),
@@ -146,6 +163,7 @@ class _RegisterLayout extends ConsumerWidget {
           children: [
             _Brand(compact: true),
             Expanded(child: _SearchBar()),
+            _PhotosButton(),
           ],
         ),
         CategoryChips(catalog: catalog),
@@ -170,6 +188,24 @@ class _Brand extends StatelessWidget {
         package: NahumFonts.package,
         height: compact ? 40 : 56,
         semanticLabel: 'Café Nahum',
+      ),
+    );
+  }
+}
+
+class _PhotosButton extends StatelessWidget {
+  const _PhotosButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: NahumSpace.sm),
+      child: IconButton(
+        tooltip: 'Payment photos',
+        icon: const Icon(Icons.photo_library_outlined),
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const PaymentPhotosScreen()),
+        ),
       ),
     );
   }
@@ -225,37 +261,39 @@ class _SearchBarState extends ConsumerState<_SearchBar> {
 }
 
 class _SaleDoneDialog extends StatelessWidget {
-  const _SaleDoneDialog({
-    required this.orderNumber,
-    required this.change,
-    required this.tender,
-  });
+  const _SaleDoneDialog({required this.sale});
 
-  final int orderNumber;
-  final Money change;
-  final String tender;
+  final Sale sale;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
-      title: Text('Order #$orderNumber paid', style: text.headlineMedium),
+      title: Text(
+        'Order #${sale.order.number} paid',
+        style: text.headlineMedium,
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!change.isZero) ...[
+          if (!sale.payment.change.isZero) ...[
             Text('Give change', style: text.titleMedium),
             Text(
-              change.format(),
+              sale.payment.change.format(),
               style: text.displaySmall!.tabular.copyWith(
                 color: scheme.secondary,
               ),
             ),
             const SizedBox(height: NahumSpace.md),
           ] else
-            Text('Paid by $tender.', style: text.bodyLarge),
+            Text('Paid by ${sale.payment.method.name}.', style: text.bodyLarge),
+          if (!sale.photoSaved)
+            Text(
+              'The receipt photo could not be kept, but the sale is saved.',
+              style: text.bodyMedium!.copyWith(color: scheme.error),
+            ),
           const SizedBox(height: NahumSpace.sm),
           Text(
             'Salamat, Nahuman!',

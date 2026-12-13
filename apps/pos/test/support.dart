@@ -1,0 +1,75 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nahum_data/nahum_data.dart';
+import 'package:nahum_pos/app.dart';
+import 'package:nahum_pos/data/photo_store.dart';
+import 'package:nahum_pos/data/providers.dart';
+import 'package:nahum_pos/data/receipt_camera.dart';
+
+/// Keeps photos in memory so widget tests need no real file access.
+class MemoryPhotoStore extends PhotoStore {
+  MemoryPhotoStore() : super(Directory('memory-photos'));
+
+  final files = <String, Uint8List>{};
+
+  @override
+  Future<String> save(String paymentId, Uint8List bytes) async {
+    final name = '$paymentId-${files.length + 1}.jpg';
+    files[name] = bytes;
+    return name;
+  }
+
+  @override
+  Future<void> delete(String fileName) async => files.remove(fileName);
+}
+
+class FakeCamera implements ReceiptCamera {
+  FakeCamera({this.usesCamera = true});
+
+  @override
+  final bool usesCamera;
+  int shots = 0;
+
+  @override
+  Future<Uint8List?> take() async {
+    shots++;
+    return Uint8List.fromList([shots]);
+  }
+}
+
+/// A register on a fresh in-memory database.
+class TestPos {
+  TestPos({DateTime? now}) : now = now ?? DateTime(2026, 12, 11, 14) {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  }
+
+  final DateTime now;
+  final db = PosDatabase(NativeDatabase.memory());
+  final photos = MemoryPhotoStore();
+  final camera = FakeCamera();
+
+  Future<void> pump(WidgetTester tester, Size size) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(db.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          photoStoreProvider.overrideWithValue(photos),
+          receiptCameraProvider.overrideWithValue(camera),
+          clockProvider.overrideWithValue(() => now),
+        ],
+        child: NahumPosApp(now: now),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+}

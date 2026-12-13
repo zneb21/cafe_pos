@@ -1,15 +1,26 @@
+import 'dart:typed_data';
+
 import 'package:nahum_domain/nahum_domain.dart';
 
-enum TenderType {
-  cash('Cash'),
-  gcash('GCash'),
-  maya('Maya'),
-  card('Card');
+/// What the cashier entered on the payment sheet.
+final class PaymentResult {
+  const PaymentResult({
+    required this.method,
+    required this.received,
+    this.reference,
+    this.photo,
+  });
 
-  const TenderType(this.label);
-  final String label;
+  final PaymentMethod method;
 
-  bool get needsReference => this != TenderType.cash;
+  /// Cash handed over, or the amount sent for any other method.
+  final Money received;
+
+  /// Optional reference number from the customer's receipt.
+  final String? reference;
+
+  /// Optional photo of the customer's receipt.
+  final Uint8List? photo;
 }
 
 /// Suggested cash amounts for a bill: the exact amount, then the next

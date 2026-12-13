@@ -41,14 +41,6 @@ void main() {
     expect(state().lines.single.item.id, 'nahum-latte');
   });
 
-  test('completing a sale empties the cart and moves to the next number', () {
-    cart().add(OrderLine(item: latte, variant: iced16));
-    expect(state().orderNumber, 1);
-    cart().completeSale();
-    expect(state().isEmpty, isTrue);
-    expect(state().orderNumber, 2);
-  });
-
   test('the bill shows the VAT inside the total', () {
     cart().add(OrderLine(item: latte, variant: iced16));
     expect(state().bill.vatAmount, const Money(1875));

@@ -1,21 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_pos/app.dart';
 
-Future<void> pumpRegister(WidgetTester tester, Size size) async {
-  tester.view.physicalSize = size;
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    ProviderScope(child: NahumPosApp(now: DateTime(2026, 12, 11, 14))),
-  );
-  await tester.pumpAndSettle();
+import 'support.dart';
+
+Future<TestPos> pumpRegister(WidgetTester tester, Size size) async {
+  final pos = TestPos();
+  await pos.pump(tester, size);
+  return pos;
 }
 
 void main() {
   testWidgets('desktop: build a drink, pay cash, get change', (tester) async {
-    await pumpRegister(tester, const Size(1440, 900));
+    final pos = await pumpRegister(tester, const Size(1440, 900));
 
     expect(find.text('Nahum House Blends'), findsWidgets);
     expect(find.text('Add items to start'), findsOneWidget);
@@ -50,6 +48,94 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Order #2'), findsOneWidget);
     expect(find.text('Add items to start'), findsOneWidget);
+
+    // The sale is on the device, with the change worked out.
+    final saved = await pos.db.ordersOn(DateTime(2026, 12, 11));
+    expect(saved.single.number, 1);
+    expect(saved.single.status, OrderStatus.paid);
+    final payment = saved.single.payments.single;
+    expect(payment.method.id, 'cash');
+    expect(payment.tendered, const Money.pesos(500));
+    expect(payment.change, const Money.pesos(275));
+  });
+
+  testWidgets('GCash needs no reference, and the receipt photo is kept', (
+    tester,
+  ) async {
+    final pos = await pumpRegister(tester, const Size(1440, 900));
+    await tester.tap(find.text('Pasta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Italian Carbonara'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pay  ·  ₱220.00'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('GCash'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reference number (optional)'), findsOneWidget);
+    await tester.tap(find.text('Take receipt photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Receipt photo added'), findsOneWidget);
+    await tester.tap(find.text('Complete sale'));
+    await tester.pumpAndSettle();
+    expect(find.text('Order #1 paid'), findsOneWidget);
+    expect(find.text('Paid by GCash.'), findsOneWidget);
+    await tester.tap(find.text('Next order'));
+    await tester.pumpAndSettle();
+
+    final payment = (await pos.db.ordersOn(
+      DateTime(2026, 12, 11),
+    )).single.payments.single;
+    expect(payment.reference, isNull);
+    expect(pos.photos.files, hasLength(1));
+
+    // The gallery shows it; opening it lets the cashier mark it checked.
+    await tester.tap(find.byTooltip('Payment photos'));
+    await tester.pumpAndSettle();
+    expect(find.text('#1  ·  ₱220.00'), findsOneWidget);
+    expect(find.text('GCash  ·  2:00 PM'), findsOneWidget);
+    await tester.tap(find.text('#1  ·  ₱220.00'));
+    await tester.pumpAndSettle();
+    expect(find.text('₱220.00 by GCash'), findsOneWidget);
+    await tester.tap(find.text('Found it in the GCash app'));
+    await tester.pumpAndSettle();
+    expect(find.text('Checked in the GCash app'), findsOneWidget);
+    final checked = (await pos.db.order(payment.orderId))!.payments.single;
+    expect(checked.verified, isTrue);
+  });
+
+  testWidgets('a photo can be removed before finishing', (tester) async {
+    final pos = await pumpRegister(tester, const Size(1440, 900));
+    await tester.tap(find.text('Pasta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Italian Carbonara'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pay  ·  ₱220.00'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Maya'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take receipt photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove photo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Reference number (optional)'),
+      '5521',
+    );
+    await tester.tap(find.text('Complete sale'));
+    await tester.pumpAndSettle();
+    expect(pos.photos.files, isEmpty);
+    final payment = (await pos.db.ordersOn(
+      DateTime(2026, 12, 11),
+    )).single.payments.single;
+    expect(payment.reference, '5521');
+  });
+
+  testWidgets('the gallery starts empty with a hint', (tester) async {
+    await pumpRegister(tester, const Size(1440, 900));
+    await tester.tap(find.byTooltip('Payment photos'));
+    await tester.pumpAndSettle();
+    expect(find.text('No payment photos here'), findsOneWidget);
   });
 
   testWidgets('food with one price is added in one tap', (tester) async {

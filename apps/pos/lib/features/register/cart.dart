@@ -3,23 +3,17 @@ import 'package:nahum_domain/nahum_domain.dart';
 
 /// The order being built at the register.
 final class CartState {
-  const CartState({this.lines = const [], this.orderNumber = 1});
+  const CartState({this.lines = const []});
 
   final List<OrderLine> lines;
-
-  /// The number called out at pick-up. Restarts every business day once
-  /// shifts exist (Phase 1).
-  final int orderNumber;
 
   bool get isEmpty => lines.isEmpty;
   int get itemCount => lines.fold(0, (n, l) => n + l.quantity);
   Money get total => Money.sum(lines.map((l) => l.total));
   BillTotals get bill => computeBill(grossSales: total);
 
-  CartState copyWith({List<OrderLine>? lines, int? orderNumber}) => CartState(
-    lines: lines ?? this.lines,
-    orderNumber: orderNumber ?? this.orderNumber,
-  );
+  CartState copyWith({List<OrderLine>? lines}) =>
+      CartState(lines: lines ?? this.lines);
 }
 
 final cartProvider = NotifierProvider<Cart, CartState>(Cart.new);
@@ -66,9 +60,6 @@ class Cart extends Notifier<CartState> {
   }
 
   void clear() => state = state.copyWith(lines: const []);
-
-  /// Finishes the sale: empties the cart and moves to the next number.
-  void completeSale() => state = CartState(orderNumber: state.orderNumber + 1);
 
   static bool _sameChoice(OrderLine a, OrderLine b) =>
       a.item.id == b.item.id &&
