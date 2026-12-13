@@ -3475,6 +3475,951 @@ class StaffMembersCompanion extends UpdateCompanion<StaffRow> {
   }
 }
 
+class $OrderDiscountsTable extends OrderDiscounts
+    with TableInfo<$OrderDiscountsTable, OrderDiscountRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OrderDiscountsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _orderIdMeta = const VerificationMeta(
+    'orderId',
+  );
+  @override
+  late final GeneratedColumn<String> orderId = GeneratedColumn<String>(
+    'order_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES orders (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dinersMeta = const VerificationMeta('diners');
+  @override
+  late final GeneratedColumn<int> diners = GeneratedColumn<int>(
+    'diners',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lineIndexesMeta = const VerificationMeta(
+    'lineIndexes',
+  );
+  @override
+  late final GeneratedColumn<String> lineIndexes = GeneratedColumn<String>(
+    'line_indexes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _manualKindMeta = const VerificationMeta(
+    'manualKind',
+  );
+  @override
+  late final GeneratedColumn<String> manualKind = GeneratedColumn<String>(
+    'manual_kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _percentBasisPointsMeta =
+      const VerificationMeta('percentBasisPoints');
+  @override
+  late final GeneratedColumn<int> percentBasisPoints = GeneratedColumn<int>(
+    'percent_basis_points',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    orderId,
+    kind,
+    diners,
+    lineIndexes,
+    manualKind,
+    reason,
+    percentBasisPoints,
+    amount,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'order_discounts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OrderDiscountRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('order_id')) {
+      context.handle(
+        _orderIdMeta,
+        orderId.isAcceptableOrUnknown(data['order_id']!, _orderIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_orderIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('diners')) {
+      context.handle(
+        _dinersMeta,
+        diners.isAcceptableOrUnknown(data['diners']!, _dinersMeta),
+      );
+    }
+    if (data.containsKey('line_indexes')) {
+      context.handle(
+        _lineIndexesMeta,
+        lineIndexes.isAcceptableOrUnknown(
+          data['line_indexes']!,
+          _lineIndexesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('manual_kind')) {
+      context.handle(
+        _manualKindMeta,
+        manualKind.isAcceptableOrUnknown(data['manual_kind']!, _manualKindMeta),
+      );
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    }
+    if (data.containsKey('percent_basis_points')) {
+      context.handle(
+        _percentBasisPointsMeta,
+        percentBasisPoints.isAcceptableOrUnknown(
+          data['percent_basis_points']!,
+          _percentBasisPointsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {orderId};
+  @override
+  OrderDiscountRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OrderDiscountRow(
+      orderId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}order_id'],
+          )!,
+      kind:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}kind'],
+          )!,
+      diners: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}diners'],
+      ),
+      lineIndexes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}line_indexes'],
+      ),
+      manualKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}manual_kind'],
+      ),
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      ),
+      percentBasisPoints: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}percent_basis_points'],
+      ),
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      ),
+    );
+  }
+
+  @override
+  $OrderDiscountsTable createAlias(String alias) {
+    return $OrderDiscountsTable(attachedDatabase, alias);
+  }
+}
+
+class OrderDiscountRow extends DataClass
+    implements Insertable<OrderDiscountRow> {
+  final String orderId;
+  final String kind;
+
+  /// Statutory: diners sharing the bill, or the discounted line positions
+  /// as "0,2".
+  final int? diners;
+  final String? lineIndexes;
+
+  /// Manual: promo/employeeMeal/other, the reason, and percent or amount.
+  final String? manualKind;
+  final String? reason;
+  final int? percentBasisPoints;
+  final int? amount;
+  const OrderDiscountRow({
+    required this.orderId,
+    required this.kind,
+    this.diners,
+    this.lineIndexes,
+    this.manualKind,
+    this.reason,
+    this.percentBasisPoints,
+    this.amount,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['order_id'] = Variable<String>(orderId);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || diners != null) {
+      map['diners'] = Variable<int>(diners);
+    }
+    if (!nullToAbsent || lineIndexes != null) {
+      map['line_indexes'] = Variable<String>(lineIndexes);
+    }
+    if (!nullToAbsent || manualKind != null) {
+      map['manual_kind'] = Variable<String>(manualKind);
+    }
+    if (!nullToAbsent || reason != null) {
+      map['reason'] = Variable<String>(reason);
+    }
+    if (!nullToAbsent || percentBasisPoints != null) {
+      map['percent_basis_points'] = Variable<int>(percentBasisPoints);
+    }
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<int>(amount);
+    }
+    return map;
+  }
+
+  OrderDiscountsCompanion toCompanion(bool nullToAbsent) {
+    return OrderDiscountsCompanion(
+      orderId: Value(orderId),
+      kind: Value(kind),
+      diners:
+          diners == null && nullToAbsent ? const Value.absent() : Value(diners),
+      lineIndexes:
+          lineIndexes == null && nullToAbsent
+              ? const Value.absent()
+              : Value(lineIndexes),
+      manualKind:
+          manualKind == null && nullToAbsent
+              ? const Value.absent()
+              : Value(manualKind),
+      reason:
+          reason == null && nullToAbsent ? const Value.absent() : Value(reason),
+      percentBasisPoints:
+          percentBasisPoints == null && nullToAbsent
+              ? const Value.absent()
+              : Value(percentBasisPoints),
+      amount:
+          amount == null && nullToAbsent ? const Value.absent() : Value(amount),
+    );
+  }
+
+  factory OrderDiscountRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OrderDiscountRow(
+      orderId: serializer.fromJson<String>(json['orderId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      diners: serializer.fromJson<int?>(json['diners']),
+      lineIndexes: serializer.fromJson<String?>(json['lineIndexes']),
+      manualKind: serializer.fromJson<String?>(json['manualKind']),
+      reason: serializer.fromJson<String?>(json['reason']),
+      percentBasisPoints: serializer.fromJson<int?>(json['percentBasisPoints']),
+      amount: serializer.fromJson<int?>(json['amount']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'orderId': serializer.toJson<String>(orderId),
+      'kind': serializer.toJson<String>(kind),
+      'diners': serializer.toJson<int?>(diners),
+      'lineIndexes': serializer.toJson<String?>(lineIndexes),
+      'manualKind': serializer.toJson<String?>(manualKind),
+      'reason': serializer.toJson<String?>(reason),
+      'percentBasisPoints': serializer.toJson<int?>(percentBasisPoints),
+      'amount': serializer.toJson<int?>(amount),
+    };
+  }
+
+  OrderDiscountRow copyWith({
+    String? orderId,
+    String? kind,
+    Value<int?> diners = const Value.absent(),
+    Value<String?> lineIndexes = const Value.absent(),
+    Value<String?> manualKind = const Value.absent(),
+    Value<String?> reason = const Value.absent(),
+    Value<int?> percentBasisPoints = const Value.absent(),
+    Value<int?> amount = const Value.absent(),
+  }) => OrderDiscountRow(
+    orderId: orderId ?? this.orderId,
+    kind: kind ?? this.kind,
+    diners: diners.present ? diners.value : this.diners,
+    lineIndexes: lineIndexes.present ? lineIndexes.value : this.lineIndexes,
+    manualKind: manualKind.present ? manualKind.value : this.manualKind,
+    reason: reason.present ? reason.value : this.reason,
+    percentBasisPoints:
+        percentBasisPoints.present
+            ? percentBasisPoints.value
+            : this.percentBasisPoints,
+    amount: amount.present ? amount.value : this.amount,
+  );
+  OrderDiscountRow copyWithCompanion(OrderDiscountsCompanion data) {
+    return OrderDiscountRow(
+      orderId: data.orderId.present ? data.orderId.value : this.orderId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      diners: data.diners.present ? data.diners.value : this.diners,
+      lineIndexes:
+          data.lineIndexes.present ? data.lineIndexes.value : this.lineIndexes,
+      manualKind:
+          data.manualKind.present ? data.manualKind.value : this.manualKind,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      percentBasisPoints:
+          data.percentBasisPoints.present
+              ? data.percentBasisPoints.value
+              : this.percentBasisPoints,
+      amount: data.amount.present ? data.amount.value : this.amount,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OrderDiscountRow(')
+          ..write('orderId: $orderId, ')
+          ..write('kind: $kind, ')
+          ..write('diners: $diners, ')
+          ..write('lineIndexes: $lineIndexes, ')
+          ..write('manualKind: $manualKind, ')
+          ..write('reason: $reason, ')
+          ..write('percentBasisPoints: $percentBasisPoints, ')
+          ..write('amount: $amount')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    orderId,
+    kind,
+    diners,
+    lineIndexes,
+    manualKind,
+    reason,
+    percentBasisPoints,
+    amount,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OrderDiscountRow &&
+          other.orderId == this.orderId &&
+          other.kind == this.kind &&
+          other.diners == this.diners &&
+          other.lineIndexes == this.lineIndexes &&
+          other.manualKind == this.manualKind &&
+          other.reason == this.reason &&
+          other.percentBasisPoints == this.percentBasisPoints &&
+          other.amount == this.amount);
+}
+
+class OrderDiscountsCompanion extends UpdateCompanion<OrderDiscountRow> {
+  final Value<String> orderId;
+  final Value<String> kind;
+  final Value<int?> diners;
+  final Value<String?> lineIndexes;
+  final Value<String?> manualKind;
+  final Value<String?> reason;
+  final Value<int?> percentBasisPoints;
+  final Value<int?> amount;
+  final Value<int> rowid;
+  const OrderDiscountsCompanion({
+    this.orderId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.diners = const Value.absent(),
+    this.lineIndexes = const Value.absent(),
+    this.manualKind = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.percentBasisPoints = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OrderDiscountsCompanion.insert({
+    required String orderId,
+    required String kind,
+    this.diners = const Value.absent(),
+    this.lineIndexes = const Value.absent(),
+    this.manualKind = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.percentBasisPoints = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : orderId = Value(orderId),
+       kind = Value(kind);
+  static Insertable<OrderDiscountRow> custom({
+    Expression<String>? orderId,
+    Expression<String>? kind,
+    Expression<int>? diners,
+    Expression<String>? lineIndexes,
+    Expression<String>? manualKind,
+    Expression<String>? reason,
+    Expression<int>? percentBasisPoints,
+    Expression<int>? amount,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (orderId != null) 'order_id': orderId,
+      if (kind != null) 'kind': kind,
+      if (diners != null) 'diners': diners,
+      if (lineIndexes != null) 'line_indexes': lineIndexes,
+      if (manualKind != null) 'manual_kind': manualKind,
+      if (reason != null) 'reason': reason,
+      if (percentBasisPoints != null)
+        'percent_basis_points': percentBasisPoints,
+      if (amount != null) 'amount': amount,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OrderDiscountsCompanion copyWith({
+    Value<String>? orderId,
+    Value<String>? kind,
+    Value<int?>? diners,
+    Value<String?>? lineIndexes,
+    Value<String?>? manualKind,
+    Value<String?>? reason,
+    Value<int?>? percentBasisPoints,
+    Value<int?>? amount,
+    Value<int>? rowid,
+  }) {
+    return OrderDiscountsCompanion(
+      orderId: orderId ?? this.orderId,
+      kind: kind ?? this.kind,
+      diners: diners ?? this.diners,
+      lineIndexes: lineIndexes ?? this.lineIndexes,
+      manualKind: manualKind ?? this.manualKind,
+      reason: reason ?? this.reason,
+      percentBasisPoints: percentBasisPoints ?? this.percentBasisPoints,
+      amount: amount ?? this.amount,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (orderId.present) {
+      map['order_id'] = Variable<String>(orderId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (diners.present) {
+      map['diners'] = Variable<int>(diners.value);
+    }
+    if (lineIndexes.present) {
+      map['line_indexes'] = Variable<String>(lineIndexes.value);
+    }
+    if (manualKind.present) {
+      map['manual_kind'] = Variable<String>(manualKind.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (percentBasisPoints.present) {
+      map['percent_basis_points'] = Variable<int>(percentBasisPoints.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OrderDiscountsCompanion(')
+          ..write('orderId: $orderId, ')
+          ..write('kind: $kind, ')
+          ..write('diners: $diners, ')
+          ..write('lineIndexes: $lineIndexes, ')
+          ..write('manualKind: $manualKind, ')
+          ..write('reason: $reason, ')
+          ..write('percentBasisPoints: $percentBasisPoints, ')
+          ..write('amount: $amount, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DiscountHoldersTable extends DiscountHolders
+    with TableInfo<$DiscountHoldersTable, DiscountHolderRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DiscountHoldersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _orderIdMeta = const VerificationMeta(
+    'orderId',
+  );
+  @override
+  late final GeneratedColumn<String> orderId = GeneratedColumn<String>(
+    'order_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES orders (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idNumberMeta = const VerificationMeta(
+    'idNumber',
+  );
+  @override
+  late final GeneratedColumn<String> idNumber = GeneratedColumn<String>(
+    'id_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    orderId,
+    position,
+    type,
+    idNumber,
+    name,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'discount_holders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DiscountHolderRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('order_id')) {
+      context.handle(
+        _orderIdMeta,
+        orderId.isAcceptableOrUnknown(data['order_id']!, _orderIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_orderIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('id_number')) {
+      context.handle(
+        _idNumberMeta,
+        idNumber.isAcceptableOrUnknown(data['id_number']!, _idNumberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_idNumberMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DiscountHolderRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DiscountHolderRow(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      orderId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}order_id'],
+          )!,
+      position:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}position'],
+          )!,
+      type:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}type'],
+          )!,
+      idNumber:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}id_number'],
+          )!,
+      name:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}name'],
+          )!,
+    );
+  }
+
+  @override
+  $DiscountHoldersTable createAlias(String alias) {
+    return $DiscountHoldersTable(attachedDatabase, alias);
+  }
+}
+
+class DiscountHolderRow extends DataClass
+    implements Insertable<DiscountHolderRow> {
+  final int id;
+  final String orderId;
+  final int position;
+  final String type;
+  final String idNumber;
+  final String name;
+  const DiscountHolderRow({
+    required this.id,
+    required this.orderId,
+    required this.position,
+    required this.type,
+    required this.idNumber,
+    required this.name,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['order_id'] = Variable<String>(orderId);
+    map['position'] = Variable<int>(position);
+    map['type'] = Variable<String>(type);
+    map['id_number'] = Variable<String>(idNumber);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  DiscountHoldersCompanion toCompanion(bool nullToAbsent) {
+    return DiscountHoldersCompanion(
+      id: Value(id),
+      orderId: Value(orderId),
+      position: Value(position),
+      type: Value(type),
+      idNumber: Value(idNumber),
+      name: Value(name),
+    );
+  }
+
+  factory DiscountHolderRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DiscountHolderRow(
+      id: serializer.fromJson<int>(json['id']),
+      orderId: serializer.fromJson<String>(json['orderId']),
+      position: serializer.fromJson<int>(json['position']),
+      type: serializer.fromJson<String>(json['type']),
+      idNumber: serializer.fromJson<String>(json['idNumber']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'orderId': serializer.toJson<String>(orderId),
+      'position': serializer.toJson<int>(position),
+      'type': serializer.toJson<String>(type),
+      'idNumber': serializer.toJson<String>(idNumber),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  DiscountHolderRow copyWith({
+    int? id,
+    String? orderId,
+    int? position,
+    String? type,
+    String? idNumber,
+    String? name,
+  }) => DiscountHolderRow(
+    id: id ?? this.id,
+    orderId: orderId ?? this.orderId,
+    position: position ?? this.position,
+    type: type ?? this.type,
+    idNumber: idNumber ?? this.idNumber,
+    name: name ?? this.name,
+  );
+  DiscountHolderRow copyWithCompanion(DiscountHoldersCompanion data) {
+    return DiscountHolderRow(
+      id: data.id.present ? data.id.value : this.id,
+      orderId: data.orderId.present ? data.orderId.value : this.orderId,
+      position: data.position.present ? data.position.value : this.position,
+      type: data.type.present ? data.type.value : this.type,
+      idNumber: data.idNumber.present ? data.idNumber.value : this.idNumber,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DiscountHolderRow(')
+          ..write('id: $id, ')
+          ..write('orderId: $orderId, ')
+          ..write('position: $position, ')
+          ..write('type: $type, ')
+          ..write('idNumber: $idNumber, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, orderId, position, type, idNumber, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DiscountHolderRow &&
+          other.id == this.id &&
+          other.orderId == this.orderId &&
+          other.position == this.position &&
+          other.type == this.type &&
+          other.idNumber == this.idNumber &&
+          other.name == this.name);
+}
+
+class DiscountHoldersCompanion extends UpdateCompanion<DiscountHolderRow> {
+  final Value<int> id;
+  final Value<String> orderId;
+  final Value<int> position;
+  final Value<String> type;
+  final Value<String> idNumber;
+  final Value<String> name;
+  const DiscountHoldersCompanion({
+    this.id = const Value.absent(),
+    this.orderId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.type = const Value.absent(),
+    this.idNumber = const Value.absent(),
+    this.name = const Value.absent(),
+  });
+  DiscountHoldersCompanion.insert({
+    this.id = const Value.absent(),
+    required String orderId,
+    required int position,
+    required String type,
+    required String idNumber,
+    required String name,
+  }) : orderId = Value(orderId),
+       position = Value(position),
+       type = Value(type),
+       idNumber = Value(idNumber),
+       name = Value(name);
+  static Insertable<DiscountHolderRow> custom({
+    Expression<int>? id,
+    Expression<String>? orderId,
+    Expression<int>? position,
+    Expression<String>? type,
+    Expression<String>? idNumber,
+    Expression<String>? name,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (orderId != null) 'order_id': orderId,
+      if (position != null) 'position': position,
+      if (type != null) 'type': type,
+      if (idNumber != null) 'id_number': idNumber,
+      if (name != null) 'name': name,
+    });
+  }
+
+  DiscountHoldersCompanion copyWith({
+    Value<int>? id,
+    Value<String>? orderId,
+    Value<int>? position,
+    Value<String>? type,
+    Value<String>? idNumber,
+    Value<String>? name,
+  }) {
+    return DiscountHoldersCompanion(
+      id: id ?? this.id,
+      orderId: orderId ?? this.orderId,
+      position: position ?? this.position,
+      type: type ?? this.type,
+      idNumber: idNumber ?? this.idNumber,
+      name: name ?? this.name,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (orderId.present) {
+      map['order_id'] = Variable<String>(orderId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (idNumber.present) {
+      map['id_number'] = Variable<String>(idNumber.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DiscountHoldersCompanion(')
+          ..write('id: $id, ')
+          ..write('orderId: $orderId, ')
+          ..write('position: $position, ')
+          ..write('type: $type, ')
+          ..write('idNumber: $idNumber, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CashMovementsTable extends CashMovements
     with TableInfo<$CashMovementsTable, CashMovementRow> {
   @override
@@ -4758,6 +5703,10 @@ abstract class _$PosDatabase extends GeneratedDatabase {
   late final $PaymentPhotosTable paymentPhotos = $PaymentPhotosTable(this);
   late final $ReceiptNumbersTable receiptNumbers = $ReceiptNumbersTable(this);
   late final $StaffMembersTable staffMembers = $StaffMembersTable(this);
+  late final $OrderDiscountsTable orderDiscounts = $OrderDiscountsTable(this);
+  late final $DiscountHoldersTable discountHolders = $DiscountHoldersTable(
+    this,
+  );
   late final $CashMovementsTable cashMovements = $CashMovementsTable(this);
   late final $RefundsTable refunds = $RefundsTable(this);
   late final $BusinessDaysTable businessDays = $BusinessDaysTable(this);
@@ -4773,6 +5722,8 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     paymentPhotos,
     receiptNumbers,
     staffMembers,
+    orderDiscounts,
+    discountHolders,
     cashMovements,
     refunds,
     businessDays,
@@ -4806,6 +5757,20 @@ abstract class _$PosDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('receipt_numbers', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'orders',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('order_discounts', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'orders',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('discount_holders', kind: UpdateKind.delete)],
     ),
   ]);
   @override
@@ -4893,6 +5858,44 @@ final class $$OrdersTableReferences
     ).filter((f) => f.orderId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_receiptNumbersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$OrderDiscountsTable, List<OrderDiscountRow>>
+  _orderDiscountsRefsTable(_$PosDatabase db) => MultiTypedResultKey.fromTable(
+    db.orderDiscounts,
+    aliasName: 'orders__id__order_discounts__order_id',
+  );
+
+  $$OrderDiscountsTableProcessedTableManager get orderDiscountsRefs {
+    final manager = $$OrderDiscountsTableTableManager(
+      $_db,
+      $_db.orderDiscounts,
+    ).filter((f) => f.orderId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_orderDiscountsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$DiscountHoldersTable, List<DiscountHolderRow>>
+  _discountHoldersRefsTable(_$PosDatabase db) => MultiTypedResultKey.fromTable(
+    db.discountHolders,
+    aliasName: 'orders__id__discount_holders__order_id',
+  );
+
+  $$DiscountHoldersTableProcessedTableManager get discountHoldersRefs {
+    final manager = $$DiscountHoldersTableTableManager(
+      $_db,
+      $_db.discountHolders,
+    ).filter((f) => f.orderId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _discountHoldersRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -5038,6 +6041,56 @@ class $$OrdersTableFilterComposer
           }) => $$ReceiptNumbersTableFilterComposer(
             $db: $db,
             $table: $db.receiptNumbers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> orderDiscountsRefs(
+    Expression<bool> Function($$OrderDiscountsTableFilterComposer f) f,
+  ) {
+    final $$OrderDiscountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.orderDiscounts,
+      getReferencedColumn: (t) => t.orderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrderDiscountsTableFilterComposer(
+            $db: $db,
+            $table: $db.orderDiscounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> discountHoldersRefs(
+    Expression<bool> Function($$DiscountHoldersTableFilterComposer f) f,
+  ) {
+    final $$DiscountHoldersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.discountHolders,
+      getReferencedColumn: (t) => t.orderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DiscountHoldersTableFilterComposer(
+            $db: $db,
+            $table: $db.discountHolders,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5247,6 +6300,56 @@ class $$OrdersTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> orderDiscountsRefs<T extends Object>(
+    Expression<T> Function($$OrderDiscountsTableAnnotationComposer a) f,
+  ) {
+    final $$OrderDiscountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.orderDiscounts,
+      getReferencedColumn: (t) => t.orderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrderDiscountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.orderDiscounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> discountHoldersRefs<T extends Object>(
+    Expression<T> Function($$DiscountHoldersTableAnnotationComposer a) f,
+  ) {
+    final $$DiscountHoldersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.discountHolders,
+      getReferencedColumn: (t) => t.orderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DiscountHoldersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.discountHolders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> refundsRefs<T extends Object>(
     Expression<T> Function($$RefundsTableAnnotationComposer a) f,
   ) {
@@ -5290,6 +6393,8 @@ class $$OrdersTableTableManager
             bool orderLinesRefs,
             bool paymentsRefs,
             bool receiptNumbersRefs,
+            bool orderDiscountsRefs,
+            bool discountHoldersRefs,
             bool refundsRefs,
           })
         > {
@@ -5366,6 +6471,8 @@ class $$OrdersTableTableManager
             orderLinesRefs = false,
             paymentsRefs = false,
             receiptNumbersRefs = false,
+            orderDiscountsRefs = false,
+            discountHoldersRefs = false,
             refundsRefs = false,
           }) {
             return PrefetchHooks(
@@ -5374,6 +6481,8 @@ class $$OrdersTableTableManager
                 if (orderLinesRefs) db.orderLines,
                 if (paymentsRefs) db.payments,
                 if (receiptNumbersRefs) db.receiptNumbers,
+                if (orderDiscountsRefs) db.orderDiscounts,
+                if (discountHoldersRefs) db.discountHolders,
                 if (refundsRefs) db.refunds,
               ],
               addJoins: null,
@@ -5442,6 +6551,48 @@ class $$OrdersTableTableManager
                       referencedColumn: 'order_id',
                       typedResults: items,
                     ),
+                  if (orderDiscountsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      OrderRow,
+                      $OrdersTable,
+                      OrderDiscountRow,
+                      $OrderDiscountsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$OrdersTableReferences
+                          ._orderDiscountsRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$OrdersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).orderDiscountsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'order_id',
+                      typedResults: items,
+                    ),
+                  if (discountHoldersRefs)
+                    await $_getPrefetchedDataByColumns<
+                      OrderRow,
+                      $OrdersTable,
+                      DiscountHolderRow,
+                      $DiscountHoldersTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$OrdersTableReferences
+                          ._discountHoldersRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$OrdersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).discountHoldersRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'order_id',
+                      typedResults: items,
+                    ),
                   if (refundsRefs)
                     await $_getPrefetchedDataByColumns<
                       OrderRow,
@@ -5487,6 +6638,8 @@ typedef $$OrdersTableProcessedTableManager =
         bool orderLinesRefs,
         bool paymentsRefs,
         bool receiptNumbersRefs,
+        bool orderDiscountsRefs,
+        bool discountHoldersRefs,
         bool refundsRefs,
       })
     >;
@@ -7781,6 +8934,753 @@ typedef $$StaffMembersTableProcessedTableManager =
       StaffRow,
       PrefetchHooks Function()
     >;
+typedef $$OrderDiscountsTableCreateCompanionBuilder =
+    OrderDiscountsCompanion Function({
+      required String orderId,
+      required String kind,
+      Value<int?> diners,
+      Value<String?> lineIndexes,
+      Value<String?> manualKind,
+      Value<String?> reason,
+      Value<int?> percentBasisPoints,
+      Value<int?> amount,
+      Value<int> rowid,
+    });
+typedef $$OrderDiscountsTableUpdateCompanionBuilder =
+    OrderDiscountsCompanion Function({
+      Value<String> orderId,
+      Value<String> kind,
+      Value<int?> diners,
+      Value<String?> lineIndexes,
+      Value<String?> manualKind,
+      Value<String?> reason,
+      Value<int?> percentBasisPoints,
+      Value<int?> amount,
+      Value<int> rowid,
+    });
+
+final class $$OrderDiscountsTableReferences
+    extends
+        BaseReferences<_$PosDatabase, $OrderDiscountsTable, OrderDiscountRow> {
+  $$OrderDiscountsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OrdersTable _orderIdTable(_$PosDatabase db) =>
+      db.orders.createAlias('order_discounts__order_id__orders__id');
+
+  $$OrdersTableProcessedTableManager get orderId {
+    final $_column = $_itemColumn<String>('order_id')!;
+
+    final manager = $$OrdersTableTableManager(
+      $_db,
+      $_db.orders,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_orderIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$OrderDiscountsTableFilterComposer
+    extends Composer<_$PosDatabase, $OrderDiscountsTable> {
+  $$OrderDiscountsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get diners => $composableBuilder(
+    column: $table.diners,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lineIndexes => $composableBuilder(
+    column: $table.lineIndexes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get manualKind => $composableBuilder(
+    column: $table.manualKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get percentBasisPoints => $composableBuilder(
+    column: $table.percentBasisPoints,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OrdersTableFilterComposer get orderId {
+    final $$OrdersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.orderId,
+      referencedTable: $db.orders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrdersTableFilterComposer(
+            $db: $db,
+            $table: $db.orders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OrderDiscountsTableOrderingComposer
+    extends Composer<_$PosDatabase, $OrderDiscountsTable> {
+  $$OrderDiscountsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get diners => $composableBuilder(
+    column: $table.diners,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lineIndexes => $composableBuilder(
+    column: $table.lineIndexes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get manualKind => $composableBuilder(
+    column: $table.manualKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get percentBasisPoints => $composableBuilder(
+    column: $table.percentBasisPoints,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OrdersTableOrderingComposer get orderId {
+    final $$OrdersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.orderId,
+      referencedTable: $db.orders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrdersTableOrderingComposer(
+            $db: $db,
+            $table: $db.orders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OrderDiscountsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $OrderDiscountsTable> {
+  $$OrderDiscountsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get diners =>
+      $composableBuilder(column: $table.diners, builder: (column) => column);
+
+  GeneratedColumn<String> get lineIndexes => $composableBuilder(
+    column: $table.lineIndexes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get manualKind => $composableBuilder(
+    column: $table.manualKind,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<int> get percentBasisPoints => $composableBuilder(
+    column: $table.percentBasisPoints,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  $$OrdersTableAnnotationComposer get orderId {
+    final $$OrdersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.orderId,
+      referencedTable: $db.orders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrdersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.orders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OrderDiscountsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $OrderDiscountsTable,
+          OrderDiscountRow,
+          $$OrderDiscountsTableFilterComposer,
+          $$OrderDiscountsTableOrderingComposer,
+          $$OrderDiscountsTableAnnotationComposer,
+          $$OrderDiscountsTableCreateCompanionBuilder,
+          $$OrderDiscountsTableUpdateCompanionBuilder,
+          (OrderDiscountRow, $$OrderDiscountsTableReferences),
+          OrderDiscountRow,
+          PrefetchHooks Function({bool orderId})
+        > {
+  $$OrderDiscountsTableTableManager(
+    _$PosDatabase db,
+    $OrderDiscountsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$OrderDiscountsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () =>
+                  $$OrderDiscountsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$OrderDiscountsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> orderId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int?> diners = const Value.absent(),
+                Value<String?> lineIndexes = const Value.absent(),
+                Value<String?> manualKind = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<int?> percentBasisPoints = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OrderDiscountsCompanion(
+                orderId: orderId,
+                kind: kind,
+                diners: diners,
+                lineIndexes: lineIndexes,
+                manualKind: manualKind,
+                reason: reason,
+                percentBasisPoints: percentBasisPoints,
+                amount: amount,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String orderId,
+                required String kind,
+                Value<int?> diners = const Value.absent(),
+                Value<String?> lineIndexes = const Value.absent(),
+                Value<String?> manualKind = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<int?> percentBasisPoints = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OrderDiscountsCompanion.insert(
+                orderId: orderId,
+                kind: kind,
+                diners: diners,
+                lineIndexes: lineIndexes,
+                manualKind: manualKind,
+                reason: reason,
+                percentBasisPoints: percentBasisPoints,
+                amount: amount,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<$OrderDiscountsTable, OrderDiscountRow>(
+                            table,
+                          ),
+                          $$OrderDiscountsTableReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: ({orderId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                T extends TableManagerState<
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic
+                >
+              >(state) {
+                if (orderId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.orderId,
+                            referencedTable: $$OrderDiscountsTableReferences
+                                ._orderIdTable(db),
+                            referencedColumn:
+                                $$OrderDiscountsTableReferences
+                                    ._orderIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$OrderDiscountsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $OrderDiscountsTable,
+      OrderDiscountRow,
+      $$OrderDiscountsTableFilterComposer,
+      $$OrderDiscountsTableOrderingComposer,
+      $$OrderDiscountsTableAnnotationComposer,
+      $$OrderDiscountsTableCreateCompanionBuilder,
+      $$OrderDiscountsTableUpdateCompanionBuilder,
+      (OrderDiscountRow, $$OrderDiscountsTableReferences),
+      OrderDiscountRow,
+      PrefetchHooks Function({bool orderId})
+    >;
+typedef $$DiscountHoldersTableCreateCompanionBuilder =
+    DiscountHoldersCompanion Function({
+      Value<int> id,
+      required String orderId,
+      required int position,
+      required String type,
+      required String idNumber,
+      required String name,
+    });
+typedef $$DiscountHoldersTableUpdateCompanionBuilder =
+    DiscountHoldersCompanion Function({
+      Value<int> id,
+      Value<String> orderId,
+      Value<int> position,
+      Value<String> type,
+      Value<String> idNumber,
+      Value<String> name,
+    });
+
+final class $$DiscountHoldersTableReferences
+    extends
+        BaseReferences<
+          _$PosDatabase,
+          $DiscountHoldersTable,
+          DiscountHolderRow
+        > {
+  $$DiscountHoldersTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OrdersTable _orderIdTable(_$PosDatabase db) =>
+      db.orders.createAlias('discount_holders__order_id__orders__id');
+
+  $$OrdersTableProcessedTableManager get orderId {
+    final $_column = $_itemColumn<String>('order_id')!;
+
+    final manager = $$OrdersTableTableManager(
+      $_db,
+      $_db.orders,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_orderIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DiscountHoldersTableFilterComposer
+    extends Composer<_$PosDatabase, $DiscountHoldersTable> {
+  $$DiscountHoldersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get idNumber => $composableBuilder(
+    column: $table.idNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OrdersTableFilterComposer get orderId {
+    final $$OrdersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.orderId,
+      referencedTable: $db.orders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrdersTableFilterComposer(
+            $db: $db,
+            $table: $db.orders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DiscountHoldersTableOrderingComposer
+    extends Composer<_$PosDatabase, $DiscountHoldersTable> {
+  $$DiscountHoldersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get idNumber => $composableBuilder(
+    column: $table.idNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OrdersTableOrderingComposer get orderId {
+    final $$OrdersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.orderId,
+      referencedTable: $db.orders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrdersTableOrderingComposer(
+            $db: $db,
+            $table: $db.orders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DiscountHoldersTableAnnotationComposer
+    extends Composer<_$PosDatabase, $DiscountHoldersTable> {
+  $$DiscountHoldersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get idNumber =>
+      $composableBuilder(column: $table.idNumber, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  $$OrdersTableAnnotationComposer get orderId {
+    final $$OrdersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.orderId,
+      referencedTable: $db.orders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrdersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.orders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DiscountHoldersTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $DiscountHoldersTable,
+          DiscountHolderRow,
+          $$DiscountHoldersTableFilterComposer,
+          $$DiscountHoldersTableOrderingComposer,
+          $$DiscountHoldersTableAnnotationComposer,
+          $$DiscountHoldersTableCreateCompanionBuilder,
+          $$DiscountHoldersTableUpdateCompanionBuilder,
+          (DiscountHolderRow, $$DiscountHoldersTableReferences),
+          DiscountHolderRow,
+          PrefetchHooks Function({bool orderId})
+        > {
+  $$DiscountHoldersTableTableManager(
+    _$PosDatabase db,
+    $DiscountHoldersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () =>
+                  $$DiscountHoldersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$DiscountHoldersTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$DiscountHoldersTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> orderId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String> idNumber = const Value.absent(),
+                Value<String> name = const Value.absent(),
+              }) => DiscountHoldersCompanion(
+                id: id,
+                orderId: orderId,
+                position: position,
+                type: type,
+                idNumber: idNumber,
+                name: name,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String orderId,
+                required int position,
+                required String type,
+                required String idNumber,
+                required String name,
+              }) => DiscountHoldersCompanion.insert(
+                id: id,
+                orderId: orderId,
+                position: position,
+                type: type,
+                idNumber: idNumber,
+                name: name,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<$DiscountHoldersTable, DiscountHolderRow>(
+                            table,
+                          ),
+                          $$DiscountHoldersTableReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: ({orderId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                T extends TableManagerState<
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic
+                >
+              >(state) {
+                if (orderId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.orderId,
+                            referencedTable: $$DiscountHoldersTableReferences
+                                ._orderIdTable(db),
+                            referencedColumn:
+                                $$DiscountHoldersTableReferences
+                                    ._orderIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DiscountHoldersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $DiscountHoldersTable,
+      DiscountHolderRow,
+      $$DiscountHoldersTableFilterComposer,
+      $$DiscountHoldersTableOrderingComposer,
+      $$DiscountHoldersTableAnnotationComposer,
+      $$DiscountHoldersTableCreateCompanionBuilder,
+      $$DiscountHoldersTableUpdateCompanionBuilder,
+      (DiscountHolderRow, $$DiscountHoldersTableReferences),
+      DiscountHolderRow,
+      PrefetchHooks Function({bool orderId})
+    >;
 typedef $$CashMovementsTableCreateCompanionBuilder =
     CashMovementsCompanion Function({
       Value<int> id,
@@ -8619,6 +10519,10 @@ class $PosDatabaseManager {
       $$ReceiptNumbersTableTableManager(_db, _db.receiptNumbers);
   $$StaffMembersTableTableManager get staffMembers =>
       $$StaffMembersTableTableManager(_db, _db.staffMembers);
+  $$OrderDiscountsTableTableManager get orderDiscounts =>
+      $$OrderDiscountsTableTableManager(_db, _db.orderDiscounts);
+  $$DiscountHoldersTableTableManager get discountHolders =>
+      $$DiscountHoldersTableTableManager(_db, _db.discountHolders);
   $$CashMovementsTableTableManager get cashMovements =>
       $$CashMovementsTableTableManager(_db, _db.cashMovements);
   $$RefundsTableTableManager get refunds =>

@@ -435,6 +435,81 @@ void main() {
     expect(loaded.payments.single.staffId, 's1');
   });
 
+  test('a senior discount with IDs round-trips and sets the total', () async {
+    final order = latteOrder('s', 1, t(11, 10)).withDiscount(
+      StatutoryDiscount(
+        holders: [
+          DiscountHolder(
+            type: SpecialDiscountType.seniorCitizen,
+            idNumber: 'SC-123',
+            name: 'Lola Remedios',
+          ),
+          DiscountHolder(
+            type: SpecialDiscountType.pwd,
+            idNumber: 'PWD-9',
+            name: 'Ben',
+          ),
+        ],
+        diners: 4,
+      ),
+    );
+    await db.saveOrder(order);
+    final loaded = (await db.order('s'))!;
+    final d = loaded.discount! as StatutoryDiscount;
+    expect(d.diners, 4);
+    expect(d.holders.map((h) => h.idNumber), ['SC-123', 'PWD-9']);
+    expect(d.holders.last.type, SpecialDiscountType.pwd);
+    expect(loaded.total, order.total);
+    expect(loaded.total < loaded.subtotal, isTrue);
+
+    // Changing to item-based, then to a promo, replaces the old rows.
+    await db.saveOrder(
+      order.withDiscount(
+        StatutoryDiscount(holders: [d.holders.first], lineIndexes: [1]),
+      ),
+    );
+    expect(
+      ((await db.order('s'))!.discount! as StatutoryDiscount).lineIndexes,
+      [1],
+    );
+    await db.saveOrder(
+      order.withDiscount(
+        ManualDiscount(
+          kind: ManualDiscountKind.promo,
+          reason: 'Opening week',
+          percentBasisPoints: 1000,
+        ),
+      ),
+    );
+    final promo = (await db.order('s'))!.discount! as ManualDiscount;
+    expect(promo.reason, 'Opening week');
+    expect(promo.percentBasisPoints, 1000);
+    await db.saveOrder(order.withDiscount(null));
+    expect((await db.order('s'))!.discount, isNull);
+  });
+
+  test('sales in the money summary are after discounts', () async {
+    final order = latteOrder('s', 1, t(11, 10)).withDiscount(
+      ManualDiscount(
+        kind: ManualDiscountKind.employeeMeal,
+        reason: 'Staff lunch',
+        amount: const Money.pesos(100),
+      ),
+    );
+    await db.saveOrder(
+      order.pay(
+        paymentId: 'p',
+        method: PaymentMethod.cash,
+        tendered: const Money.pesos(570),
+        at: t(11, 10),
+      ),
+    );
+    final summary = await db.moneySummary(DateTime(2026, 12, 11));
+    expect(summary.sales, const Money.pesos(570));
+    expect(summary.collected, const Money.pesos(570));
+    expect(summary.newUnpaid, Money.zero);
+  });
+
   test('closing a day that was never opened is refused', () async {
     expect(
       () => db.closeDay(DateTime(2026, 1, 1), counted: Money.zero),
@@ -484,6 +559,8 @@ void main() {
         at: t(11, 11),
       ),
     );
+    await old.customStatement('DROP TABLE discount_holders');
+    await old.customStatement('DROP TABLE order_discounts');
     await old.customStatement('DROP TABLE staff_members');
     await old.customStatement('ALTER TABLE orders DROP COLUMN staff_id');
     await old.customStatement('DROP TABLE receipt_numbers');

@@ -15,6 +15,8 @@ part 'database.g.dart';
     PaymentPhotos,
     ReceiptNumbers,
     StaffMembers,
+    OrderDiscounts,
+    DiscountHolders,
     CashMovements,
     Refunds,
     BusinessDays,
@@ -26,7 +28,7 @@ class PosDatabase extends _$PosDatabase {
   final BusinessDay businessDay;
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -37,6 +39,10 @@ class PosDatabase extends _$PosDatabase {
       if (from < 4) {
         await m.createTable(staffMembers);
         await m.addColumn(orders, orders.staffId);
+      }
+      if (from < 5) {
+        await m.createTable(orderDiscounts);
+        await m.createTable(discountHolders);
       }
     },
     beforeOpen: (details) async {
@@ -197,6 +203,46 @@ class PosDatabase extends _$PosDatabase {
           ),
         );
       }
+    }
+
+    await (delete(orderDiscounts)
+      ..where((d) => d.orderId.equals(order.id))).go();
+    await (delete(discountHolders)
+      ..where((d) => d.orderId.equals(order.id))).go();
+    switch (order.discount) {
+      case null:
+        break;
+      case final StatutoryDiscount d:
+        await into(orderDiscounts).insert(
+          OrderDiscountsCompanion.insert(
+            orderId: order.id,
+            kind: 'statutory',
+            diners: Value(d.diners),
+            lineIndexes: Value(d.lineIndexes?.join(',')),
+          ),
+        );
+        for (final (i, h) in d.holders.indexed) {
+          await into(discountHolders).insert(
+            DiscountHoldersCompanion.insert(
+              orderId: order.id,
+              position: i,
+              type: h.type.name,
+              idNumber: h.idNumber,
+              name: h.name,
+            ),
+          );
+        }
+      case final ManualDiscount d:
+        await into(orderDiscounts).insert(
+          OrderDiscountsCompanion.insert(
+            orderId: order.id,
+            kind: 'manual',
+            manualKind: Value(d.kind.name),
+            reason: Value(d.reason),
+            percentBasisPoints: Value(d.percentBasisPoints),
+            amount: Value(d.amount?.centavos),
+          ),
+        );
     }
 
     for (final p in order.payments) {
@@ -534,6 +580,39 @@ class PosDatabase extends _$PosDatabase {
               ..orderBy([(p) => OrderingTerm(expression: p.at)]))
             .get();
 
+    final discountRows =
+        await (select(orderDiscounts)..where((d) => d.orderId.isIn(ids))).get();
+    final holderRows =
+        await (select(discountHolders)
+              ..where((h) => h.orderId.isIn(ids))
+              ..orderBy([(h) => OrderingTerm(expression: h.position)]))
+            .get();
+    final discounts = <String, OrderDiscount>{
+      for (final d in discountRows)
+        d.orderId:
+            d.kind == 'statutory'
+                ? StatutoryDiscount(
+                  holders: [
+                    for (final h in holderRows)
+                      if (h.orderId == d.orderId)
+                        DiscountHolder(
+                          type: SpecialDiscountType.values.byName(h.type),
+                          idNumber: h.idNumber,
+                          name: h.name,
+                        ),
+                  ],
+                  diners: d.diners,
+                  lineIndexes:
+                      d.lineIndexes?.split(',').map(int.parse).toList(),
+                )
+                : ManualDiscount(
+                  kind: ManualDiscountKind.values.byName(d.manualKind!),
+                  reason: d.reason!,
+                  percentBasisPoints: d.percentBasisPoints,
+                  amount: d.amount == null ? null : Money(d.amount!),
+                ),
+    };
+
     final modsByLine = <int, List<Modifier>>{};
     for (final m in modRows) {
       modsByLine
@@ -603,6 +682,7 @@ class PosDatabase extends _$PosDatabase {
           payments: paysByOrder[r.id] ?? const [],
           voidReason: r.voidReason,
           staffId: r.staffId,
+          discount: discounts[r.id],
         ),
     ];
   }

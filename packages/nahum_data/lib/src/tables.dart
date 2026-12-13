@@ -113,6 +113,41 @@ class StaffMembers extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// An order's discount: 'statutory' (senior, PWD...) or 'manual' (promo,
+/// employee meal, other).
+@DataClassName('OrderDiscountRow')
+class OrderDiscounts extends Table {
+  TextColumn get orderId =>
+      text().references(Orders, #id, onDelete: KeyAction.cascade)();
+  TextColumn get kind => text()();
+
+  /// Statutory: diners sharing the bill, or the discounted line positions
+  /// as "0,2".
+  IntColumn get diners => integer().nullable()();
+  TextColumn get lineIndexes => text().nullable()();
+
+  /// Manual: promo/employeeMeal/other, the reason, and percent or amount.
+  TextColumn get manualKind => text().nullable()();
+  TextColumn get reason => text().nullable()();
+  IntColumn get percentBasisPoints => integer().nullable()();
+  IntColumn get amount => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {orderId};
+}
+
+/// The IDs behind a statutory discount, kept for the BIR.
+@DataClassName('DiscountHolderRow')
+class DiscountHolders extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get orderId =>
+      text().references(Orders, #id, onDelete: KeyAction.cascade)();
+  IntColumn get position => integer()();
+  TextColumn get type => text()();
+  TextColumn get idNumber => text()();
+  TextColumn get name => text()();
+}
+
 @DataClassName('CashMovementRow')
 class CashMovements extends Table {
   IntColumn get id => integer().autoIncrement()();
