@@ -5,6 +5,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 import '../../data/ids.dart';
 import '../../data/providers.dart';
 import '../day/day_providers.dart';
+import '../history/history_providers.dart';
 import '../money/money_providers.dart';
 import '../payments/payment_photos.dart';
 import 'payment.dart';
@@ -59,6 +60,14 @@ class Checkout {
   Future<Sale> settle(Order order, PaymentResult result) =>
       _record(order, result);
 
+  /// Adds a receipt photo to a payment made earlier, for a slip that
+  /// arrives late. Returns false if the photo could not be kept.
+  Future<bool> addPhoto(String paymentId, Uint8List bytes) async {
+    final ok = await _keepPhoto(paymentId, bytes);
+    _refresh();
+    return ok;
+  }
+
   Future<Order> _newOrder(List<OrderLine> lines) async {
     final now = _ref.read(clockProvider)();
     return Order(
@@ -95,6 +104,8 @@ class Checkout {
     _ref.invalidate(moneySummaryProvider);
     _ref.invalidate(todayMoneyProvider);
     _ref.invalidate(uncheckedPaymentsProvider);
+    _ref.invalidate(historyOrdersProvider);
+    _ref.invalidate(orderDetailProvider);
   }
 
   Future<bool> _keepPhoto(String paymentId, Uint8List bytes) async {

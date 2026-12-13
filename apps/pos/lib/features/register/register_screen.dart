@@ -5,6 +5,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../day/closing_screen.dart';
 import '../day/day_gate.dart';
+import '../history/history_screen.dart';
 import '../money/money_screen.dart';
 import '../payments/payment_photos_screen.dart';
 import '../unpaid/unpaid_screen.dart';
@@ -278,6 +279,11 @@ class _MenuButton extends StatelessWidget {
               controller.isOpen ? controller.close() : controller.open(),
         ),
         menuChildren: [
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.history),
+            onPressed: () => _open(context, const HistoryScreen()),
+            child: const Text('Orders'),
+          ),
           MenuItemButton(
             leadingIcon: const Icon(Icons.payments_outlined),
             onPressed: () => _open(context, const MoneyScreen()),
