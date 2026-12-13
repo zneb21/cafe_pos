@@ -10,6 +10,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 import '../../common/format.dart';
 import '../../data/providers.dart';
 import '../money/money_screen.dart';
+import '../staff/staff_providers.dart';
 import 'day_providers.dart';
 
 /// Shows [child] (the register) only while today is open. Otherwise it
@@ -225,6 +226,8 @@ class _ClosedDay extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final closedAt = row.closedAt!;
+    final canManage =
+        ref.watch(currentStaffProvider)?.role.canCloseDay ?? false;
     return _Centered(
       children: [
         Text(
@@ -241,16 +244,28 @@ class _ClosedDay extends ConsumerWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: NahumSpace.lg),
-        OutlinedButton(
-          onPressed: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => const MoneyScreen())),
-          child: const Text('See the money'),
-        ),
+        if (canManage) ...[
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const MoneyScreen()),
+            ),
+            child: const Text('See the money'),
+          ),
+          const SizedBox(height: NahumSpace.sm),
+          TextButton(
+            onPressed: () => _reopen(context, ref),
+            child: const Text('Reopen the day'),
+          ),
+        ] else
+          Text(
+            'Ask the owner or a manager if the day needs reopening.',
+            style: text.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
         const SizedBox(height: NahumSpace.sm),
         TextButton(
-          onPressed: () => _reopen(context, ref),
-          child: const Text('Reopen the day'),
+          onPressed: ref.read(currentStaffProvider.notifier).lock,
+          child: const Text('Lock'),
         ),
       ],
     );

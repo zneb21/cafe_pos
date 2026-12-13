@@ -8,6 +8,9 @@ import '../day/day_gate.dart';
 import '../history/history_screen.dart';
 import '../money/money_screen.dart';
 import '../payments/payment_photos_screen.dart';
+import '../staff/staff_gate.dart';
+import '../staff/staff_providers.dart';
+import '../staff/staff_screen.dart';
 import '../unpaid/unpaid_screen.dart';
 import 'cart.dart';
 import 'checkout.dart';
@@ -29,12 +32,14 @@ class RegisterScreen extends ConsumerWidget {
     final menu = ref.watch(menuProvider);
     return Scaffold(
       body: SafeArea(
-        child: DayGate(
-          child: menu.when(
-            data: (catalog) => _RegisterLayout(catalog: catalog),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) =>
-                Center(child: Text('Could not load the menu.\n$e')),
+        child: StaffGate(
+          child: DayGate(
+            child: menu.when(
+              data: (catalog) => _RegisterLayout(catalog: catalog),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) =>
+                  Center(child: Text('Could not load the menu.\n$e')),
+            ),
           ),
         ),
       ),
@@ -260,7 +265,7 @@ class _UnpaidButton extends ConsumerWidget {
 }
 
 /// Everything beyond the register, in one menu so the top bar stays calm.
-class _MenuButton extends StatelessWidget {
+class _MenuButton extends ConsumerWidget {
   const _MenuButton();
 
   void _open(BuildContext context, Widget screen) => Navigator.of(
@@ -268,7 +273,9 @@ class _MenuButton extends StatelessWidget {
   ).push(MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(currentStaffProvider);
+    final role = me?.role;
     return Padding(
       padding: const EdgeInsets.only(right: NahumSpace.sm),
       child: MenuAnchor(
@@ -279,16 +286,30 @@ class _MenuButton extends StatelessWidget {
               controller.isOpen ? controller.close() : controller.open(),
         ),
         menuChildren: [
+          if (me != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                NahumSpace.md,
+                NahumSpace.sm,
+                NahumSpace.md,
+                NahumSpace.sm,
+              ),
+              child: Text(
+                '${me.name}  ·  ${me.role.label}',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
           MenuItemButton(
             leadingIcon: const Icon(Icons.history),
             onPressed: () => _open(context, const HistoryScreen()),
             child: const Text('Orders'),
           ),
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.payments_outlined),
-            onPressed: () => _open(context, const MoneyScreen()),
-            child: const Text('Money'),
-          ),
+          if (role?.canSeeMoney ?? false)
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.payments_outlined),
+              onPressed: () => _open(context, const MoneyScreen()),
+              child: const Text('Money'),
+            ),
           MenuItemButton(
             leadingIcon: const Icon(Icons.receipt_long_outlined),
             onPressed: () => _open(context, const UnpaidScreen()),
@@ -299,11 +320,23 @@ class _MenuButton extends StatelessWidget {
             onPressed: () => _open(context, const PaymentPhotosScreen()),
             child: const Text('Payment photos'),
           ),
+          if (role?.canManageStaff ?? false)
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.badge_outlined),
+              onPressed: () => _open(context, const StaffScreen()),
+              child: const Text('Staff'),
+            ),
           const Divider(),
+          if (role?.canCloseDay ?? false)
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.nightlight_outlined),
+              onPressed: () => _open(context, const ClosingScreen()),
+              child: const Text('Close the day'),
+            ),
           MenuItemButton(
-            leadingIcon: const Icon(Icons.nightlight_outlined),
-            onPressed: () => _open(context, const ClosingScreen()),
-            child: const Text('Close the day'),
+            leadingIcon: const Icon(Icons.lock_outline),
+            onPressed: ref.read(currentStaffProvider.notifier).lock,
+            child: const Text('Lock'),
           ),
         ],
       ),

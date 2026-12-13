@@ -8,6 +8,7 @@ import '../day/day_providers.dart';
 import '../history/history_providers.dart';
 import '../money/money_providers.dart';
 import '../payments/payment_photos.dart';
+import '../staff/staff_providers.dart';
 import 'payment.dart';
 
 /// The number the next order will get, for the order header.
@@ -75,6 +76,7 @@ class Checkout {
       number: await _ref.read(databaseProvider).nextOrderNumber(now),
       createdAt: now,
       lines: lines,
+      staffId: _ref.read(currentStaffProvider)?.id,
     );
   }
 
@@ -86,6 +88,7 @@ class Checkout {
       tendered: result.received,
       at: _ref.read(clockProvider)(),
       reference: reference == null || reference.isEmpty ? null : reference,
+      staffId: _ref.read(currentStaffProvider)?.id,
     );
     await _ref.read(databaseProvider).saveOrder(paid);
 
