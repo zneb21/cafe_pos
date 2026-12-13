@@ -1,0 +1,396 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nahum_domain/nahum_domain.dart';
+import 'package:nahum_ui/nahum_ui.dart';
+
+import '../../common/format.dart';
+import '../register/checkout.dart';
+import '../unpaid/unpaid_screen.dart';
+import 'day_providers.dart';
+
+/// Closing the day, one calm step at a time: open tabs, online payments,
+/// a blind cash count, then the result.
+class ClosingScreen extends ConsumerStatefulWidget {
+  const ClosingScreen({super.key});
+
+  @override
+  ConsumerState<ClosingScreen> createState() => _ClosingScreenState();
+}
+
+enum _Step { unpaid, online, count, result, done }
+
+class _ClosingScreenState extends ConsumerState<ClosingScreen> {
+  _Step _step = _Step.unpaid;
+  bool _keepUnpaid = false;
+  final _counted = TextEditingController();
+  final _note = TextEditingController();
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Start from what is saved right now, once the first frame is built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.invalidate(unpaidOrdersProvider);
+      ref.invalidate(uncheckedPaymentsProvider);
+      ref.invalidate(todayMoneyProvider);
+    });
+  }
+
+  @override
+  void dispose() {
+    _counted.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Money? get _countedMoney {
+    final pesos = double.tryParse(_counted.text);
+    if (pesos == null || pesos < 0) return null;
+    return Money((pesos * 100).round());
+  }
+
+  void _go(_Step step) => setState(() => _step = step);
+
+  Future<void> _close() async {
+    setState(() => _saving = true);
+    try {
+      final note = _note.text.trim();
+      await ref
+          .read(dayActionsProvider)
+          .close(counted: _countedMoney!, note: note.isEmpty ? null : note);
+      _go(_Step.done);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('The day was not closed. Try again. ($e)')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stepNumber = _step.index + 1;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          _step == _Step.done
+              ? 'Day closed'
+              : 'Close the day  ·  $stepNumber of 4',
+        ),
+        automaticallyImplyLeading: _step != _Step.done,
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(NahumSpace.lg),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: switch (_step) {
+              _Step.unpaid => _unpaidStep(context),
+              _Step.online => _onlineStep(context),
+              _Step.count => _countStep(context),
+              _Step.result => _resultStep(context),
+              _Step.done => _doneStep(context),
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _layout({
+    required String title,
+    required String intro,
+    required List<Widget> children,
+    required Widget action,
+    VoidCallback? onBack,
+  }) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: text.headlineMedium),
+        const SizedBox(height: NahumSpace.sm),
+        Text(intro, style: text.bodyLarge),
+        const SizedBox(height: NahumSpace.lg),
+        ...children,
+        const SizedBox(height: NahumSpace.lg),
+        action,
+        if (onBack != null) ...[
+          const SizedBox(height: NahumSpace.sm),
+          TextButton(onPressed: onBack, child: const Text('Back')),
+        ],
+      ],
+    );
+  }
+
+  Widget _unpaidStep(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final orders = ref.watch(unpaidOrdersProvider).value ?? const [];
+    final owed = Money.sum(orders.map((o) => o.balance));
+    final needsDecision = orders.isNotEmpty && !_keepUnpaid;
+
+    return _layout(
+      title: 'Open tabs',
+      intro: orders.isEmpty
+          ? 'Everyone has paid. Nice.'
+          : '${orders.length == 1 ? '1 order is' : '${orders.length} orders are'}'
+                ' still unpaid, ${owed.format()} in all. Collect them now, '
+                'or keep them as unpaid.',
+      children: [
+        if (orders.isNotEmpty) ...[
+          for (final o in orders.take(5))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: NahumSpace.xs),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${o.customerName}  ·  Order #${o.number}',
+                      style: text.bodyLarge,
+                    ),
+                  ),
+                  Text(o.balance.format(), style: text.bodyLarge!.tabular),
+                ],
+              ),
+            ),
+          if (orders.length > 5)
+            Text('and ${orders.length - 5} more', style: text.bodySmall),
+          const SizedBox(height: NahumSpace.md),
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const UnpaidScreen()),
+            ),
+            child: const Text('Collect payments'),
+          ),
+          CheckboxListTile(
+            value: _keepUnpaid,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: const Text('Keep the rest as unpaid'),
+            subtitle: const Text('They stay on the Unpaid list.'),
+            onChanged: (v) => setState(() => _keepUnpaid = v ?? false),
+          ),
+        ],
+      ],
+      action: FilledButton(
+        onPressed: needsDecision ? null : () => _go(_Step.online),
+        child: const Text('Next'),
+      ),
+    );
+  }
+
+  Widget _onlineStep(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final unchecked = ref.watch(uncheckedPaymentsProvider).value ?? const [];
+    return _layout(
+      title: 'Online payments',
+      intro: unchecked.isEmpty
+          ? 'Every online payment today has been checked.'
+          : 'Open the GCash, Maya or bank app and find each of these. '
+                'You can also check them later from Money.',
+      children: [
+        for (final p in unchecked)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: NahumSpace.xs),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${p.amount.format()}  ·  ${p.methodName}',
+                        style: text.bodyLarge!.tabular,
+                      ),
+                      Text(
+                        [
+                          'Order #${p.orderNumber}',
+                          formatTime(p.at),
+                          if (p.reference != null) 'Ref ${p.reference}',
+                        ].join('  ·  '),
+                        style: text.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      ref.read(dayActionsProvider).markChecked(p.paymentId),
+                  child: const Text('Found it'),
+                ),
+              ],
+            ),
+          ),
+      ],
+      action: FilledButton(
+        onPressed: () => _go(_Step.count),
+        child: Text(unchecked.isEmpty ? 'Next' : 'Next, check later'),
+      ),
+      onBack: () => _go(_Step.unpaid),
+    );
+  }
+
+  Widget _countStep(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return _layout(
+      title: 'Count the cash',
+      intro:
+          'Count everything in the drawer and type the total. The app '
+          'shows what it expected only after you count, so the count stays '
+          'honest.',
+      children: [
+        TextField(
+          controller: _counted,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+          ],
+          style: text.headlineSmall!.tabular,
+          decoration: const InputDecoration(
+            labelText: 'Cash counted',
+            prefixText: '₱ ',
+            border: OutlineInputBorder(),
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+      ],
+      action: FilledButton(
+        onPressed: _countedMoney == null ? null : () => _go(_Step.result),
+        child: const Text('See the result'),
+      ),
+      onBack: () => _go(_Step.online),
+    );
+  }
+
+  Widget _resultStep(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final summary = ref.watch(todayMoneyProvider).value;
+    final float = ref.watch(lastFloatProvider).value;
+    if (summary == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final counted = _countedMoney!;
+    final expected = summary.cash.expected;
+    final diff = summary.cash.difference(counted);
+    final verdict = diff.isZero
+        ? 'Exactly right.'
+        : diff.isNegative
+        ? 'Short by ${(-diff).format()}.'
+        : 'Over by ${diff.format()}.';
+
+    Widget line(String label, Money amount, {bool strong = false}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: NahumSpace.xs),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: strong ? text.titleMedium : text.bodyLarge,
+            ),
+          ),
+          Text(
+            amount.format(),
+            style: (strong ? text.titleMedium! : text.bodyLarge!).tabular,
+          ),
+        ],
+      ),
+    );
+
+    return _layout(
+      title: verdict,
+      intro: diff.isZero
+          ? 'The drawer matches the sales.'
+          : 'Count once more if you can. If it is still off, write what '
+                'might have happened. It helps spot patterns, not blame.',
+      children: [
+        line('Expected', expected),
+        line('Counted', counted),
+        const Divider(),
+        Row(
+          children: [
+            Expanded(child: Text('Difference', style: text.titleMedium)),
+            Text(
+              '${diff.isNegative
+                  ? '−'
+                  : diff.isZero
+                  ? ''
+                  : '+'}'
+              '${(diff.isNegative ? -diff : diff).format()}',
+              style: text.titleMedium!.tabular.copyWith(
+                color: diff.isZero
+                    ? scheme.secondary
+                    : diff.isNegative
+                    ? scheme.error
+                    : scheme.tertiary,
+              ),
+            ),
+          ],
+        ),
+        if (float != null && counted > float) ...[
+          const SizedBox(height: NahumSpace.md),
+          Text(
+            'Leave ${float.format()} for tomorrow and put '
+            '${(counted - float).format()} in the safe.',
+            style: text.bodyLarge,
+          ),
+        ],
+        const SizedBox(height: NahumSpace.md),
+        TextField(
+          controller: _note,
+          textCapitalization: TextCapitalization.sentences,
+          maxLines: 2,
+          decoration: const InputDecoration(
+            labelText: 'Note (optional)',
+            hintText: 'Anything to remember about today?',
+            border: OutlineInputBorder(),
+          ),
+        ),
+      ],
+      action: FilledButton(
+        onPressed: _saving ? null : _close,
+        child: const Text('Close the day'),
+      ),
+      onBack: () => _go(_Step.count),
+    );
+  }
+
+  Widget _doneStep(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Salamat, Nahuman!',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: 'packages/${NahumFonts.package}/${NahumFonts.hand}',
+            fontSize: 32,
+            color: scheme.primary,
+          ),
+        ),
+        const SizedBox(height: NahumSpace.lg),
+        Text(
+          '“The LORD is good, a strong hold in the day of trouble; and he '
+          'knoweth them that trust in him.”',
+          style: text.titleMedium!.copyWith(fontStyle: FontStyle.italic),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: NahumSpace.xs),
+        Text('Nahum 1:7', style: text.bodyMedium, textAlign: TextAlign.center),
+        const SizedBox(height: NahumSpace.xl),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Done'),
+        ),
+      ],
+    );
+  }
+}

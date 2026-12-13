@@ -1,0 +1,258 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nahum_data/nahum_data.dart';
+import 'package:nahum_domain/nahum_domain.dart';
+import 'package:nahum_ui/nahum_ui.dart';
+
+import '../../common/format.dart';
+import '../../data/providers.dart';
+import '../money/money_screen.dart';
+import 'day_providers.dart';
+
+/// Shows [child] (the register) only while today is open. Otherwise it
+/// asks for the starting cash, or says the day is closed. It looks at the
+/// clock every minute, so a new business day is noticed at the cutoff.
+class DayGate extends ConsumerStatefulWidget {
+  const DayGate({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<DayGate> createState() => _DayGateState();
+}
+
+class _DayGateState extends ConsumerState<DayGate> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      final db = ref.read(databaseProvider);
+      final now = db.businessDay.dateOf(ref.read(clockProvider)());
+      if (now != ref.read(businessTodayProvider)) {
+        ref.invalidate(businessTodayProvider);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = ref.watch(todayRowProvider);
+    return today.when(
+      data: (row) {
+        if (row == null) return const _OpenDay();
+        if (row.closedAt != null) return _ClosedDay(row: row);
+        return widget.child;
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text('Could not read today.\n$e')),
+    );
+  }
+}
+
+class _Centered extends StatelessWidget {
+  const _Centered({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(NahumSpace.lg),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Image.asset(
+                'assets/images/nahumlogo.webp',
+                package: NahumFonts.package,
+                height: 72,
+                semanticLabel: 'Café Nahum',
+              ),
+              const SizedBox(height: NahumSpace.lg),
+              ...children,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _greeting(DateTime now) => switch (now.hour) {
+  >= 5 && < 12 => 'Good morning!',
+  >= 12 && < 18 => 'Good afternoon!',
+  _ => 'Good evening!',
+};
+
+class _OpenDay extends ConsumerStatefulWidget {
+  const _OpenDay();
+
+  @override
+  ConsumerState<_OpenDay> createState() => _OpenDayState();
+}
+
+class _OpenDayState extends ConsumerState<_OpenDay> {
+  final _float = TextEditingController();
+  bool _prefilled = false;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _float.dispose();
+    super.dispose();
+  }
+
+  Money? get _money {
+    final pesos = double.tryParse(_float.text);
+    if (pesos == null || pesos < 0) return null;
+    return Money((pesos * 100).round());
+  }
+
+  Future<void> _open() async {
+    final float = _money;
+    if (float == null || _saving) return;
+    setState(() => _saving = true);
+    try {
+      await ref.read(dayActionsProvider).open(float);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('The day was not opened. Try again. ($e)')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final last = ref.watch(lastFloatProvider).value;
+    if (!_prefilled && last != null) {
+      _prefilled = true;
+      _float.text = (last.centavos / 100).toStringAsFixed(
+        last.centavos % 100 == 0 ? 0 : 2,
+      );
+    }
+    final today = ref.watch(businessTodayProvider);
+
+    return _Centered(
+      children: [
+        Text(
+          _greeting(ref.watch(clockProvider)()),
+          style: text.headlineMedium,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: NahumSpace.sm),
+        Text(
+          'Count the cash in the drawer to open ${formatDay(today)}.',
+          style: text.bodyLarge,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: NahumSpace.lg),
+        TextField(
+          controller: _float,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+          ],
+          style: text.headlineSmall!.tabular,
+          decoration: InputDecoration(
+            labelText: 'Starting cash',
+            prefixText: '₱ ',
+            helperText: last == null
+                ? null
+                : 'Last time you started with ${last.format()}.',
+            border: const OutlineInputBorder(),
+          ),
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _open(),
+        ),
+        const SizedBox(height: NahumSpace.lg),
+        FilledButton(
+          onPressed: _money == null || _saving ? null : _open,
+          child: const Text('Open the day'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ClosedDay extends ConsumerWidget {
+  const _ClosedDay({required this.row});
+
+  final BusinessDayRow row;
+
+  Future<void> _reopen(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Reopen today?'),
+        content: const Text(
+          'Use this if more customers came in after closing. '
+          'You will count the cash again when you close.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Reopen'),
+          ),
+        ],
+      ),
+    );
+    if (ok ?? false) await ref.read(dayActionsProvider).reopen();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final closedAt = row.closedAt!;
+    return _Centered(
+      children: [
+        Text(
+          'Today is closed',
+          style: text.headlineMedium,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: NahumSpace.sm),
+        Text(
+          'Closed at ${formatTime(closedAt)} with '
+          '${Money(row.countedCash ?? 0).format()} counted. '
+          'The next day opens after 5 AM.',
+          style: text.bodyLarge,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: NahumSpace.lg),
+        OutlinedButton(
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const MoneyScreen())),
+          child: const Text('See the money'),
+        ),
+        const SizedBox(height: NahumSpace.sm),
+        TextButton(
+          onPressed: () => _reopen(context, ref),
+          child: const Text('Reopen the day'),
+        ),
+      ],
+    );
+  }
+}

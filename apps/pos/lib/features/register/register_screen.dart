@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../day/closing_screen.dart';
+import '../day/day_gate.dart';
 import '../money/money_screen.dart';
 import '../payments/payment_photos_screen.dart';
 import '../unpaid/unpaid_screen.dart';
@@ -26,10 +28,13 @@ class RegisterScreen extends ConsumerWidget {
     final menu = ref.watch(menuProvider);
     return Scaffold(
       body: SafeArea(
-        child: menu.when(
-          data: (catalog) => _RegisterLayout(catalog: catalog),
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Could not load the menu.\n$e')),
+        child: DayGate(
+          child: menu.when(
+            data: (catalog) => _RegisterLayout(catalog: catalog),
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) =>
+                Center(child: Text('Could not load the menu.\n$e')),
+          ),
         ),
       ),
     );
@@ -287,6 +292,12 @@ class _MenuButton extends StatelessWidget {
             leadingIcon: const Icon(Icons.photo_library_outlined),
             onPressed: () => _open(context, const PaymentPhotosScreen()),
             child: const Text('Payment photos'),
+          ),
+          const Divider(),
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.nightlight_outlined),
+            onPressed: () => _open(context, const ClosingScreen()),
+            child: const Text('Close the day'),
           ),
         ],
       ),

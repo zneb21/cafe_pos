@@ -6,6 +6,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../common/format.dart';
 import '../../data/providers.dart';
+import '../day/day_providers.dart';
 import 'payment_photos.dart';
 
 /// Every receipt photo in one place, newest first.
@@ -287,6 +288,8 @@ class _PaymentPhotoViewerState extends ConsumerState<PaymentPhotoViewer> {
         .read(databaseProvider)
         .markPaymentVerified(widget.entry.paymentId);
     ref.invalidate(paymentPhotosProvider);
+    ref.invalidate(uncheckedPaymentsProvider);
+    ref.invalidate(todayMoneyProvider);
     if (mounted) setState(() => _verified = true);
   }
 

@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nahum_data/nahum_data.dart';
+import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_pos/app.dart';
 import 'package:nahum_pos/data/photo_store.dart';
 import 'package:nahum_pos/data/providers.dart';
@@ -45,11 +46,15 @@ class FakeCamera implements ReceiptCamera {
 
 /// A register on a fresh in-memory database.
 class TestPos {
-  TestPos({DateTime? now}) : now = now ?? DateTime(2026, 12, 11, 14) {
+  TestPos({DateTime? now, this.openDay = true})
+    : now = now ?? DateTime(2026, 12, 11, 14) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   }
 
   final DateTime now;
+
+  /// Open today before the register shows, as on a normal shift.
+  final bool openDay;
   final db = PosDatabase(NativeDatabase.memory());
   final photos = MemoryPhotoStore();
   final camera = FakeCamera();
@@ -59,6 +64,9 @@ class TestPos {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     addTearDown(db.close);
+    if (openDay && await db.day(db.businessDay.dateOf(now)) == null) {
+      await db.openDay(db.businessDay.dateOf(now), const Money.pesos(1000));
+    }
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

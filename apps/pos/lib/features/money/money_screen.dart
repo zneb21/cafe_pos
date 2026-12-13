@@ -6,6 +6,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../common/format.dart';
 import '../../data/providers.dart';
+import '../day/day_providers.dart';
 import '../payments/payment_photos.dart';
 import '../payments/payment_photos_screen.dart';
 import '../unpaid/unpaid_screen.dart';
@@ -294,6 +295,7 @@ class _CashCard extends ConsumerWidget {
     if (movement == null) return;
     await ref.read(databaseProvider).addCashMovement(movement);
     ref.invalidate(moneySummaryProvider);
+    ref.invalidate(todayMoneyProvider);
   }
 }
 
