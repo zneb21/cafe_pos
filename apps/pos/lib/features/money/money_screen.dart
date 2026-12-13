@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
-import '../../common/format.dart';
+import '../../common/day_choice.dart';
 import '../../data/providers.dart';
 import '../day/day_providers.dart';
 import '../payments/payment_photos.dart';
@@ -27,7 +27,7 @@ class MoneyScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(NahumSpace.md),
             children: [
-              const _DayPicker(),
+              DayPickerBar(provider: moneyDayProvider),
               ...summary.when(
                 data: (s) => [
                   _Alerts(summary: s),
@@ -47,50 +47,6 @@ class MoneyScreen extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _DayPicker extends ConsumerWidget {
-  const _DayPicker();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final day = ref.watch(moneyDayProvider);
-    final notifier = ref.read(moneyDayProvider.notifier);
-    final text = Theme.of(context).textTheme;
-    final isToday = day == notifier.today();
-
-    return Row(
-      children: [
-        IconButton(
-          tooltip: 'Day before',
-          onPressed: notifier.previous,
-          icon: const Icon(Icons.chevron_left),
-        ),
-        Expanded(
-          child: TextButton(
-            onPressed: () async {
-              final picked = await showDatePicker(
-                context: context,
-                initialDate: day,
-                firstDate: DateTime(2024),
-                lastDate: notifier.today(),
-              );
-              if (picked != null) notifier.set(picked);
-            },
-            child: Text(
-              isToday ? 'Today, ${formatDay(day)}' : formatDay(day),
-              style: text.titleLarge,
-            ),
-          ),
-        ),
-        IconButton(
-          tooltip: 'Next day',
-          onPressed: isToday ? null : notifier.next,
-          icon: const Icon(Icons.chevron_right),
-        ),
-      ],
     );
   }
 }
