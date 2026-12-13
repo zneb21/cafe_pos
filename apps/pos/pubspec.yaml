@@ -39,6 +39,13 @@ dependencies:
     path: ../../packages/nahum_domain
   nahum_ui:
     path: ../../packages/nahum_ui
+  drift: ^2.36.0
+  drift_flutter: ^0.3.1
+  path_provider: ^2.1.6
+  path: ^1.9.1
+  image_picker: ^1.2.4
+  nahum_data:
+    path: ../../packages/nahum_data
 
 dev_dependencies:
   flutter_test:
