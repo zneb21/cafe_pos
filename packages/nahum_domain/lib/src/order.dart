@@ -36,6 +36,7 @@ final class Order {
     this.payLater,
     this.payments = const [],
     this.voidReason,
+    this.staffId,
   }) {
     if (payLater != null &&
         (customerName == null || customerName!.trim().isEmpty)) {
@@ -58,6 +59,9 @@ final class Order {
   final PayLater? payLater;
   final List<Payment> payments;
   final String? voidReason;
+
+  /// Who took the order.
+  final String? staffId;
 
   Money get total => Money.sum(lines.map((l) => l.total));
   Money get paid => Money.sum(payments.map((p) => p.amount));
@@ -148,6 +152,7 @@ final class Order {
     payLater: payLater ?? this.payLater,
     payments: payments ?? this.payments,
     voidReason: voidReason ?? this.voidReason,
+    staffId: staffId,
   );
 }
 
