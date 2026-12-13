@@ -8,6 +8,7 @@ import '../../common/format.dart';
 import '../../data/providers.dart';
 import '../day/day_providers.dart';
 import '../payments/payment_photos_screen.dart';
+import '../receipt/receipt_helper_screen.dart';
 import '../register/checkout.dart';
 import '../register/widgets/pay_sheet.dart';
 import '../register/widgets/sale_done_dialog.dart';
@@ -117,6 +118,20 @@ class _Detail extends ConsumerWidget {
               ),
             ],
             if (order.payments.isNotEmpty) ...[
+              const SizedBox(height: NahumSpace.sm),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ReceiptHelperScreen(orderId: order.id),
+                  ),
+                ),
+                icon: const Icon(Icons.edit_note),
+                label: Text(
+                  detail.receiptNumber == null
+                      ? 'Write the receipt'
+                      : 'Receipt No. ${detail.receiptNumber}',
+                ),
+              ),
               const SizedBox(height: NahumSpace.lg),
               Text('Payments', style: text.titleLarge),
               for (final p in order.payments)

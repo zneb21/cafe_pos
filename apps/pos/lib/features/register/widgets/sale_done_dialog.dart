@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../receipt/receipt_helper_screen.dart';
 import '../checkout.dart';
 
 /// Shown when an order is paid: the change to give, then a thank-you.
@@ -55,6 +56,18 @@ class SaleDoneDialog extends StatelessWidget {
         ],
       ),
       actions: [
+        TextButton(
+          onPressed: () {
+            final navigator = Navigator.of(context);
+            navigator.pop();
+            navigator.push(
+              MaterialPageRoute<void>(
+                builder: (_) => ReceiptHelperScreen(orderId: sale.order.id),
+              ),
+            );
+          },
+          child: const Text('Write the receipt'),
+        ),
         FilledButton(
           autofocus: true,
           onPressed: () => Navigator.pop(context),

@@ -32,14 +32,21 @@ final orderDetailProvider = FutureProvider.family<OrderDetail?, String>((
   final db = ref.watch(databaseProvider);
   final order = await db.order(id);
   if (order == null) return null;
-  return OrderDetail(order, await db.paymentPhotoEntries(orderId: id));
+  return OrderDetail(
+    order,
+    await db.paymentPhotoEntries(orderId: id),
+    receiptNumber: await db.receiptNumberOf(id),
+  );
 });
 
 final class OrderDetail {
-  const OrderDetail(this.order, this.photos);
+  const OrderDetail(this.order, this.photos, {this.receiptNumber});
 
   final Order order;
   final List<PaymentPhotoEntry> photos;
+
+  /// The booklet number written for this order, if recorded.
+  final String? receiptNumber;
 }
 
 /// Whether [order] matches what was typed: an order number ("12" or
