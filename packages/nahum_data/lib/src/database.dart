@@ -13,6 +13,7 @@ part 'database.g.dart';
     LineModifiers,
     Payments,
     PaymentPhotos,
+    ReceiptNumbers,
     CashMovements,
     Refunds,
     BusinessDays,
@@ -24,13 +25,14 @@ class PosDatabase extends _$PosDatabase {
   final BusinessDay businessDay;
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.createTable(paymentPhotos);
+      if (from < 3) await m.createTable(receiptNumbers);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -216,6 +218,49 @@ class PosDatabase extends _$PosDatabase {
     ..where(
       (p) => p.id.equals(paymentId),
     )).write(const PaymentsCompanion(verified: Value(true)));
+
+  // ------------------------------------------------------ receipt numbers
+
+  /// Records (or corrects) the booklet number written for an order.
+  Future<void> setReceiptNumber(
+    String orderId,
+    String number, {
+    DateTime? at,
+  }) => into(receiptNumbers).insertOnConflictUpdate(
+    ReceiptNumbersCompanion.insert(
+      orderId: orderId,
+      number: number.trim(),
+      recordedAt: at ?? DateTime.now(),
+    ),
+  );
+
+  Future<String?> receiptNumberOf(String orderId) async =>
+      (await (select(receiptNumbers)
+            ..where((r) => r.orderId.equals(orderId))).getSingleOrNull())
+          ?.number;
+
+  /// The booklet number recorded most recently, to suggest the next one.
+  Future<String?> lastReceiptNumber() async =>
+      (await (select(receiptNumbers)
+                ..orderBy([(r) => OrderingTerm.desc(r.recordedAt)])
+                ..limit(1))
+              .getSingleOrNull())
+          ?.number;
+
+  /// Order numbers of other orders that already used [number], for a
+  /// duplicate warning.
+  Future<List<int>> ordersUsingReceiptNumber(
+    String number, {
+    String? exceptOrderId,
+  }) async {
+    final q = select(receiptNumbers).join([
+      innerJoin(orders, orders.id.equalsExp(receiptNumbers.orderId)),
+    ])..where(receiptNumbers.number.equals(number.trim()));
+    if (exceptOrderId != null) {
+      q.where(receiptNumbers.orderId.equals(exceptOrderId).not());
+    }
+    return [for (final r in await q.get()) r.readTable(orders).number];
+  }
 
   // -------------------------------------------------------- payment photos
 

@@ -364,6 +364,27 @@ void main() {
     expect(list.single.amount, const Money.pesos(570));
   });
 
+  test('booklet receipt numbers are recorded, corrected and checked', () async {
+    await db.saveOrder(latteOrder('a', 1, t(11, 10)));
+    await db.saveOrder(latteOrder('b', 2, t(11, 11)));
+    expect(await db.lastReceiptNumber(), isNull);
+
+    await db.setReceiptNumber('a', ' 0123 ', at: t(11, 10, 5));
+    await db.setReceiptNumber('b', '0124', at: t(11, 11, 5));
+    expect(await db.receiptNumberOf('a'), '0123');
+    expect(await db.lastReceiptNumber(), '0124');
+
+    expect(await db.ordersUsingReceiptNumber('0123', exceptOrderId: 'b'), [1]);
+    expect(
+      await db.ordersUsingReceiptNumber('0123', exceptOrderId: 'a'),
+      isEmpty,
+    );
+
+    await db.setReceiptNumber('a', '0125', at: t(11, 12));
+    expect(await db.receiptNumberOf('a'), '0125');
+    expect(await db.lastReceiptNumber(), '0125');
+  });
+
   test('closing a day that was never opened is refused', () async {
     expect(
       () => db.closeDay(DateTime(2026, 1, 1), counted: Money.zero),
@@ -398,7 +419,7 @@ void main() {
     expect(summary.collected, const Money.pesos(670 * 100));
   });
 
-  test('a version 1 database gains payment photos on upgrade', () async {
+  test('a version 1 database gains the newer tables on upgrade', () async {
     final dir = await Directory.systemTemp.createTemp('nahum_db_');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/pos.sqlite');
@@ -413,6 +434,7 @@ void main() {
         at: t(11, 11),
       ),
     );
+    await old.customStatement('DROP TABLE receipt_numbers');
     await old.customStatement('DROP TABLE payment_photos');
     await old.customStatement('PRAGMA user_version = 1');
     await old.close();
@@ -422,5 +444,7 @@ void main() {
     expect((await upgraded.order('o1'))!.status, OrderStatus.paid);
     await upgraded.addPaymentPhoto('p1', 'p1-1.jpg');
     expect(await upgraded.paymentPhotoEntries(), hasLength(1));
+    await upgraded.setReceiptNumber('o1', '0001');
+    expect(await upgraded.receiptNumberOf('o1'), '0001');
   });
 }

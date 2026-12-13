@@ -2689,6 +2689,281 @@ class PaymentPhotosCompanion extends UpdateCompanion<PaymentPhotoRow> {
   }
 }
 
+class $ReceiptNumbersTable extends ReceiptNumbers
+    with TableInfo<$ReceiptNumbersTable, ReceiptNumberRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReceiptNumbersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _orderIdMeta = const VerificationMeta(
+    'orderId',
+  );
+  @override
+  late final GeneratedColumn<String> orderId = GeneratedColumn<String>(
+    'order_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES orders (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  @override
+  late final GeneratedColumn<String> number = GeneratedColumn<String>(
+    'number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordedAtMeta = const VerificationMeta(
+    'recordedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> recordedAt = GeneratedColumn<DateTime>(
+    'recorded_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [orderId, number, recordedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'receipt_numbers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReceiptNumberRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('order_id')) {
+      context.handle(
+        _orderIdMeta,
+        orderId.isAcceptableOrUnknown(data['order_id']!, _orderIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_orderIdMeta);
+    }
+    if (data.containsKey('number')) {
+      context.handle(
+        _numberMeta,
+        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_numberMeta);
+    }
+    if (data.containsKey('recorded_at')) {
+      context.handle(
+        _recordedAtMeta,
+        recordedAt.isAcceptableOrUnknown(data['recorded_at']!, _recordedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {orderId};
+  @override
+  ReceiptNumberRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReceiptNumberRow(
+      orderId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}order_id'],
+          )!,
+      number:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}number'],
+          )!,
+      recordedAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}recorded_at'],
+          )!,
+    );
+  }
+
+  @override
+  $ReceiptNumbersTable createAlias(String alias) {
+    return $ReceiptNumbersTable(attachedDatabase, alias);
+  }
+}
+
+class ReceiptNumberRow extends DataClass
+    implements Insertable<ReceiptNumberRow> {
+  final String orderId;
+  final String number;
+  final DateTime recordedAt;
+  const ReceiptNumberRow({
+    required this.orderId,
+    required this.number,
+    required this.recordedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['order_id'] = Variable<String>(orderId);
+    map['number'] = Variable<String>(number);
+    map['recorded_at'] = Variable<DateTime>(recordedAt);
+    return map;
+  }
+
+  ReceiptNumbersCompanion toCompanion(bool nullToAbsent) {
+    return ReceiptNumbersCompanion(
+      orderId: Value(orderId),
+      number: Value(number),
+      recordedAt: Value(recordedAt),
+    );
+  }
+
+  factory ReceiptNumberRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReceiptNumberRow(
+      orderId: serializer.fromJson<String>(json['orderId']),
+      number: serializer.fromJson<String>(json['number']),
+      recordedAt: serializer.fromJson<DateTime>(json['recordedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'orderId': serializer.toJson<String>(orderId),
+      'number': serializer.toJson<String>(number),
+      'recordedAt': serializer.toJson<DateTime>(recordedAt),
+    };
+  }
+
+  ReceiptNumberRow copyWith({
+    String? orderId,
+    String? number,
+    DateTime? recordedAt,
+  }) => ReceiptNumberRow(
+    orderId: orderId ?? this.orderId,
+    number: number ?? this.number,
+    recordedAt: recordedAt ?? this.recordedAt,
+  );
+  ReceiptNumberRow copyWithCompanion(ReceiptNumbersCompanion data) {
+    return ReceiptNumberRow(
+      orderId: data.orderId.present ? data.orderId.value : this.orderId,
+      number: data.number.present ? data.number.value : this.number,
+      recordedAt:
+          data.recordedAt.present ? data.recordedAt.value : this.recordedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceiptNumberRow(')
+          ..write('orderId: $orderId, ')
+          ..write('number: $number, ')
+          ..write('recordedAt: $recordedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(orderId, number, recordedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReceiptNumberRow &&
+          other.orderId == this.orderId &&
+          other.number == this.number &&
+          other.recordedAt == this.recordedAt);
+}
+
+class ReceiptNumbersCompanion extends UpdateCompanion<ReceiptNumberRow> {
+  final Value<String> orderId;
+  final Value<String> number;
+  final Value<DateTime> recordedAt;
+  final Value<int> rowid;
+  const ReceiptNumbersCompanion({
+    this.orderId = const Value.absent(),
+    this.number = const Value.absent(),
+    this.recordedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReceiptNumbersCompanion.insert({
+    required String orderId,
+    required String number,
+    required DateTime recordedAt,
+    this.rowid = const Value.absent(),
+  }) : orderId = Value(orderId),
+       number = Value(number),
+       recordedAt = Value(recordedAt);
+  static Insertable<ReceiptNumberRow> custom({
+    Expression<String>? orderId,
+    Expression<String>? number,
+    Expression<DateTime>? recordedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (orderId != null) 'order_id': orderId,
+      if (number != null) 'number': number,
+      if (recordedAt != null) 'recorded_at': recordedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReceiptNumbersCompanion copyWith({
+    Value<String>? orderId,
+    Value<String>? number,
+    Value<DateTime>? recordedAt,
+    Value<int>? rowid,
+  }) {
+    return ReceiptNumbersCompanion(
+      orderId: orderId ?? this.orderId,
+      number: number ?? this.number,
+      recordedAt: recordedAt ?? this.recordedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (orderId.present) {
+      map['order_id'] = Variable<String>(orderId.value);
+    }
+    if (number.present) {
+      map['number'] = Variable<String>(number.value);
+    }
+    if (recordedAt.present) {
+      map['recorded_at'] = Variable<DateTime>(recordedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceiptNumbersCompanion(')
+          ..write('orderId: $orderId, ')
+          ..write('number: $number, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CashMovementsTable extends CashMovements
     with TableInfo<$CashMovementsTable, CashMovementRow> {
   @override
@@ -3970,6 +4245,7 @@ abstract class _$PosDatabase extends GeneratedDatabase {
   late final $LineModifiersTable lineModifiers = $LineModifiersTable(this);
   late final $PaymentsTable payments = $PaymentsTable(this);
   late final $PaymentPhotosTable paymentPhotos = $PaymentPhotosTable(this);
+  late final $ReceiptNumbersTable receiptNumbers = $ReceiptNumbersTable(this);
   late final $CashMovementsTable cashMovements = $CashMovementsTable(this);
   late final $RefundsTable refunds = $RefundsTable(this);
   late final $BusinessDaysTable businessDays = $BusinessDaysTable(this);
@@ -3983,6 +4259,7 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     lineModifiers,
     payments,
     paymentPhotos,
+    receiptNumbers,
     cashMovements,
     refunds,
     businessDays,
@@ -4009,6 +4286,13 @@ abstract class _$PosDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('payment_photos', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'orders',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('receipt_numbers', kind: UpdateKind.delete)],
     ),
   ]);
   @override
@@ -4076,6 +4360,24 @@ final class $$OrdersTableReferences
     ).filter((f) => f.orderId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_paymentsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ReceiptNumbersTable, List<ReceiptNumberRow>>
+  _receiptNumbersRefsTable(_$PosDatabase db) => MultiTypedResultKey.fromTable(
+    db.receiptNumbers,
+    aliasName: 'orders__id__receipt_numbers__order_id',
+  );
+
+  $$ReceiptNumbersTableProcessedTableManager get receiptNumbersRefs {
+    final manager = $$ReceiptNumbersTableTableManager(
+      $_db,
+      $_db.receiptNumbers,
+    ).filter((f) => f.orderId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_receiptNumbersRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -4191,6 +4493,31 @@ class $$OrdersTableFilterComposer
           }) => $$PaymentsTableFilterComposer(
             $db: $db,
             $table: $db.payments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> receiptNumbersRefs(
+    Expression<bool> Function($$ReceiptNumbersTableFilterComposer f) f,
+  ) {
+    final $$ReceiptNumbersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.receiptNumbers,
+      getReferencedColumn: (t) => t.orderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReceiptNumbersTableFilterComposer(
+            $db: $db,
+            $table: $db.receiptNumbers,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4367,6 +4694,31 @@ class $$OrdersTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> receiptNumbersRefs<T extends Object>(
+    Expression<T> Function($$ReceiptNumbersTableAnnotationComposer a) f,
+  ) {
+    final $$ReceiptNumbersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.receiptNumbers,
+      getReferencedColumn: (t) => t.orderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReceiptNumbersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.receiptNumbers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> refundsRefs<T extends Object>(
     Expression<T> Function($$RefundsTableAnnotationComposer a) f,
   ) {
@@ -4409,6 +4761,7 @@ class $$OrdersTableTableManager
           PrefetchHooks Function({
             bool orderLinesRefs,
             bool paymentsRefs,
+            bool receiptNumbersRefs,
             bool refundsRefs,
           })
         > {
@@ -4480,6 +4833,7 @@ class $$OrdersTableTableManager
           prefetchHooksCallback: ({
             orderLinesRefs = false,
             paymentsRefs = false,
+            receiptNumbersRefs = false,
             refundsRefs = false,
           }) {
             return PrefetchHooks(
@@ -4487,6 +4841,7 @@ class $$OrdersTableTableManager
               explicitlyWatchedTables: [
                 if (orderLinesRefs) db.orderLines,
                 if (paymentsRefs) db.payments,
+                if (receiptNumbersRefs) db.receiptNumbers,
                 if (refundsRefs) db.refunds,
               ],
               addJoins: null,
@@ -4530,6 +4885,27 @@ class $$OrdersTableTableManager
                                 table,
                                 p0,
                               ).paymentsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'order_id',
+                      typedResults: items,
+                    ),
+                  if (receiptNumbersRefs)
+                    await $_getPrefetchedDataByColumns<
+                      OrderRow,
+                      $OrdersTable,
+                      ReceiptNumberRow,
+                      $ReceiptNumbersTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$OrdersTableReferences
+                          ._receiptNumbersRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$OrdersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).receiptNumbersRefs,
                       currentColumn: 'id',
                       referencedColumn: 'order_id',
                       typedResults: items,
@@ -4578,6 +4954,7 @@ typedef $$OrdersTableProcessedTableManager =
       PrefetchHooks Function({
         bool orderLinesRefs,
         bool paymentsRefs,
+        bool receiptNumbersRefs,
         bool refundsRefs,
       })
     >;
@@ -6329,6 +6706,302 @@ typedef $$PaymentPhotosTableProcessedTableManager =
       PaymentPhotoRow,
       PrefetchHooks Function({bool paymentId})
     >;
+typedef $$ReceiptNumbersTableCreateCompanionBuilder =
+    ReceiptNumbersCompanion Function({
+      required String orderId,
+      required String number,
+      required DateTime recordedAt,
+      Value<int> rowid,
+    });
+typedef $$ReceiptNumbersTableUpdateCompanionBuilder =
+    ReceiptNumbersCompanion Function({
+      Value<String> orderId,
+      Value<String> number,
+      Value<DateTime> recordedAt,
+      Value<int> rowid,
+    });
+
+final class $$ReceiptNumbersTableReferences
+    extends
+        BaseReferences<_$PosDatabase, $ReceiptNumbersTable, ReceiptNumberRow> {
+  $$ReceiptNumbersTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OrdersTable _orderIdTable(_$PosDatabase db) =>
+      db.orders.createAlias('receipt_numbers__order_id__orders__id');
+
+  $$OrdersTableProcessedTableManager get orderId {
+    final $_column = $_itemColumn<String>('order_id')!;
+
+    final manager = $$OrdersTableTableManager(
+      $_db,
+      $_db.orders,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_orderIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ReceiptNumbersTableFilterComposer
+    extends Composer<_$PosDatabase, $ReceiptNumbersTable> {
+  $$ReceiptNumbersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OrdersTableFilterComposer get orderId {
+    final $$OrdersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.orderId,
+      referencedTable: $db.orders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrdersTableFilterComposer(
+            $db: $db,
+            $table: $db.orders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReceiptNumbersTableOrderingComposer
+    extends Composer<_$PosDatabase, $ReceiptNumbersTable> {
+  $$ReceiptNumbersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OrdersTableOrderingComposer get orderId {
+    final $$OrdersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.orderId,
+      referencedTable: $db.orders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrdersTableOrderingComposer(
+            $db: $db,
+            $table: $db.orders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReceiptNumbersTableAnnotationComposer
+    extends Composer<_$PosDatabase, $ReceiptNumbersTable> {
+  $$ReceiptNumbersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get number =>
+      $composableBuilder(column: $table.number, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => column,
+  );
+
+  $$OrdersTableAnnotationComposer get orderId {
+    final $$OrdersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.orderId,
+      referencedTable: $db.orders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrdersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.orders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReceiptNumbersTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $ReceiptNumbersTable,
+          ReceiptNumberRow,
+          $$ReceiptNumbersTableFilterComposer,
+          $$ReceiptNumbersTableOrderingComposer,
+          $$ReceiptNumbersTableAnnotationComposer,
+          $$ReceiptNumbersTableCreateCompanionBuilder,
+          $$ReceiptNumbersTableUpdateCompanionBuilder,
+          (ReceiptNumberRow, $$ReceiptNumbersTableReferences),
+          ReceiptNumberRow,
+          PrefetchHooks Function({bool orderId})
+        > {
+  $$ReceiptNumbersTableTableManager(
+    _$PosDatabase db,
+    $ReceiptNumbersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$ReceiptNumbersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () =>
+                  $$ReceiptNumbersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$ReceiptNumbersTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> orderId = const Value.absent(),
+                Value<String> number = const Value.absent(),
+                Value<DateTime> recordedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReceiptNumbersCompanion(
+                orderId: orderId,
+                number: number,
+                recordedAt: recordedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String orderId,
+                required String number,
+                required DateTime recordedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ReceiptNumbersCompanion.insert(
+                orderId: orderId,
+                number: number,
+                recordedAt: recordedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<$ReceiptNumbersTable, ReceiptNumberRow>(
+                            table,
+                          ),
+                          $$ReceiptNumbersTableReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: ({orderId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                T extends TableManagerState<
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic
+                >
+              >(state) {
+                if (orderId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.orderId,
+                            referencedTable: $$ReceiptNumbersTableReferences
+                                ._orderIdTable(db),
+                            referencedColumn:
+                                $$ReceiptNumbersTableReferences
+                                    ._orderIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ReceiptNumbersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $ReceiptNumbersTable,
+      ReceiptNumberRow,
+      $$ReceiptNumbersTableFilterComposer,
+      $$ReceiptNumbersTableOrderingComposer,
+      $$ReceiptNumbersTableAnnotationComposer,
+      $$ReceiptNumbersTableCreateCompanionBuilder,
+      $$ReceiptNumbersTableUpdateCompanionBuilder,
+      (ReceiptNumberRow, $$ReceiptNumbersTableReferences),
+      ReceiptNumberRow,
+      PrefetchHooks Function({bool orderId})
+    >;
 typedef $$CashMovementsTableCreateCompanionBuilder =
     CashMovementsCompanion Function({
       Value<int> id,
@@ -7163,6 +7836,8 @@ class $PosDatabaseManager {
       $$PaymentsTableTableManager(_db, _db.payments);
   $$PaymentPhotosTableTableManager get paymentPhotos =>
       $$PaymentPhotosTableTableManager(_db, _db.paymentPhotos);
+  $$ReceiptNumbersTableTableManager get receiptNumbers =>
+      $$ReceiptNumbersTableTableManager(_db, _db.receiptNumbers);
   $$CashMovementsTableTableManager get cashMovements =>
       $$CashMovementsTableTableManager(_db, _db.cashMovements);
   $$RefundsTableTableManager get refunds =>

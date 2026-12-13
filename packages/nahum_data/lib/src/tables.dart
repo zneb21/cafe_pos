@@ -82,6 +82,19 @@ class PaymentPhotos extends Table {
   DateTimeColumn get takenAt => dateTime()();
 }
 
+/// The number of the handwritten receipt written for an order, as printed
+/// in the café's booklet. Not unique: a new booklet may start over.
+@DataClassName('ReceiptNumberRow')
+class ReceiptNumbers extends Table {
+  TextColumn get orderId =>
+      text().references(Orders, #id, onDelete: KeyAction.cascade)();
+  TextColumn get number => text()();
+  DateTimeColumn get recordedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {orderId};
+}
+
 @DataClassName('CashMovementRow')
 class CashMovements extends Table {
   IntColumn get id => integer().autoIncrement()();
