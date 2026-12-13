@@ -341,6 +341,11 @@ cafe_pos/
 | 5 Customers & extras | Loyalty, vouchers, cake orders, books, smart insights | Stamp card and cake orders work end to end |
 | 6 Polish & launch | Tour, offline help, training mode, accessibility and performance pass, store listings and APK | A pilot week at the café with no blocking issues |
 
+**Phase 1 status (14 Dec 2026): done.** The "done when" test passes: 100 mixed sales (cash with change, GCash, Maya, card, bank, pay-later tabs, part payments, a pay-out, sales past midnight) are sold through the app's own checkout, the database is closed and reopened twice, and expected cash, every per-method total and the unpaid balances match to the centavo. Carried forward:
+- **Charge to account (utang)** needs customer records, so it moves to Phase 5 with Customers. Same-day tabs work now.
+- **Paying part of a balance from the screen** (the rules already support it) moves to Phase 2 with split bills.
+- **The signature register look** from §1b (paper-ticket order, menu board, the cup that fills) moves to Phase 6, Polish.
+
 ---
 
 ## 10. Git workflow

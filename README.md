@@ -6,7 +6,7 @@ It installs like any POS app from the Play Store or App Store and runs entirely 
 
 ## Status
 
-Phase 0 (foundation). See the full plan in [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
+Phase 1 (Sell) is done. The app sells, saves everything on the device, takes every payment method with optional references and receipt photos, keeps pay-later tabs, shows where the money is, helps write the booklet receipt, keeps order history, signs staff in with PINs, and opens and closes the day. Phase 2 (orders and tables) is next. See the full plan in [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 
 ## Repository layout
 
@@ -14,6 +14,7 @@ Phase 0 (foundation). See the full plan in [docs/MASTER_PLAN.md](docs/MASTER_PLA
 |---|---|
 | `apps/pos/` | The Flutter app for phones, tablets and desktops (Android, iOS/iPadOS, Windows, macOS) |
 | `packages/nahum_domain/` | Pure Dart business rules: money, pricing, VAT and senior/PWD discounts, business day |
+| `packages/nahum_data/` | The on-device database (Drift and SQLite): orders, payments, photos, cash, days and staff |
 | `packages/nahum_ui/` | Design tokens and components in the Café Nahum brand |
 | `data/seed/` | The preloaded Café Nahum menu |
 | `tool/` | Scripts, such as the menu seed generator |
