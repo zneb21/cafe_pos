@@ -19,6 +19,9 @@ class Orders extends Table {
   TextColumn get payLater => text().nullable()();
   TextColumn get voidReason => text().nullable()();
 
+  /// Who took the order (added in schema 4).
+  TextColumn get staffId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -93,6 +96,21 @@ class ReceiptNumbers extends Table {
 
   @override
   Set<Column> get primaryKey => {orderId};
+}
+
+/// People who use the register. PINs are stored only as salted hashes.
+@DataClassName('StaffRow')
+class StaffMembers extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get role => text()();
+  TextColumn get pinSalt => text()();
+  TextColumn get pinHash => text()();
+  BoolColumn get active => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }
 
 @DataClassName('CashMovementRow')

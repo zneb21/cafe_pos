@@ -385,6 +385,56 @@ void main() {
     expect(await db.lastReceiptNumber(), '0125');
   });
 
+  test('staff are kept with hashed PINs and can be turned off', () async {
+    await db.addStaff(
+      const StaffMember(id: 's1', name: ' Mara ', role: StaffRole.owner),
+      PinHash.create('2580'),
+      at: t(11, 9),
+    );
+    await db.addStaff(
+      const StaffMember(id: 's2', name: 'Jo', role: StaffRole.cashier),
+      PinHash.create('1111'),
+      at: t(11, 10),
+    );
+    expect((await db.staff()).map((m) => m.name), ['Mara', 'Jo']);
+    expect((await db.staffPin('s1'))!.matches('2580'), isTrue);
+
+    await db.updateStaff('s2', active: false);
+    expect((await db.staff()).single.id, 's1');
+    expect(await db.staff(includeInactive: true), hasLength(2));
+
+    await db.updateStaff(
+      's1',
+      pin: PinHash.create('9999'),
+      role: StaffRole.manager,
+    );
+    expect((await db.staffPin('s1'))!.matches('2580'), isFalse);
+    expect((await db.staffPin('s1'))!.matches('9999'), isTrue);
+    expect((await db.staff()).single.role, StaffRole.manager);
+  });
+
+  test('an order remembers who took it', () async {
+    final order = Order(
+      id: 'o',
+      number: 1,
+      createdAt: t(11, 10),
+      lines: [OrderLine(item: carbonara, variant: pastaV)],
+      staffId: 's1',
+    );
+    await db.saveOrder(
+      order.pay(
+        paymentId: 'p',
+        method: PaymentMethod.cash,
+        tendered: const Money.pesos(220),
+        at: t(11, 10),
+        staffId: 's1',
+      ),
+    );
+    final loaded = (await db.order('o'))!;
+    expect(loaded.staffId, 's1');
+    expect(loaded.payments.single.staffId, 's1');
+  });
+
   test('closing a day that was never opened is refused', () async {
     expect(
       () => db.closeDay(DateTime(2026, 1, 1), counted: Money.zero),
@@ -434,6 +484,8 @@ void main() {
         at: t(11, 11),
       ),
     );
+    await old.customStatement('DROP TABLE staff_members');
+    await old.customStatement('ALTER TABLE orders DROP COLUMN staff_id');
     await old.customStatement('DROP TABLE receipt_numbers');
     await old.customStatement('DROP TABLE payment_photos');
     await old.customStatement('PRAGMA user_version = 1');
@@ -446,5 +498,7 @@ void main() {
     expect(await upgraded.paymentPhotoEntries(), hasLength(1));
     await upgraded.setReceiptNumber('o1', '0001');
     expect(await upgraded.receiptNumberOf('o1'), '0001');
+    expect((await upgraded.order('o1'))!.staffId, isNull);
+    expect(await upgraded.staff(), isEmpty);
   });
 }
