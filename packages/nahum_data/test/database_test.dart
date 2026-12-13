@@ -301,6 +301,69 @@ void main() {
     });
   });
 
+  test(
+    'a closed day can be reopened, and the last float is remembered',
+    () async {
+      expect(await db.lastFloat(), isNull);
+      await db.openDay(DateTime(2026, 12, 10), const Money.pesos(800));
+      await db.openDay(DateTime(2026, 12, 11), const Money.pesos(1000));
+      expect(await db.lastFloat(), const Money.pesos(1000));
+
+      await db.closeDay(
+        DateTime(2026, 12, 11),
+        counted: const Money.pesos(1500),
+      );
+      expect((await db.day(DateTime(2026, 12, 11)))!.closedAt, isNotNull);
+      await db.reopenDay(DateTime(2026, 12, 11));
+      final day = (await db.day(DateTime(2026, 12, 11)))!;
+      expect(day.closedAt, isNull);
+      expect(day.countedCash, isNull);
+      expect(day.float, 100000);
+    },
+  );
+
+  test('unchecked payments lists only online ones of that day', () async {
+    await db.saveOrder(
+      latteOrder('a', 1, t(11, 10))
+          .pay(
+            paymentId: 'cash',
+            method: PaymentMethod.cash,
+            tendered: const Money.pesos(100),
+            at: t(11, 10),
+          )
+          .pay(
+            paymentId: 'gcash',
+            method: PaymentMethod.gcash,
+            tendered: const Money.pesos(570),
+            at: t(11, 11),
+            reference: '77',
+          ),
+    );
+    await db.saveOrder(
+      latteOrder('b', 2, t(11, 12)).pay(
+        paymentId: 'maya',
+        method: PaymentMethod.maya,
+        tendered: const Money.pesos(670),
+        at: t(11, 12),
+      ),
+    );
+    await db.saveOrder(
+      latteOrder('c', 1, t(12, 12)).pay(
+        paymentId: 'next-day',
+        method: PaymentMethod.gcash,
+        tendered: const Money.pesos(670),
+        at: t(12, 12),
+      ),
+    );
+    await db.markPaymentVerified('maya');
+
+    final list = await db.uncheckedPayments(DateTime(2026, 12, 11));
+    expect(list.single.paymentId, 'gcash');
+    expect(list.single.orderNumber, 1);
+    expect(list.single.reference, '77');
+    expect(list.single.amount, const Money.pesos(570));
+  });
+
   test('closing a day that was never opened is refused', () async {
     expect(
       () => db.closeDay(DateTime(2026, 1, 1), counted: Money.zero),

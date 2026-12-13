@@ -79,6 +79,58 @@ class PosDatabase extends _$PosDatabase {
     }
   }
 
+  /// Undoes a closing, for when more sales come in after closing.
+  Future<void> reopenDay(DateTime date) =>
+      (update(businessDays)..where((d) => d.date.equals(dateKey(date)))).write(
+        const BusinessDaysCompanion(
+          closedAt: Value(null),
+          countedCash: Value(null),
+          closingNote: Value(null),
+        ),
+      );
+
+  /// The starting cash of the most recent day opened, to suggest next time.
+  Future<Money?> lastFloat() async {
+    final row =
+        await (select(businessDays)
+              ..orderBy([(d) => OrderingTerm.desc(d.date)])
+              ..limit(1))
+            .getSingleOrNull();
+    return row == null ? null : Money(row.float);
+  }
+
+  /// Online payments of a business day not yet found in the wallet or bank
+  /// app, oldest first.
+  Future<List<UncheckedPayment>> uncheckedPayments(DateTime date) async {
+    final q =
+        select(
+            payments,
+          ).join([innerJoin(orders, orders.id.equalsExp(payments.orderId))])
+          ..where(
+            payments.at.isBetweenValues(
+                  businessDay.startOf(date),
+                  businessDay.endOf(date),
+                ) &
+                payments.verified.equals(false) &
+                payments.methodKind.isIn([
+                  for (final k in PaymentKind.values)
+                    if (k.hasReference) k.name,
+                ]),
+          )
+          ..orderBy([OrderingTerm.asc(payments.at)]);
+    return [
+      for (final r in await q.get())
+        UncheckedPayment(
+          paymentId: r.readTable(payments).id,
+          orderNumber: r.readTable(orders).number,
+          methodName: r.readTable(payments).methodName,
+          amount: Money(r.readTable(payments).amount),
+          at: r.readTable(payments).at,
+          reference: r.readTable(payments).reference,
+        ),
+    ];
+  }
+
   // -------------------------------------------------------------- orders
 
   /// The next order number for the business day of [at], starting at 1.
@@ -480,4 +532,23 @@ final class PaymentPhotoEntry {
   final String orderId;
   final int orderNumber;
   final String? customerName;
+}
+
+/// An online payment still to be found in the wallet or bank app.
+final class UncheckedPayment {
+  const UncheckedPayment({
+    required this.paymentId,
+    required this.orderNumber,
+    required this.methodName,
+    required this.amount,
+    required this.at,
+    this.reference,
+  });
+
+  final String paymentId;
+  final int orderNumber;
+  final String methodName;
+  final Money amount;
+  final DateTime at;
+  final String? reference;
 }
