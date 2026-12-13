@@ -9,4 +9,5 @@ export 'src/money_summary.dart';
 export 'src/order.dart';
 export 'src/order_line.dart';
 export 'src/payment.dart';
+export 'src/receipt_number.dart';
 export 'src/tax.dart';
