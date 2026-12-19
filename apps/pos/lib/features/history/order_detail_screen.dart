@@ -13,7 +13,9 @@ import '../register/checkout.dart';
 import '../register/widgets/cart_panel.dart' show discountCodes;
 import '../register/widgets/pay_sheet.dart';
 import '../register/widgets/sale_done_dialog.dart';
+import '../staff/staff_providers.dart';
 import 'history_providers.dart';
+import 'order_actions.dart';
 import 'history_screen.dart';
 
 /// One order: what was ordered, how it was paid, and its receipt photos.
@@ -74,6 +76,9 @@ class _Detail extends ConsumerWidget {
     final order = detail.order;
     final text = Theme.of(context).textTheme;
     final bill = order.bill;
+    final staff = ref.watch(allStaffProvider).value ?? const [];
+    String nameOf(String id) =>
+        staff.where((s) => s.id == id).firstOrNull?.name ?? 'someone';
 
     return Center(
       child: ConstrainedBox(
@@ -115,6 +120,10 @@ class _Detail extends ConsumerWidget {
                           '${h.type.code} ID No. ${h.idNumber}  ·  ${h.name}',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
+                    if (order.refunds.isNotEmpty) ...[
+                      _Amount('Given back', order.refunded),
+                      _Amount('Kept', order.netPaid, strong: true),
+                    ],
                     if (order.paid > Money.zero &&
                         order.balance > Money.zero) ...[
                       _Amount('Paid so far', order.paid),
@@ -156,6 +165,51 @@ class _Detail extends ConsumerWidget {
                       if (ph.paymentId == p.id) ph,
                   ],
                 ),
+            ],
+            if (order.refunds.isNotEmpty) ...[
+              const SizedBox(height: NahumSpace.lg),
+              Text('Refunds', style: text.titleLarge),
+              for (final r in order.refunds)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.undo),
+                    title: Text('${r.amount.format()} by ${r.method.name}'),
+                    subtitle: Text(
+                      [
+                        formatTime(r.at),
+                        r.reason,
+                        if (r.staffId != null) nameOf(r.staffId!),
+                      ].join('  ·  '),
+                    ),
+                  ),
+                ),
+            ],
+            if (!order.isVoided) ...[
+              const SizedBox(height: NahumSpace.lg),
+              Row(
+                children: [
+                  if (refundable(order).isNotEmpty) ...[
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => refundFlow(context, ref, order),
+                        icon: const Icon(Icons.undo),
+                        label: const Text('Refund'),
+                      ),
+                    ),
+                    const SizedBox(width: NahumSpace.sm),
+                  ],
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                      ),
+                      onPressed: () => voidOrderFlow(context, ref, order),
+                      icon: const Icon(Icons.block),
+                      label: const Text('Void order'),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ],
         ),

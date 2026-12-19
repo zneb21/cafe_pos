@@ -84,7 +84,8 @@ class HistoryScreen extends ConsumerWidget {
 /// A short status for an order: "Paid · GCash", "Unpaid", "Voided".
 String orderStatusLabel(Order order) => switch (order.status) {
   OrderStatus.paid =>
-    'Paid  ·  ${{for (final p in order.payments) p.method.name}.join(' + ')}',
+    'Paid  ·  ${{for (final p in order.payments) p.method.name}.join(' + ')}'
+        '${order.refunds.isEmpty ? '' : '  ·  ${order.refunded.format()} refunded'}',
   OrderStatus.partlyPaid => '${order.balance.format()} still owed',
   OrderStatus.unpaid => 'Unpaid',
   OrderStatus.voided => 'Voided',
