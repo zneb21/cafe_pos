@@ -54,12 +54,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     if (saved) _say('Backup saved as $name.');
   });
 
-  Future<void> _restoreFromFile() => _run(() async {
+  Future<void> _restoreFromFile() async {
     final file = await ref
         .read(fileAccessProvider)
         .open(extensions: const ['zip']);
     if (file != null) await _confirmAndRestore(file.bytes);
-  });
+  }
 
   Future<void> _saveCopy(File f) => _run(() async {
     final saved = await ref
@@ -72,9 +72,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     if (saved) _say('Copy saved.');
   });
 
+  /// Shows what the backup holds and asks first; only the restoring
+  /// itself shows as busy.
   Future<void> _confirmAndRestore(Uint8List bytes) async {
     final service = ref.read(backupServiceProvider);
-    final info = service.inspect(bytes);
+    final BackupInfo info;
+    try {
+      info = service.inspect(bytes);
+    } on BackupFormatException catch (e) {
+      return _say(e.message);
+    }
     if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
@@ -100,13 +107,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       ),
     );
     if (ok != true) return;
-    await service.restore(bytes);
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).popUntil((r) => r.isFirst);
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Backup restored. Sign in to continue.')),
-    );
+    // Restoring signs everyone out, which closes this screen.
+    await _run(() => service.restore(bytes));
   }
 
   @override
@@ -183,10 +185,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                           icon: const Icon(Icons.save_alt),
                         ),
                         TextButton(
-                          onPressed: () => _run(
-                            () async =>
-                                _confirmAndRestore(await f.readAsBytes()),
-                          ),
+                          onPressed: () async =>
+                              _confirmAndRestore(await f.readAsBytes()),
                           child: const Text('Restore'),
                         ),
                       ],
