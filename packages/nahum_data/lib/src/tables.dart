@@ -33,6 +33,10 @@ class Orders extends Table {
   /// The table it was ordered at (added in schema 9).
   TextColumn get tableId => text().nullable()();
 
+  /// vatRegistered or nonVat when the order was made (added in schema 10).
+  TextColumn get vatStatus =>
+      text().withDefault(const Constant('vatRegistered'))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -203,6 +207,51 @@ class TableSessions extends Table {
   TextColumn get tableId => text().references(CafeTables, #id)();
   DateTimeColumn get startedAt => dateTime()();
   DateTimeColumn get endedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Café details and other settings, as text.
+@DataClassName('SettingRow')
+class Settings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+/// The menu, edited in the app, as one JSON document (a single row).
+@DataClassName('MenuDocumentRow')
+class MenuDocuments extends Table {
+  IntColumn get id => integer()();
+  TextColumn get json => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A GCash/Maya QR code picture to show customers when they pay.
+@DataClassName('PaymentQrRow')
+class PaymentQrs extends Table {
+  TextColumn get methodId => text()();
+  BlobColumn get image => blob()();
+
+  @override
+  Set<Column> get primaryKey => {methodId};
+}
+
+@DataClassName('ExpenseRow')
+class Expenses extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get at => dateTime()();
+  TextColumn get category => text()();
+  TextColumn get description => text()();
+  IntColumn get amount => integer()();
+  BoolColumn get fromDrawer => boolean()();
+  TextColumn get staffId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

@@ -20,6 +20,10 @@ part 'database.g.dart';
     AuditLog,
     CafeTables,
     TableSessions,
+    Settings,
+    MenuDocuments,
+    PaymentQrs,
+    Expenses,
     CashMovements,
     Refunds,
     BusinessDays,
@@ -31,7 +35,7 @@ class PosDatabase extends _$PosDatabase {
   final BusinessDay businessDay;
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -62,6 +66,13 @@ class PosDatabase extends _$PosDatabase {
         await m.addColumn(orders, orders.tableId);
         await m.createTable(cafeTables);
         await m.createTable(tableSessions);
+      }
+      if (from < 10) {
+        await m.addColumn(orders, orders.vatStatus);
+        await m.createTable(settings);
+        await m.createTable(menuDocuments);
+        await m.createTable(paymentQrs);
+        await m.createTable(expenses);
       }
     },
     beforeOpen: (details) async {
@@ -193,6 +204,7 @@ class PosDatabase extends _$PosDatabase {
         staffId: Value(order.staffId),
         orderType: Value(order.type.name),
         tableId: Value(order.tableId),
+        vatStatus: Value(order.vatStatus.name),
       ),
     );
 
@@ -542,6 +554,163 @@ class PosDatabase extends _$PosDatabase {
       staffId: Value(r.staffId),
     ),
   );
+
+  // -------------------------------------------------------------- settings
+
+  Future<CafeSettings> cafeSettings() async => CafeSettings.fromMap({
+    for (final r in await select(settings).get()) r.key: r.value,
+  });
+
+  Future<void> saveCafeSettings(CafeSettings s) => transaction(() async {
+    await delete(settings).go();
+    for (final MapEntry(:key, :value) in s.toMap().entries) {
+      await into(
+        settings,
+      ).insert(SettingsCompanion.insert(key: key, value: value));
+    }
+  });
+
+  /// The saved menu, or null before it is first saved.
+  Future<String?> menuJson() async =>
+      (await select(menuDocuments).getSingleOrNull())?.json;
+
+  Future<void> saveMenuJson(String json, DateTime at) =>
+      into(menuDocuments).insertOnConflictUpdate(
+        MenuDocumentsCompanion.insert(
+          id: const Value(1),
+          json: json,
+          updatedAt: at,
+        ),
+      );
+
+  Future<Map<String, Uint8List>> paymentQrCodes() async => {
+    for (final r in await select(paymentQrs).get()) r.methodId: r.image,
+  };
+
+  /// Saves, or (with null) removes, a method's QR picture.
+  Future<void> setPaymentQr(String methodId, Uint8List? image) =>
+      image == null
+          ? (delete(paymentQrs)..where((q) => q.methodId.equals(methodId))).go()
+          : into(paymentQrs).insertOnConflictUpdate(
+            PaymentQrsCompanion.insert(methodId: methodId, image: image),
+          );
+
+  // -------------------------------------------------------------- expenses
+
+  Future<void> addExpense(Expense e) => into(expenses).insert(
+    ExpensesCompanion.insert(
+      id: e.id,
+      at: e.at,
+      category: e.category.name,
+      description: e.description,
+      amount: e.amount.centavos,
+      fromDrawer: e.fromDrawer,
+      staffId: Value(e.staffId),
+    ),
+  );
+
+  Future<void> removeExpense(String id) =>
+      (delete(expenses)..where((e) => e.id.equals(id))).go();
+
+  /// Expenses from [start] (inclusive) to [end] (exclusive), newest first.
+  Future<List<Expense>> expensesBetween(DateTime start, DateTime end) async {
+    final rows =
+        await (select(expenses)
+              ..where(
+                (e) =>
+                    e.at.isBiggerOrEqualValue(start) &
+                    e.at.isSmallerThanValue(end),
+              )
+              ..orderBy([
+                (e) => OrderingTerm(expression: e.at, mode: OrderingMode.desc),
+              ]))
+            .get();
+    return [
+      for (final r in rows)
+        Expense(
+          id: r.id,
+          at: r.at,
+          category: ExpenseCategory.values.byName(r.category),
+          description: r.description,
+          amount: Money(r.amount),
+          fromDrawer: r.fromDrawer,
+          staffId: r.staffId,
+        ),
+    ];
+  }
+
+  // --------------------------------------------------------------- reports
+
+  /// Sales, mix, discounts and expenses for business days [from] to [to].
+  Future<SalesReport> report(DateTime from, DateTime to) async {
+    final start = businessDay.startOf(from);
+    final end = businessDay.endOf(to);
+    final dayKeys = [
+      for (
+        var d = DateTime(from.year, from.month, from.day);
+        !d.isAfter(to);
+        d = DateTime(d.year, d.month, d.day + 1)
+      )
+        dateKey(d),
+    ];
+    final ordersInRange = await _load(
+      select(orders)..where((o) => o.businessDate.isIn(dayKeys)),
+    );
+    final refundRows =
+        await (select(refunds)
+          ..where((r) => r.at.isBetweenValues(start, end))).get();
+    return SalesReport.compute(
+      start: start,
+      end: end,
+      orders: ordersInRange,
+      refunds: [
+        for (final r in refundRows)
+          Refund(
+            orderId: r.orderId,
+            method: PaymentMethod(
+              id: r.methodId,
+              name: r.methodName,
+              kind: PaymentKind.values.byName(r.methodKind),
+            ),
+            amount: Money(r.amount),
+            at: r.at,
+            reason: r.reason,
+          ),
+      ],
+      expenses: await expensesBetween(start, end),
+    );
+  }
+
+  // ---------------------------------------------------------------- backup
+
+  /// Writes a consistent copy of the whole database to [path].
+  Future<void> copyTo(String path) => customStatement('VACUUM INTO ?', [path]);
+
+  /// Replaces everything in this database with what is in [source], a
+  /// backup opened (and so upgraded) as its own database.
+  Future<void> replaceWith(PosDatabase source) async {
+    // Foreign keys can only be switched off outside a transaction.
+    await customStatement('PRAGMA foreign_keys = OFF');
+    try {
+      await transaction(() async {
+        for (final table in allTables) {
+          final name = table.actualTableName;
+          await customStatement('DELETE FROM "$name"');
+          final rows = await source.customSelect('SELECT * FROM "$name"').get();
+          for (final row in rows) {
+            final cols = row.data.keys.toList();
+            await customInsert(
+              'INSERT INTO "$name" (${cols.map((c) => '"$c"').join(', ')}) '
+              'VALUES (${List.filled(cols.length, '?').join(', ')})',
+              variables: [for (final c in cols) Variable(row.data[c])],
+            );
+          }
+        }
+      });
+    } finally {
+      await customStatement('PRAGMA foreign_keys = ON');
+    }
+  }
 
   // ---------------------------------------------------------------- tables
 
@@ -953,6 +1122,7 @@ class PosDatabase extends _$PosDatabase {
           prepAt: r.prepAt,
           type: OrderType.values.byName(r.orderType),
           tableId: r.tableId,
+          vatStatus: VatStatus.values.byName(r.vatStatus),
         ),
     ];
   }

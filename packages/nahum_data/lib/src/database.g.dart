@@ -147,6 +147,18 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _vatStatusMeta = const VerificationMeta(
+    'vatStatus',
+  );
+  @override
+  late final GeneratedColumn<String> vatStatus = GeneratedColumn<String>(
+    'vat_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('vatRegistered'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -162,6 +174,7 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
     prepAt,
     orderType,
     tableId,
+    vatStatus,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -264,6 +277,12 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
         tableId.isAcceptableOrUnknown(data['table_id']!, _tableIdMeta),
       );
     }
+    if (data.containsKey('vat_status')) {
+      context.handle(
+        _vatStatusMeta,
+        vatStatus.isAcceptableOrUnknown(data['vat_status']!, _vatStatusMeta),
+      );
+    }
     return context;
   }
 
@@ -331,6 +350,11 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
         DriftSqlType.string,
         data['${effectivePrefix}table_id'],
       ),
+      vatStatus:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}vat_status'],
+          )!,
     );
   }
 
@@ -367,6 +391,9 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
 
   /// The table it was ordered at (added in schema 9).
   final String? tableId;
+
+  /// vatRegistered or nonVat when the order was made (added in schema 10).
+  final String vatStatus;
   const OrderRow({
     required this.id,
     required this.number,
@@ -381,6 +408,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     this.prepAt,
     required this.orderType,
     this.tableId,
+    required this.vatStatus,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -412,6 +440,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     if (!nullToAbsent || tableId != null) {
       map['table_id'] = Variable<String>(tableId);
     }
+    map['vat_status'] = Variable<String>(vatStatus);
     return map;
   }
 
@@ -449,6 +478,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
           tableId == null && nullToAbsent
               ? const Value.absent()
               : Value(tableId),
+      vatStatus: Value(vatStatus),
     );
   }
 
@@ -471,6 +501,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       prepAt: serializer.fromJson<DateTime?>(json['prepAt']),
       orderType: serializer.fromJson<String>(json['orderType']),
       tableId: serializer.fromJson<String?>(json['tableId']),
+      vatStatus: serializer.fromJson<String>(json['vatStatus']),
     );
   }
   @override
@@ -490,6 +521,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       'prepAt': serializer.toJson<DateTime?>(prepAt),
       'orderType': serializer.toJson<String>(orderType),
       'tableId': serializer.toJson<String?>(tableId),
+      'vatStatus': serializer.toJson<String>(vatStatus),
     };
   }
 
@@ -507,6 +539,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     Value<DateTime?> prepAt = const Value.absent(),
     String? orderType,
     Value<String?> tableId = const Value.absent(),
+    String? vatStatus,
   }) => OrderRow(
     id: id ?? this.id,
     number: number ?? this.number,
@@ -521,6 +554,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     prepAt: prepAt.present ? prepAt.value : this.prepAt,
     orderType: orderType ?? this.orderType,
     tableId: tableId.present ? tableId.value : this.tableId,
+    vatStatus: vatStatus ?? this.vatStatus,
   );
   OrderRow copyWithCompanion(OrdersCompanion data) {
     return OrderRow(
@@ -545,6 +579,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       prepAt: data.prepAt.present ? data.prepAt.value : this.prepAt,
       orderType: data.orderType.present ? data.orderType.value : this.orderType,
       tableId: data.tableId.present ? data.tableId.value : this.tableId,
+      vatStatus: data.vatStatus.present ? data.vatStatus.value : this.vatStatus,
     );
   }
 
@@ -563,7 +598,8 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
           ..write('prepStage: $prepStage, ')
           ..write('prepAt: $prepAt, ')
           ..write('orderType: $orderType, ')
-          ..write('tableId: $tableId')
+          ..write('tableId: $tableId, ')
+          ..write('vatStatus: $vatStatus')
           ..write(')'))
         .toString();
   }
@@ -583,6 +619,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     prepAt,
     orderType,
     tableId,
+    vatStatus,
   );
   @override
   bool operator ==(Object other) =>
@@ -600,7 +637,8 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
           other.prepStage == this.prepStage &&
           other.prepAt == this.prepAt &&
           other.orderType == this.orderType &&
-          other.tableId == this.tableId);
+          other.tableId == this.tableId &&
+          other.vatStatus == this.vatStatus);
 }
 
 class OrdersCompanion extends UpdateCompanion<OrderRow> {
@@ -617,6 +655,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
   final Value<DateTime?> prepAt;
   final Value<String> orderType;
   final Value<String?> tableId;
+  final Value<String> vatStatus;
   final Value<int> rowid;
   const OrdersCompanion({
     this.id = const Value.absent(),
@@ -632,6 +671,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     this.prepAt = const Value.absent(),
     this.orderType = const Value.absent(),
     this.tableId = const Value.absent(),
+    this.vatStatus = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   OrdersCompanion.insert({
@@ -648,6 +688,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     this.prepAt = const Value.absent(),
     this.orderType = const Value.absent(),
     this.tableId = const Value.absent(),
+    this.vatStatus = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        number = Value(number),
@@ -667,6 +708,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     Expression<DateTime>? prepAt,
     Expression<String>? orderType,
     Expression<String>? tableId,
+    Expression<String>? vatStatus,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -683,6 +725,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
       if (prepAt != null) 'prep_at': prepAt,
       if (orderType != null) 'order_type': orderType,
       if (tableId != null) 'table_id': tableId,
+      if (vatStatus != null) 'vat_status': vatStatus,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -701,6 +744,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     Value<DateTime?>? prepAt,
     Value<String>? orderType,
     Value<String?>? tableId,
+    Value<String>? vatStatus,
     Value<int>? rowid,
   }) {
     return OrdersCompanion(
@@ -717,6 +761,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
       prepAt: prepAt ?? this.prepAt,
       orderType: orderType ?? this.orderType,
       tableId: tableId ?? this.tableId,
+      vatStatus: vatStatus ?? this.vatStatus,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -763,6 +808,9 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     if (tableId.present) {
       map['table_id'] = Variable<String>(tableId.value);
     }
+    if (vatStatus.present) {
+      map['vat_status'] = Variable<String>(vatStatus.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -785,6 +833,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
           ..write('prepAt: $prepAt, ')
           ..write('orderType: $orderType, ')
           ..write('tableId: $tableId, ')
+          ..write('vatStatus: $vatStatus, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5842,6 +5891,1144 @@ class TableSessionsCompanion extends UpdateCompanion<TableSessionRow> {
   }
 }
 
+class $SettingsTable extends Settings
+    with TableInfo<$SettingsTable, SettingRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SettingRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  SettingRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SettingRow(
+      key:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}key'],
+          )!,
+      value:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}value'],
+          )!,
+    );
+  }
+
+  @override
+  $SettingsTable createAlias(String alias) {
+    return $SettingsTable(attachedDatabase, alias);
+  }
+}
+
+class SettingRow extends DataClass implements Insertable<SettingRow> {
+  final String key;
+  final String value;
+  const SettingRow({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  SettingsCompanion toCompanion(bool nullToAbsent) {
+    return SettingsCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory SettingRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SettingRow(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  SettingRow copyWith({String? key, String? value}) =>
+      SettingRow(key: key ?? this.key, value: value ?? this.value);
+  SettingRow copyWithCompanion(SettingsCompanion data) {
+    return SettingRow(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SettingRow(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SettingRow &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class SettingsCompanion extends UpdateCompanion<SettingRow> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const SettingsCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SettingsCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<SettingRow> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SettingsCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return SettingsCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SettingsCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MenuDocumentsTable extends MenuDocuments
+    with TableInfo<$MenuDocumentsTable, MenuDocumentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MenuDocumentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
+  @override
+  late final GeneratedColumn<String> json = GeneratedColumn<String>(
+    'json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, json, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'menu_documents';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MenuDocumentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('json')) {
+      context.handle(
+        _jsonMeta,
+        json.isAcceptableOrUnknown(data['json']!, _jsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jsonMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MenuDocumentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MenuDocumentRow(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      json:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}json'],
+          )!,
+      updatedAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}updated_at'],
+          )!,
+    );
+  }
+
+  @override
+  $MenuDocumentsTable createAlias(String alias) {
+    return $MenuDocumentsTable(attachedDatabase, alias);
+  }
+}
+
+class MenuDocumentRow extends DataClass implements Insertable<MenuDocumentRow> {
+  final int id;
+  final String json;
+  final DateTime updatedAt;
+  const MenuDocumentRow({
+    required this.id,
+    required this.json,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['json'] = Variable<String>(json);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  MenuDocumentsCompanion toCompanion(bool nullToAbsent) {
+    return MenuDocumentsCompanion(
+      id: Value(id),
+      json: Value(json),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory MenuDocumentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MenuDocumentRow(
+      id: serializer.fromJson<int>(json['id']),
+      json: serializer.fromJson<String>(json['json']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'json': serializer.toJson<String>(json),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  MenuDocumentRow copyWith({int? id, String? json, DateTime? updatedAt}) =>
+      MenuDocumentRow(
+        id: id ?? this.id,
+        json: json ?? this.json,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  MenuDocumentRow copyWithCompanion(MenuDocumentsCompanion data) {
+    return MenuDocumentRow(
+      id: data.id.present ? data.id.value : this.id,
+      json: data.json.present ? data.json.value : this.json,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MenuDocumentRow(')
+          ..write('id: $id, ')
+          ..write('json: $json, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, json, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MenuDocumentRow &&
+          other.id == this.id &&
+          other.json == this.json &&
+          other.updatedAt == this.updatedAt);
+}
+
+class MenuDocumentsCompanion extends UpdateCompanion<MenuDocumentRow> {
+  final Value<int> id;
+  final Value<String> json;
+  final Value<DateTime> updatedAt;
+  const MenuDocumentsCompanion({
+    this.id = const Value.absent(),
+    this.json = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  MenuDocumentsCompanion.insert({
+    this.id = const Value.absent(),
+    required String json,
+    required DateTime updatedAt,
+  }) : json = Value(json),
+       updatedAt = Value(updatedAt);
+  static Insertable<MenuDocumentRow> custom({
+    Expression<int>? id,
+    Expression<String>? json,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (json != null) 'json': json,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  MenuDocumentsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? json,
+    Value<DateTime>? updatedAt,
+  }) {
+    return MenuDocumentsCompanion(
+      id: id ?? this.id,
+      json: json ?? this.json,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (json.present) {
+      map['json'] = Variable<String>(json.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MenuDocumentsCompanion(')
+          ..write('id: $id, ')
+          ..write('json: $json, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PaymentQrsTable extends PaymentQrs
+    with TableInfo<$PaymentQrsTable, PaymentQrRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PaymentQrsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _methodIdMeta = const VerificationMeta(
+    'methodId',
+  );
+  @override
+  late final GeneratedColumn<String> methodId = GeneratedColumn<String>(
+    'method_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _imageMeta = const VerificationMeta('image');
+  @override
+  late final GeneratedColumn<Uint8List> image = GeneratedColumn<Uint8List>(
+    'image',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [methodId, image];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'payment_qrs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PaymentQrRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('method_id')) {
+      context.handle(
+        _methodIdMeta,
+        methodId.isAcceptableOrUnknown(data['method_id']!, _methodIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_methodIdMeta);
+    }
+    if (data.containsKey('image')) {
+      context.handle(
+        _imageMeta,
+        image.isAcceptableOrUnknown(data['image']!, _imageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_imageMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {methodId};
+  @override
+  PaymentQrRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PaymentQrRow(
+      methodId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}method_id'],
+          )!,
+      image:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.blob,
+            data['${effectivePrefix}image'],
+          )!,
+    );
+  }
+
+  @override
+  $PaymentQrsTable createAlias(String alias) {
+    return $PaymentQrsTable(attachedDatabase, alias);
+  }
+}
+
+class PaymentQrRow extends DataClass implements Insertable<PaymentQrRow> {
+  final String methodId;
+  final Uint8List image;
+  const PaymentQrRow({required this.methodId, required this.image});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['method_id'] = Variable<String>(methodId);
+    map['image'] = Variable<Uint8List>(image);
+    return map;
+  }
+
+  PaymentQrsCompanion toCompanion(bool nullToAbsent) {
+    return PaymentQrsCompanion(methodId: Value(methodId), image: Value(image));
+  }
+
+  factory PaymentQrRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PaymentQrRow(
+      methodId: serializer.fromJson<String>(json['methodId']),
+      image: serializer.fromJson<Uint8List>(json['image']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'methodId': serializer.toJson<String>(methodId),
+      'image': serializer.toJson<Uint8List>(image),
+    };
+  }
+
+  PaymentQrRow copyWith({String? methodId, Uint8List? image}) => PaymentQrRow(
+    methodId: methodId ?? this.methodId,
+    image: image ?? this.image,
+  );
+  PaymentQrRow copyWithCompanion(PaymentQrsCompanion data) {
+    return PaymentQrRow(
+      methodId: data.methodId.present ? data.methodId.value : this.methodId,
+      image: data.image.present ? data.image.value : this.image,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentQrRow(')
+          ..write('methodId: $methodId, ')
+          ..write('image: $image')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(methodId, $driftBlobEquality.hash(image));
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaymentQrRow &&
+          other.methodId == this.methodId &&
+          $driftBlobEquality.equals(other.image, this.image));
+}
+
+class PaymentQrsCompanion extends UpdateCompanion<PaymentQrRow> {
+  final Value<String> methodId;
+  final Value<Uint8List> image;
+  final Value<int> rowid;
+  const PaymentQrsCompanion({
+    this.methodId = const Value.absent(),
+    this.image = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PaymentQrsCompanion.insert({
+    required String methodId,
+    required Uint8List image,
+    this.rowid = const Value.absent(),
+  }) : methodId = Value(methodId),
+       image = Value(image);
+  static Insertable<PaymentQrRow> custom({
+    Expression<String>? methodId,
+    Expression<Uint8List>? image,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (methodId != null) 'method_id': methodId,
+      if (image != null) 'image': image,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PaymentQrsCompanion copyWith({
+    Value<String>? methodId,
+    Value<Uint8List>? image,
+    Value<int>? rowid,
+  }) {
+    return PaymentQrsCompanion(
+      methodId: methodId ?? this.methodId,
+      image: image ?? this.image,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (methodId.present) {
+      map['method_id'] = Variable<String>(methodId.value);
+    }
+    if (image.present) {
+      map['image'] = Variable<Uint8List>(image.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentQrsCompanion(')
+          ..write('methodId: $methodId, ')
+          ..write('image: $image, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ExpensesTable extends Expenses
+    with TableInfo<$ExpensesTable, ExpenseRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExpensesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fromDrawerMeta = const VerificationMeta(
+    'fromDrawer',
+  );
+  @override
+  late final GeneratedColumn<bool> fromDrawer = GeneratedColumn<bool>(
+    'from_drawer',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("from_drawer" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _staffIdMeta = const VerificationMeta(
+    'staffId',
+  );
+  @override
+  late final GeneratedColumn<String> staffId = GeneratedColumn<String>(
+    'staff_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    at,
+    category,
+    description,
+    amount,
+    fromDrawer,
+    staffId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'expenses';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ExpenseRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_descriptionMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('from_drawer')) {
+      context.handle(
+        _fromDrawerMeta,
+        fromDrawer.isAcceptableOrUnknown(data['from_drawer']!, _fromDrawerMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fromDrawerMeta);
+    }
+    if (data.containsKey('staff_id')) {
+      context.handle(
+        _staffIdMeta,
+        staffId.isAcceptableOrUnknown(data['staff_id']!, _staffIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ExpenseRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExpenseRow(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}id'],
+          )!,
+      at:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}at'],
+          )!,
+      category:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}category'],
+          )!,
+      description:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}description'],
+          )!,
+      amount:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}amount'],
+          )!,
+      fromDrawer:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.bool,
+            data['${effectivePrefix}from_drawer'],
+          )!,
+      staffId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}staff_id'],
+      ),
+    );
+  }
+
+  @override
+  $ExpensesTable createAlias(String alias) {
+    return $ExpensesTable(attachedDatabase, alias);
+  }
+}
+
+class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
+  final String id;
+  final DateTime at;
+  final String category;
+  final String description;
+  final int amount;
+  final bool fromDrawer;
+  final String? staffId;
+  const ExpenseRow({
+    required this.id,
+    required this.at,
+    required this.category,
+    required this.description,
+    required this.amount,
+    required this.fromDrawer,
+    this.staffId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['at'] = Variable<DateTime>(at);
+    map['category'] = Variable<String>(category);
+    map['description'] = Variable<String>(description);
+    map['amount'] = Variable<int>(amount);
+    map['from_drawer'] = Variable<bool>(fromDrawer);
+    if (!nullToAbsent || staffId != null) {
+      map['staff_id'] = Variable<String>(staffId);
+    }
+    return map;
+  }
+
+  ExpensesCompanion toCompanion(bool nullToAbsent) {
+    return ExpensesCompanion(
+      id: Value(id),
+      at: Value(at),
+      category: Value(category),
+      description: Value(description),
+      amount: Value(amount),
+      fromDrawer: Value(fromDrawer),
+      staffId:
+          staffId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(staffId),
+    );
+  }
+
+  factory ExpenseRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExpenseRow(
+      id: serializer.fromJson<String>(json['id']),
+      at: serializer.fromJson<DateTime>(json['at']),
+      category: serializer.fromJson<String>(json['category']),
+      description: serializer.fromJson<String>(json['description']),
+      amount: serializer.fromJson<int>(json['amount']),
+      fromDrawer: serializer.fromJson<bool>(json['fromDrawer']),
+      staffId: serializer.fromJson<String?>(json['staffId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'at': serializer.toJson<DateTime>(at),
+      'category': serializer.toJson<String>(category),
+      'description': serializer.toJson<String>(description),
+      'amount': serializer.toJson<int>(amount),
+      'fromDrawer': serializer.toJson<bool>(fromDrawer),
+      'staffId': serializer.toJson<String?>(staffId),
+    };
+  }
+
+  ExpenseRow copyWith({
+    String? id,
+    DateTime? at,
+    String? category,
+    String? description,
+    int? amount,
+    bool? fromDrawer,
+    Value<String?> staffId = const Value.absent(),
+  }) => ExpenseRow(
+    id: id ?? this.id,
+    at: at ?? this.at,
+    category: category ?? this.category,
+    description: description ?? this.description,
+    amount: amount ?? this.amount,
+    fromDrawer: fromDrawer ?? this.fromDrawer,
+    staffId: staffId.present ? staffId.value : this.staffId,
+  );
+  ExpenseRow copyWithCompanion(ExpensesCompanion data) {
+    return ExpenseRow(
+      id: data.id.present ? data.id.value : this.id,
+      at: data.at.present ? data.at.value : this.at,
+      category: data.category.present ? data.category.value : this.category,
+      description:
+          data.description.present ? data.description.value : this.description,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      fromDrawer:
+          data.fromDrawer.present ? data.fromDrawer.value : this.fromDrawer,
+      staffId: data.staffId.present ? data.staffId.value : this.staffId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpenseRow(')
+          ..write('id: $id, ')
+          ..write('at: $at, ')
+          ..write('category: $category, ')
+          ..write('description: $description, ')
+          ..write('amount: $amount, ')
+          ..write('fromDrawer: $fromDrawer, ')
+          ..write('staffId: $staffId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, at, category, description, amount, fromDrawer, staffId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExpenseRow &&
+          other.id == this.id &&
+          other.at == this.at &&
+          other.category == this.category &&
+          other.description == this.description &&
+          other.amount == this.amount &&
+          other.fromDrawer == this.fromDrawer &&
+          other.staffId == this.staffId);
+}
+
+class ExpensesCompanion extends UpdateCompanion<ExpenseRow> {
+  final Value<String> id;
+  final Value<DateTime> at;
+  final Value<String> category;
+  final Value<String> description;
+  final Value<int> amount;
+  final Value<bool> fromDrawer;
+  final Value<String?> staffId;
+  final Value<int> rowid;
+  const ExpensesCompanion({
+    this.id = const Value.absent(),
+    this.at = const Value.absent(),
+    this.category = const Value.absent(),
+    this.description = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.fromDrawer = const Value.absent(),
+    this.staffId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExpensesCompanion.insert({
+    required String id,
+    required DateTime at,
+    required String category,
+    required String description,
+    required int amount,
+    required bool fromDrawer,
+    this.staffId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       at = Value(at),
+       category = Value(category),
+       description = Value(description),
+       amount = Value(amount),
+       fromDrawer = Value(fromDrawer);
+  static Insertable<ExpenseRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? at,
+    Expression<String>? category,
+    Expression<String>? description,
+    Expression<int>? amount,
+    Expression<bool>? fromDrawer,
+    Expression<String>? staffId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (at != null) 'at': at,
+      if (category != null) 'category': category,
+      if (description != null) 'description': description,
+      if (amount != null) 'amount': amount,
+      if (fromDrawer != null) 'from_drawer': fromDrawer,
+      if (staffId != null) 'staff_id': staffId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExpensesCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? at,
+    Value<String>? category,
+    Value<String>? description,
+    Value<int>? amount,
+    Value<bool>? fromDrawer,
+    Value<String?>? staffId,
+    Value<int>? rowid,
+  }) {
+    return ExpensesCompanion(
+      id: id ?? this.id,
+      at: at ?? this.at,
+      category: category ?? this.category,
+      description: description ?? this.description,
+      amount: amount ?? this.amount,
+      fromDrawer: fromDrawer ?? this.fromDrawer,
+      staffId: staffId ?? this.staffId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (fromDrawer.present) {
+      map['from_drawer'] = Variable<bool>(fromDrawer.value);
+    }
+    if (staffId.present) {
+      map['staff_id'] = Variable<String>(staffId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpensesCompanion(')
+          ..write('id: $id, ')
+          ..write('at: $at, ')
+          ..write('category: $category, ')
+          ..write('description: $description, ')
+          ..write('amount: $amount, ')
+          ..write('fromDrawer: $fromDrawer, ')
+          ..write('staffId: $staffId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CashMovementsTable extends CashMovements
     with TableInfo<$CashMovementsTable, CashMovementRow> {
   @override
@@ -7182,6 +8369,10 @@ abstract class _$PosDatabase extends GeneratedDatabase {
   late final $AuditLogTable auditLog = $AuditLogTable(this);
   late final $CafeTablesTable cafeTables = $CafeTablesTable(this);
   late final $TableSessionsTable tableSessions = $TableSessionsTable(this);
+  late final $SettingsTable settings = $SettingsTable(this);
+  late final $MenuDocumentsTable menuDocuments = $MenuDocumentsTable(this);
+  late final $PaymentQrsTable paymentQrs = $PaymentQrsTable(this);
+  late final $ExpensesTable expenses = $ExpensesTable(this);
   late final $CashMovementsTable cashMovements = $CashMovementsTable(this);
   late final $RefundsTable refunds = $RefundsTable(this);
   late final $BusinessDaysTable businessDays = $BusinessDaysTable(this);
@@ -7202,6 +8393,10 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     auditLog,
     cafeTables,
     tableSessions,
+    settings,
+    menuDocuments,
+    paymentQrs,
+    expenses,
     cashMovements,
     refunds,
     businessDays,
@@ -7271,6 +8466,7 @@ typedef $$OrdersTableCreateCompanionBuilder =
       Value<DateTime?> prepAt,
       Value<String> orderType,
       Value<String?> tableId,
+      Value<String> vatStatus,
       Value<int> rowid,
     });
 typedef $$OrdersTableUpdateCompanionBuilder =
@@ -7288,6 +8484,7 @@ typedef $$OrdersTableUpdateCompanionBuilder =
       Value<DateTime?> prepAt,
       Value<String> orderType,
       Value<String?> tableId,
+      Value<String> vatStatus,
       Value<int> rowid,
     });
 
@@ -7478,6 +8675,11 @@ class $$OrdersTableFilterComposer
 
   ColumnFilters<String> get tableId => $composableBuilder(
     column: $table.tableId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get vatStatus => $composableBuilder(
+    column: $table.vatStatus,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7705,6 +8907,11 @@ class $$OrdersTableOrderingComposer
     column: $table.tableId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get vatStatus => $composableBuilder(
+    column: $table.vatStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$OrdersTableAnnotationComposer
@@ -7762,6 +8969,9 @@ class $$OrdersTableAnnotationComposer
 
   GeneratedColumn<String> get tableId =>
       $composableBuilder(column: $table.tableId, builder: (column) => column);
+
+  GeneratedColumn<String> get vatStatus =>
+      $composableBuilder(column: $table.vatStatus, builder: (column) => column);
 
   Expression<T> orderLinesRefs<T extends Object>(
     Expression<T> Function($$OrderLinesTableAnnotationComposer a) f,
@@ -7962,6 +9172,7 @@ class $$OrdersTableTableManager
                 Value<DateTime?> prepAt = const Value.absent(),
                 Value<String> orderType = const Value.absent(),
                 Value<String?> tableId = const Value.absent(),
+                Value<String> vatStatus = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion(
                 id: id,
@@ -7977,6 +9188,7 @@ class $$OrdersTableTableManager
                 prepAt: prepAt,
                 orderType: orderType,
                 tableId: tableId,
+                vatStatus: vatStatus,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7994,6 +9206,7 @@ class $$OrdersTableTableManager
                 Value<DateTime?> prepAt = const Value.absent(),
                 Value<String> orderType = const Value.absent(),
                 Value<String?> tableId = const Value.absent(),
+                Value<String> vatStatus = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion.insert(
                 id: id,
@@ -8009,6 +9222,7 @@ class $$OrdersTableTableManager
                 prepAt: prepAt,
                 orderType: orderType,
                 tableId: tableId,
+                vatStatus: vatStatus,
                 rowid: rowid,
               ),
           withReferenceMapper:
@@ -12130,6 +13344,730 @@ typedef $$TableSessionsTableProcessedTableManager =
       TableSessionRow,
       PrefetchHooks Function({bool tableId})
     >;
+typedef $$SettingsTableCreateCompanionBuilder =
+    SettingsCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$SettingsTableUpdateCompanionBuilder =
+    SettingsCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$SettingsTableFilterComposer
+    extends Composer<_$PosDatabase, $SettingsTable> {
+  $$SettingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SettingsTableOrderingComposer
+    extends Composer<_$PosDatabase, $SettingsTable> {
+  $$SettingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SettingsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $SettingsTable> {
+  $$SettingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$SettingsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $SettingsTable,
+          SettingRow,
+          $$SettingsTableFilterComposer,
+          $$SettingsTableOrderingComposer,
+          $$SettingsTableAnnotationComposer,
+          $$SettingsTableCreateCompanionBuilder,
+          $$SettingsTableUpdateCompanionBuilder,
+          (
+            SettingRow,
+            BaseReferences<_$PosDatabase, $SettingsTable, SettingRow>,
+          ),
+          SettingRow,
+          PrefetchHooks Function()
+        > {
+  $$SettingsTableTableManager(_$PosDatabase db, $SettingsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$SettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$SettingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$SettingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SettingsCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => SettingsCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<$SettingsTable, SettingRow>(table),
+                          BaseReferences<
+                            _$PosDatabase,
+                            $SettingsTable,
+                            SettingRow
+                          >(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SettingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $SettingsTable,
+      SettingRow,
+      $$SettingsTableFilterComposer,
+      $$SettingsTableOrderingComposer,
+      $$SettingsTableAnnotationComposer,
+      $$SettingsTableCreateCompanionBuilder,
+      $$SettingsTableUpdateCompanionBuilder,
+      (SettingRow, BaseReferences<_$PosDatabase, $SettingsTable, SettingRow>),
+      SettingRow,
+      PrefetchHooks Function()
+    >;
+typedef $$MenuDocumentsTableCreateCompanionBuilder =
+    MenuDocumentsCompanion Function({
+      Value<int> id,
+      required String json,
+      required DateTime updatedAt,
+    });
+typedef $$MenuDocumentsTableUpdateCompanionBuilder =
+    MenuDocumentsCompanion Function({
+      Value<int> id,
+      Value<String> json,
+      Value<DateTime> updatedAt,
+    });
+
+class $$MenuDocumentsTableFilterComposer
+    extends Composer<_$PosDatabase, $MenuDocumentsTable> {
+  $$MenuDocumentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MenuDocumentsTableOrderingComposer
+    extends Composer<_$PosDatabase, $MenuDocumentsTable> {
+  $$MenuDocumentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MenuDocumentsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $MenuDocumentsTable> {
+  $$MenuDocumentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get json =>
+      $composableBuilder(column: $table.json, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$MenuDocumentsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $MenuDocumentsTable,
+          MenuDocumentRow,
+          $$MenuDocumentsTableFilterComposer,
+          $$MenuDocumentsTableOrderingComposer,
+          $$MenuDocumentsTableAnnotationComposer,
+          $$MenuDocumentsTableCreateCompanionBuilder,
+          $$MenuDocumentsTableUpdateCompanionBuilder,
+          (
+            MenuDocumentRow,
+            BaseReferences<_$PosDatabase, $MenuDocumentsTable, MenuDocumentRow>,
+          ),
+          MenuDocumentRow,
+          PrefetchHooks Function()
+        > {
+  $$MenuDocumentsTableTableManager(_$PosDatabase db, $MenuDocumentsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$MenuDocumentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () =>
+                  $$MenuDocumentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$MenuDocumentsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> json = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => MenuDocumentsCompanion(
+                id: id,
+                json: json,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String json,
+                required DateTime updatedAt,
+              }) => MenuDocumentsCompanion.insert(
+                id: id,
+                json: json,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<$MenuDocumentsTable, MenuDocumentRow>(
+                            table,
+                          ),
+                          BaseReferences<
+                            _$PosDatabase,
+                            $MenuDocumentsTable,
+                            MenuDocumentRow
+                          >(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MenuDocumentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $MenuDocumentsTable,
+      MenuDocumentRow,
+      $$MenuDocumentsTableFilterComposer,
+      $$MenuDocumentsTableOrderingComposer,
+      $$MenuDocumentsTableAnnotationComposer,
+      $$MenuDocumentsTableCreateCompanionBuilder,
+      $$MenuDocumentsTableUpdateCompanionBuilder,
+      (
+        MenuDocumentRow,
+        BaseReferences<_$PosDatabase, $MenuDocumentsTable, MenuDocumentRow>,
+      ),
+      MenuDocumentRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PaymentQrsTableCreateCompanionBuilder =
+    PaymentQrsCompanion Function({
+      required String methodId,
+      required Uint8List image,
+      Value<int> rowid,
+    });
+typedef $$PaymentQrsTableUpdateCompanionBuilder =
+    PaymentQrsCompanion Function({
+      Value<String> methodId,
+      Value<Uint8List> image,
+      Value<int> rowid,
+    });
+
+class $$PaymentQrsTableFilterComposer
+    extends Composer<_$PosDatabase, $PaymentQrsTable> {
+  $$PaymentQrsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get methodId => $composableBuilder(
+    column: $table.methodId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get image => $composableBuilder(
+    column: $table.image,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PaymentQrsTableOrderingComposer
+    extends Composer<_$PosDatabase, $PaymentQrsTable> {
+  $$PaymentQrsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get methodId => $composableBuilder(
+    column: $table.methodId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get image => $composableBuilder(
+    column: $table.image,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PaymentQrsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $PaymentQrsTable> {
+  $$PaymentQrsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get methodId =>
+      $composableBuilder(column: $table.methodId, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get image =>
+      $composableBuilder(column: $table.image, builder: (column) => column);
+}
+
+class $$PaymentQrsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $PaymentQrsTable,
+          PaymentQrRow,
+          $$PaymentQrsTableFilterComposer,
+          $$PaymentQrsTableOrderingComposer,
+          $$PaymentQrsTableAnnotationComposer,
+          $$PaymentQrsTableCreateCompanionBuilder,
+          $$PaymentQrsTableUpdateCompanionBuilder,
+          (
+            PaymentQrRow,
+            BaseReferences<_$PosDatabase, $PaymentQrsTable, PaymentQrRow>,
+          ),
+          PaymentQrRow,
+          PrefetchHooks Function()
+        > {
+  $$PaymentQrsTableTableManager(_$PosDatabase db, $PaymentQrsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$PaymentQrsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$PaymentQrsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$PaymentQrsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> methodId = const Value.absent(),
+                Value<Uint8List> image = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PaymentQrsCompanion(
+                methodId: methodId,
+                image: image,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String methodId,
+                required Uint8List image,
+                Value<int> rowid = const Value.absent(),
+              }) => PaymentQrsCompanion.insert(
+                methodId: methodId,
+                image: image,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<$PaymentQrsTable, PaymentQrRow>(table),
+                          BaseReferences<
+                            _$PosDatabase,
+                            $PaymentQrsTable,
+                            PaymentQrRow
+                          >(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PaymentQrsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $PaymentQrsTable,
+      PaymentQrRow,
+      $$PaymentQrsTableFilterComposer,
+      $$PaymentQrsTableOrderingComposer,
+      $$PaymentQrsTableAnnotationComposer,
+      $$PaymentQrsTableCreateCompanionBuilder,
+      $$PaymentQrsTableUpdateCompanionBuilder,
+      (
+        PaymentQrRow,
+        BaseReferences<_$PosDatabase, $PaymentQrsTable, PaymentQrRow>,
+      ),
+      PaymentQrRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ExpensesTableCreateCompanionBuilder =
+    ExpensesCompanion Function({
+      required String id,
+      required DateTime at,
+      required String category,
+      required String description,
+      required int amount,
+      required bool fromDrawer,
+      Value<String?> staffId,
+      Value<int> rowid,
+    });
+typedef $$ExpensesTableUpdateCompanionBuilder =
+    ExpensesCompanion Function({
+      Value<String> id,
+      Value<DateTime> at,
+      Value<String> category,
+      Value<String> description,
+      Value<int> amount,
+      Value<bool> fromDrawer,
+      Value<String?> staffId,
+      Value<int> rowid,
+    });
+
+class $$ExpensesTableFilterComposer
+    extends Composer<_$PosDatabase, $ExpensesTable> {
+  $$ExpensesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get fromDrawer => $composableBuilder(
+    column: $table.fromDrawer,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get staffId => $composableBuilder(
+    column: $table.staffId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ExpensesTableOrderingComposer
+    extends Composer<_$PosDatabase, $ExpensesTable> {
+  $$ExpensesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get fromDrawer => $composableBuilder(
+    column: $table.fromDrawer,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get staffId => $composableBuilder(
+    column: $table.staffId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ExpensesTableAnnotationComposer
+    extends Composer<_$PosDatabase, $ExpensesTable> {
+  $$ExpensesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<bool> get fromDrawer => $composableBuilder(
+    column: $table.fromDrawer,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get staffId =>
+      $composableBuilder(column: $table.staffId, builder: (column) => column);
+}
+
+class $$ExpensesTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $ExpensesTable,
+          ExpenseRow,
+          $$ExpensesTableFilterComposer,
+          $$ExpensesTableOrderingComposer,
+          $$ExpensesTableAnnotationComposer,
+          $$ExpensesTableCreateCompanionBuilder,
+          $$ExpensesTableUpdateCompanionBuilder,
+          (
+            ExpenseRow,
+            BaseReferences<_$PosDatabase, $ExpensesTable, ExpenseRow>,
+          ),
+          ExpenseRow,
+          PrefetchHooks Function()
+        > {
+  $$ExpensesTableTableManager(_$PosDatabase db, $ExpensesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$ExpensesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$ExpensesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$ExpensesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> at = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<bool> fromDrawer = const Value.absent(),
+                Value<String?> staffId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExpensesCompanion(
+                id: id,
+                at: at,
+                category: category,
+                description: description,
+                amount: amount,
+                fromDrawer: fromDrawer,
+                staffId: staffId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime at,
+                required String category,
+                required String description,
+                required int amount,
+                required bool fromDrawer,
+                Value<String?> staffId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExpensesCompanion.insert(
+                id: id,
+                at: at,
+                category: category,
+                description: description,
+                amount: amount,
+                fromDrawer: fromDrawer,
+                staffId: staffId,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<$ExpensesTable, ExpenseRow>(table),
+                          BaseReferences<
+                            _$PosDatabase,
+                            $ExpensesTable,
+                            ExpenseRow
+                          >(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ExpensesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $ExpensesTable,
+      ExpenseRow,
+      $$ExpensesTableFilterComposer,
+      $$ExpensesTableOrderingComposer,
+      $$ExpensesTableAnnotationComposer,
+      $$ExpensesTableCreateCompanionBuilder,
+      $$ExpensesTableUpdateCompanionBuilder,
+      (ExpenseRow, BaseReferences<_$PosDatabase, $ExpensesTable, ExpenseRow>),
+      ExpenseRow,
+      PrefetchHooks Function()
+    >;
 typedef $$CashMovementsTableCreateCompanionBuilder =
     CashMovementsCompanion Function({
       Value<int> id,
@@ -12997,6 +14935,14 @@ class $PosDatabaseManager {
       $$CafeTablesTableTableManager(_db, _db.cafeTables);
   $$TableSessionsTableTableManager get tableSessions =>
       $$TableSessionsTableTableManager(_db, _db.tableSessions);
+  $$SettingsTableTableManager get settings =>
+      $$SettingsTableTableManager(_db, _db.settings);
+  $$MenuDocumentsTableTableManager get menuDocuments =>
+      $$MenuDocumentsTableTableManager(_db, _db.menuDocuments);
+  $$PaymentQrsTableTableManager get paymentQrs =>
+      $$PaymentQrsTableTableManager(_db, _db.paymentQrs);
+  $$ExpensesTableTableManager get expenses =>
+      $$ExpensesTableTableManager(_db, _db.expenses);
   $$CashMovementsTableTableManager get cashMovements =>
       $$CashMovementsTableTableManager(_db, _db.cashMovements);
   $$RefundsTableTableManager get refunds =>

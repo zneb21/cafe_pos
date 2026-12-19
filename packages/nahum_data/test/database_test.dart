@@ -703,6 +703,11 @@ void main() {
         at: t(11, 11),
       ),
     );
+    await old.customStatement('DROP TABLE expenses');
+    await old.customStatement('DROP TABLE payment_qrs');
+    await old.customStatement('DROP TABLE menu_documents');
+    await old.customStatement('DROP TABLE settings');
+    await old.customStatement('ALTER TABLE orders DROP COLUMN vat_status');
     await old.customStatement('DROP TABLE table_sessions');
     await old.customStatement('DROP TABLE cafe_tables');
     await old.customStatement('ALTER TABLE orders DROP COLUMN table_id');
