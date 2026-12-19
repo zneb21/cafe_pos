@@ -141,11 +141,10 @@ final class SalesReport {
 
       // Item sales are shared out after the discount, so they add up to
       // the order's total.
-      final ratio =
-          (Money m) =>
-              o.subtotal.isZero
-                  ? Money.zero
-                  : m.scale(o.total.centavos, o.subtotal.centavos);
+      Money ratio(Money m) =>
+          o.subtotal.isZero
+              ? Money.zero
+              : m.scale(o.total.centavos, o.subtotal.centavos);
       for (final l in o.lines) {
         final it = r.items.putIfAbsent(
           l.item.id,
@@ -191,7 +190,15 @@ final class SalesReport {
       }
     }
 
-    for (final f in refunds.where((f) => inRange(f.at))) {
+    // A voided order is already out of sales; its refunds must not come
+    // off a second time.
+    final voidedIds = {
+      for (final o in orders)
+        if (o.isVoided) o.id,
+    };
+    for (final f in refunds.where(
+      (f) => inRange(f.at) && !voidedIds.contains(f.orderId),
+    )) {
       r.refunded += f.amount;
     }
     for (final e in expenses.where((e) => inRange(e.at))) {
