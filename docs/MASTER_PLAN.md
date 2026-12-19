@@ -346,6 +346,10 @@ cafe_pos/
 - **Paying part of a balance from the screen** (the rules already support it) moves to Phase 2 with split bills.
 - **The signature register look** from §1b (paper-ticket order, menu board, the cup that fills) moves to Phase 6, Polish.
 
+**Phase 2 status (19 Dec 2026): done.** Built: senior/PWD/NAAC/MOV discounts with ID and name (whole bill, shared bill or chosen items), promos, employee meals and other discounts with a reason; voids and refunds by method with a reason, all in the Activity log (the owner chose no manager PIN); the orders queue (New, Making, Ready, picked up) with timers, grouped drinks, stations and names to call out; order types; adding items to a saved order; split bills (equally, by item or by amount); and tables with areas, seated timers, minimum spend, moving and combining orders. The "done when" check passes as an automated walk-through: a cashier serves a PWD guest sharing a bill with two others, splits it cash and GCash, and takes it through the queue, with VAT, discount, cash and log all matching. A real new cashier trying it unaided is still worth doing in the café. Carried forward:
+- **Sold-out switches and upsell hints** need menu editing, so they move to Phase 3 with the back office.
+- **Split view in landscape** (Sell and Orders side by side) moves to Phase 6, Polish; the queue is one tap away on the register for now.
+
 ---
 
 ## 10. Git workflow
