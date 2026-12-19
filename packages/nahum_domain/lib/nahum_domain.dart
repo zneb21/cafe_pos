@@ -11,6 +11,7 @@ export 'src/money_summary.dart';
 export 'src/order.dart';
 export 'src/order_line.dart';
 export 'src/payment.dart';
+export 'src/prep.dart';
 export 'src/receipt_number.dart';
 export 'src/refund.dart';
 export 'src/staff.dart';

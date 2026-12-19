@@ -2,6 +2,7 @@ import 'discount.dart';
 import 'money.dart';
 import 'order_line.dart';
 import 'payment.dart';
+import 'prep.dart';
 import 'refund.dart';
 import 'tax.dart';
 
@@ -42,6 +43,8 @@ final class Order {
     this.voidReason,
     this.staffId,
     this.discount,
+    this.prepStage = PrepStage.queued,
+    this.prepAt,
   }) {
     if (payLater != null &&
         (customerName == null || customerName!.trim().isEmpty)) {
@@ -73,6 +76,28 @@ final class Order {
 
   /// A senior/PWD or promo discount, if any.
   final OrderDiscount? discount;
+
+  /// Where it is on the making queue, and since when.
+  final PrepStage prepStage;
+  final DateTime? prepAt;
+
+  /// Moves it on the making queue.
+  Order withPrep(PrepStage stage, DateTime at) => Order(
+    id: id,
+    number: number,
+    createdAt: createdAt,
+    lines: lines,
+    customerName: customerName,
+    customerId: customerId,
+    payLater: payLater,
+    payments: payments,
+    refunds: refunds,
+    voidReason: voidReason,
+    staffId: staffId,
+    discount: discount,
+    prepStage: stage,
+    prepAt: at,
+  );
 
   /// The menu prices added up, before any discount.
   Money get subtotal => Money.sum(lines.map((l) => l.total));
@@ -237,6 +262,8 @@ final class Order {
       voidReason: voidReason,
       staffId: staffId,
       discount: discount,
+      prepStage: prepStage,
+      prepAt: prepAt,
     );
   }
 
@@ -268,6 +295,8 @@ final class Order {
     voidReason: voidReason ?? this.voidReason,
     staffId: staffId,
     discount: discount,
+    prepStage: prepStage,
+    prepAt: prepAt,
   );
 }
 
