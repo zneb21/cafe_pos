@@ -15,6 +15,17 @@ enum PayLater {
   account,
 }
 
+/// How the customer gets the order.
+enum OrderType {
+  dineIn('Dine-in'),
+  takeOut('Take-out'),
+  pickUp('Pick-up'),
+  delivery('Delivery');
+
+  const OrderType(this.label);
+  final String label;
+}
+
 enum OrderStatus {
   /// Still being built at the register.
   open,
@@ -45,6 +56,7 @@ final class Order {
     this.discount,
     this.prepStage = PrepStage.queued,
     this.prepAt,
+    this.type = OrderType.dineIn,
   }) {
     if (payLater != null &&
         (customerName == null || customerName!.trim().isEmpty)) {
@@ -81,6 +93,8 @@ final class Order {
   final PrepStage prepStage;
   final DateTime? prepAt;
 
+  final OrderType type;
+
   /// Moves it on the making queue.
   Order withPrep(PrepStage stage, DateTime at) => Order(
     id: id,
@@ -97,6 +111,7 @@ final class Order {
     discount: discount,
     prepStage: stage,
     prepAt: at,
+    type: type,
   );
 
   /// The menu prices added up, before any discount.
@@ -205,18 +220,24 @@ final class Order {
     required DateTime at,
     String? reference,
     String? staffId,
+    Money? portion,
   }) {
     if (isVoided) throw StateError('Order #$number is voided');
     if (balance.isZero) throw StateError('Order #$number is already paid');
+    // Paying one part of a split bill: change is worked out on the part.
+    final due = portion == null || portion > balance ? balance : portion;
+    if (due <= Money.zero) {
+      throw ArgumentError.value(portion, 'portion', 'must be more than zero');
+    }
     // Cash can be more than the balance: the extra comes back as change.
-    if (method.kind != PaymentKind.cash && tendered > balance) {
+    if (method.kind != PaymentKind.cash && tendered > due) {
       throw ArgumentError.value(
         tendered,
         'tendered',
-        'is more than the ${balance.format()} owed',
+        'is more than the ${due.format()} owed',
       );
     }
-    final amount = tendered < balance ? tendered : balance;
+    final amount = tendered < due ? tendered : due;
     return _copy(
       payments: [
         ...payments,
@@ -264,6 +285,31 @@ final class Order {
       discount: discount,
       prepStage: prepStage,
       prepAt: prepAt,
+      type: type,
+    );
+  }
+
+  /// Replaces what was ordered, for adding items to a saved order. Only
+  /// before any payment, like [withDiscount].
+  Order withLines(List<OrderLine> lines, {OrderType? type}) {
+    if (payments.isNotEmpty) {
+      throw StateError('Order #$number already has payments');
+    }
+    if (lines.isEmpty) throw ArgumentError('An order needs at least one item');
+    return Order(
+      id: id,
+      number: number,
+      createdAt: createdAt,
+      lines: lines,
+      customerName: customerName,
+      customerId: customerId,
+      payLater: payLater,
+      voidReason: voidReason,
+      staffId: staffId,
+      discount: discount,
+      prepStage: prepStage,
+      prepAt: prepAt,
+      type: type ?? this.type,
     );
   }
 
@@ -297,6 +343,7 @@ final class Order {
     discount: discount,
     prepStage: prepStage,
     prepAt: prepAt,
+    type: type,
   );
 }
 

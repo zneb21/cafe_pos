@@ -13,6 +13,7 @@ export 'src/order_line.dart';
 export 'src/payment.dart';
 export 'src/prep.dart';
 export 'src/receipt_number.dart';
+export 'src/split.dart';
 export 'src/refund.dart';
 export 'src/staff.dart';
 export 'src/tax.dart';
