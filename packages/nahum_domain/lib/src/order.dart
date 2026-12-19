@@ -2,6 +2,7 @@ import 'discount.dart';
 import 'money.dart';
 import 'order_line.dart';
 import 'payment.dart';
+import 'refund.dart';
 import 'tax.dart';
 
 /// Why an order was saved without being paid.
@@ -37,6 +38,7 @@ final class Order {
     this.customerId,
     this.payLater,
     this.payments = const [],
+    this.refunds = const [],
     this.voidReason,
     this.staffId,
     this.discount,
@@ -61,6 +63,9 @@ final class Order {
   final String? customerId;
   final PayLater? payLater;
   final List<Payment> payments;
+
+  /// Money given back, oldest first.
+  final List<Refund> refunds;
   final String? voidReason;
 
   /// Who took the order.
@@ -78,6 +83,84 @@ final class Order {
   /// What the customer pays, after any discount.
   Money get total => bill.amountDue;
   Money get paid => Money.sum(payments.map((p) => p.amount));
+  Money get refunded => Money.sum(refunds.map((r) => r.amount));
+
+  /// What the café keeps from this order.
+  Money get netPaid => paid - refunded;
+
+  /// How much can still be given back by [method]: what was paid that
+  /// way (never the change) less what was already refunded that way.
+  Money refundableBy(PaymentMethod method) =>
+      Money.sum(
+        payments.where((p) => p.method.id == method.id).map((p) => p.amount),
+      ) -
+      Money.sum(
+        refunds.where((r) => r.method.id == method.id).map((r) => r.amount),
+      );
+
+  /// Gives money back the way it was paid. A partial refund (a spilled
+  /// drink, a wrong size) leaves the order paid.
+  Order refund({
+    required PaymentMethod method,
+    required Money amount,
+    required DateTime at,
+    required String reason,
+    String? staffId,
+    String? approvedById,
+  }) {
+    if (isVoided) throw StateError('Order #$number is voided');
+    final left = refundableBy(method);
+    if (amount > left) {
+      throw ArgumentError.value(
+        amount,
+        'amount',
+        'is more than the ${left.format()} paid by ${method.name}',
+      );
+    }
+    return _copy(
+      refunds: [
+        ...refunds,
+        Refund(
+          orderId: id,
+          method: method,
+          amount: amount,
+          at: at,
+          reason: reason,
+          staffId: staffId,
+          approvedById: approvedById,
+        ),
+      ],
+    );
+  }
+
+  /// Refunds whatever is left on every method it was paid with, then
+  /// voids the order.
+  Order voidWithRefunds(
+    String reason, {
+    required DateTime at,
+    String? staffId,
+    String? approvedById,
+  }) {
+    if (isVoided) throw StateError('Order #$number is already voided');
+    var order = this;
+    final methods = <String, PaymentMethod>{
+      for (final p in payments) p.method.id: p.method,
+    };
+    for (final m in methods.values) {
+      final left = order.refundableBy(m);
+      if (left > Money.zero) {
+        order = order.refund(
+          method: m,
+          amount: left,
+          at: at,
+          reason: reason,
+          staffId: staffId,
+          approvedById: approvedById,
+        );
+      }
+    }
+    return order.voided(reason);
+  }
 
   /// What is still owed. Zero for voided orders.
   Money get balance => isVoided ? Money.zero : total - paid;
@@ -163,14 +246,15 @@ final class Order {
 
   Order voided(String reason) {
     if (reason.trim().isEmpty) throw ArgumentError('A reason is required');
-    if (paid > Money.zero) {
+    if (netPaid > Money.zero) {
       throw StateError('Refund the payments before voiding order #$number');
     }
-    return _copy(voidReason: reason);
+    return _copy(voidReason: reason.trim());
   }
 
   Order _copy({
     List<Payment>? payments,
+    List<Refund>? refunds,
     PayLater? payLater,
     String? customerName,
     String? customerId,
@@ -184,6 +268,7 @@ final class Order {
     customerId: customerId ?? this.customerId,
     payLater: payLater ?? this.payLater,
     payments: payments ?? this.payments,
+    refunds: refunds ?? this.refunds,
     voidReason: voidReason ?? this.voidReason,
     staffId: staffId,
     discount: discount,

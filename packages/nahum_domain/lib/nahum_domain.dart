@@ -1,6 +1,7 @@
 /// Business rules for Café Nahum OS.
 library;
 
+export 'src/audit.dart';
 export 'src/business_day.dart';
 export 'src/catalog.dart';
 export 'src/discount.dart';
@@ -11,5 +12,6 @@ export 'src/order.dart';
 export 'src/order_line.dart';
 export 'src/payment.dart';
 export 'src/receipt_number.dart';
+export 'src/refund.dart';
 export 'src/staff.dart';
 export 'src/tax.dart';

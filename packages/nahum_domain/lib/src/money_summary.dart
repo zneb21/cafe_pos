@@ -1,6 +1,7 @@
 import 'money.dart';
 import 'order.dart';
 import 'payment.dart';
+import 'refund.dart';
 
 /// Cash put into or taken out of the drawer, other than sales.
 enum CashMovementKind {
@@ -27,27 +28,6 @@ final class CashMovement {
   }
 
   final CashMovementKind kind;
-  final Money amount;
-  final DateTime at;
-  final String reason;
-}
-
-/// Money given back to a customer.
-final class Refund {
-  Refund({
-    required this.orderId,
-    required this.method,
-    required this.amount,
-    required this.at,
-    required this.reason,
-  }) {
-    if (amount <= Money.zero) {
-      throw ArgumentError.value(amount, 'amount', 'must be more than zero');
-    }
-  }
-
-  final String orderId;
-  final PaymentMethod method;
   final Money amount;
   final DateTime at;
   final String reason;
