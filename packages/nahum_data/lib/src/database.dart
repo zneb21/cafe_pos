@@ -47,7 +47,6 @@ class PosDatabase extends _$PosDatabase {
       }
       if (from < 6) {
         await m.addColumn(refunds, refunds.staffId);
-        await m.addColumn(refunds, refunds.approvedById);
         await m.createTable(auditLog);
       }
     },
@@ -505,7 +504,6 @@ class PosDatabase extends _$PosDatabase {
       at: r.at,
       reason: r.reason,
       staffId: Value(r.staffId),
-      approvedById: Value(r.approvedById),
     ),
   );
 
@@ -517,7 +515,6 @@ class PosDatabase extends _$PosDatabase {
       action: e.action.name,
       detail: e.detail,
       staffId: Value(e.staffId),
-      approvedById: Value(e.approvedById),
       orderId: Value(e.orderId),
       amount: Value(e.amount?.centavos),
     ),
@@ -545,7 +542,6 @@ class PosDatabase extends _$PosDatabase {
           action: AuditAction.values.byName(a.action),
           detail: a.detail,
           staffId: a.staffId,
-          approvedById: a.approvedById,
           orderId: a.orderId,
           amount: a.amount == null ? null : Money(a.amount!),
         ),
@@ -613,7 +609,6 @@ class PosDatabase extends _$PosDatabase {
             at: r.at,
             reason: r.reason,
             staffId: r.staffId,
-            approvedById: r.approvedById,
           ),
       ],
     );
@@ -665,7 +660,6 @@ class PosDatabase extends _$PosDatabase {
               at: r.at,
               reason: r.reason,
               staffId: r.staffId,
-              approvedById: r.approvedById,
             ),
           );
     }

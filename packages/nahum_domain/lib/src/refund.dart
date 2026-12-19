@@ -10,7 +10,6 @@ final class Refund {
     required this.at,
     required String reason,
     this.staffId,
-    this.approvedById,
   }) : reason = reason.trim() {
     if (amount <= Money.zero) {
       throw ArgumentError.value(amount, 'amount', 'must be more than zero');
@@ -24,7 +23,6 @@ final class Refund {
   final DateTime at;
   final String reason;
 
-  /// Who gave it, and the owner or manager whose PIN allowed it.
+  /// Who gave it.
   final String? staffId;
-  final String? approvedById;
 }

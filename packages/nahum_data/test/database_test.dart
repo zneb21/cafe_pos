@@ -526,14 +526,12 @@ void main() {
         at: t(11, 11),
         reason: 'Wrong size',
         staffId: 'cashier',
-        approvedById: 'owner',
       );
       await db.saveOrder(part);
       // Saving again adds nothing new.
       await db.saveOrder(part);
       var loaded = (await db.order('v'))!;
       expect(loaded.refunds, hasLength(1));
-      expect(loaded.refunds.single.approvedById, 'owner');
       expect(loaded.netPaid, const Money.pesos(620));
 
       await db.saveOrder(
@@ -566,7 +564,6 @@ void main() {
         action: AuditAction.orderVoided,
         detail: 'Order #2: made by mistake',
         staffId: 'cashier',
-        approvedById: 'owner',
         orderId: 'o2',
         amount: const Money.pesos(175),
       ),
@@ -579,7 +576,6 @@ void main() {
       AuditAction.orderVoided,
       AuditAction.discountGiven,
     ]);
-    expect(log.first.approvedById, 'owner');
     expect(log.first.amount, const Money.pesos(175));
   });
 
@@ -634,7 +630,6 @@ void main() {
     );
     await old.customStatement('DROP TABLE audit_log');
     await old.customStatement('ALTER TABLE refunds DROP COLUMN staff_id');
-    await old.customStatement('ALTER TABLE refunds DROP COLUMN approved_by_id');
     await old.customStatement('DROP TABLE discount_holders');
     await old.customStatement('DROP TABLE order_discounts');
     await old.customStatement('DROP TABLE staff_members');

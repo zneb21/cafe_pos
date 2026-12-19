@@ -108,13 +108,12 @@ void main() {
     expect(() => v.voidWithRefunds('again', at: later), throwsStateError);
   });
 
-  test('the activity log keeps who did it and who allowed it', () {
+  test('the activity log keeps who did it', () {
     final e = AuditEntry(
       at: later,
       action: AuditAction.orderVoided,
       detail: '  Order #7: made by mistake ',
       staffId: 'cashier',
-      approvedById: 'owner',
       orderId: 'o',
       amount: const Money.pesos(350),
     );

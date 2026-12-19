@@ -4476,17 +4476,6 @@ class $AuditLogTable extends AuditLog with TableInfo<$AuditLogTable, AuditRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _approvedByIdMeta = const VerificationMeta(
-    'approvedById',
-  );
-  @override
-  late final GeneratedColumn<String> approvedById = GeneratedColumn<String>(
-    'approved_by_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
   static const VerificationMeta _orderIdMeta = const VerificationMeta(
     'orderId',
   );
@@ -4514,7 +4503,6 @@ class $AuditLogTable extends AuditLog with TableInfo<$AuditLogTable, AuditRow> {
     action,
     detail,
     staffId,
-    approvedById,
     orderId,
     amount,
   ];
@@ -4558,15 +4546,6 @@ class $AuditLogTable extends AuditLog with TableInfo<$AuditLogTable, AuditRow> {
       context.handle(
         _staffIdMeta,
         staffId.isAcceptableOrUnknown(data['staff_id']!, _staffIdMeta),
-      );
-    }
-    if (data.containsKey('approved_by_id')) {
-      context.handle(
-        _approvedByIdMeta,
-        approvedById.isAcceptableOrUnknown(
-          data['approved_by_id']!,
-          _approvedByIdMeta,
-        ),
       );
     }
     if (data.containsKey('order_id')) {
@@ -4614,10 +4593,6 @@ class $AuditLogTable extends AuditLog with TableInfo<$AuditLogTable, AuditRow> {
         DriftSqlType.string,
         data['${effectivePrefix}staff_id'],
       ),
-      approvedById: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}approved_by_id'],
-      ),
       orderId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}order_id'],
@@ -4641,7 +4616,6 @@ class AuditRow extends DataClass implements Insertable<AuditRow> {
   final String action;
   final String detail;
   final String? staffId;
-  final String? approvedById;
   final String? orderId;
   final int? amount;
   const AuditRow({
@@ -4650,7 +4624,6 @@ class AuditRow extends DataClass implements Insertable<AuditRow> {
     required this.action,
     required this.detail,
     this.staffId,
-    this.approvedById,
     this.orderId,
     this.amount,
   });
@@ -4663,9 +4636,6 @@ class AuditRow extends DataClass implements Insertable<AuditRow> {
     map['detail'] = Variable<String>(detail);
     if (!nullToAbsent || staffId != null) {
       map['staff_id'] = Variable<String>(staffId);
-    }
-    if (!nullToAbsent || approvedById != null) {
-      map['approved_by_id'] = Variable<String>(approvedById);
     }
     if (!nullToAbsent || orderId != null) {
       map['order_id'] = Variable<String>(orderId);
@@ -4686,10 +4656,6 @@ class AuditRow extends DataClass implements Insertable<AuditRow> {
           staffId == null && nullToAbsent
               ? const Value.absent()
               : Value(staffId),
-      approvedById:
-          approvedById == null && nullToAbsent
-              ? const Value.absent()
-              : Value(approvedById),
       orderId:
           orderId == null && nullToAbsent
               ? const Value.absent()
@@ -4710,7 +4676,6 @@ class AuditRow extends DataClass implements Insertable<AuditRow> {
       action: serializer.fromJson<String>(json['action']),
       detail: serializer.fromJson<String>(json['detail']),
       staffId: serializer.fromJson<String?>(json['staffId']),
-      approvedById: serializer.fromJson<String?>(json['approvedById']),
       orderId: serializer.fromJson<String?>(json['orderId']),
       amount: serializer.fromJson<int?>(json['amount']),
     );
@@ -4724,7 +4689,6 @@ class AuditRow extends DataClass implements Insertable<AuditRow> {
       'action': serializer.toJson<String>(action),
       'detail': serializer.toJson<String>(detail),
       'staffId': serializer.toJson<String?>(staffId),
-      'approvedById': serializer.toJson<String?>(approvedById),
       'orderId': serializer.toJson<String?>(orderId),
       'amount': serializer.toJson<int?>(amount),
     };
@@ -4736,7 +4700,6 @@ class AuditRow extends DataClass implements Insertable<AuditRow> {
     String? action,
     String? detail,
     Value<String?> staffId = const Value.absent(),
-    Value<String?> approvedById = const Value.absent(),
     Value<String?> orderId = const Value.absent(),
     Value<int?> amount = const Value.absent(),
   }) => AuditRow(
@@ -4745,7 +4708,6 @@ class AuditRow extends DataClass implements Insertable<AuditRow> {
     action: action ?? this.action,
     detail: detail ?? this.detail,
     staffId: staffId.present ? staffId.value : this.staffId,
-    approvedById: approvedById.present ? approvedById.value : this.approvedById,
     orderId: orderId.present ? orderId.value : this.orderId,
     amount: amount.present ? amount.value : this.amount,
   );
@@ -4756,10 +4718,6 @@ class AuditRow extends DataClass implements Insertable<AuditRow> {
       action: data.action.present ? data.action.value : this.action,
       detail: data.detail.present ? data.detail.value : this.detail,
       staffId: data.staffId.present ? data.staffId.value : this.staffId,
-      approvedById:
-          data.approvedById.present
-              ? data.approvedById.value
-              : this.approvedById,
       orderId: data.orderId.present ? data.orderId.value : this.orderId,
       amount: data.amount.present ? data.amount.value : this.amount,
     );
@@ -4773,7 +4731,6 @@ class AuditRow extends DataClass implements Insertable<AuditRow> {
           ..write('action: $action, ')
           ..write('detail: $detail, ')
           ..write('staffId: $staffId, ')
-          ..write('approvedById: $approvedById, ')
           ..write('orderId: $orderId, ')
           ..write('amount: $amount')
           ..write(')'))
@@ -4781,16 +4738,8 @@ class AuditRow extends DataClass implements Insertable<AuditRow> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    at,
-    action,
-    detail,
-    staffId,
-    approvedById,
-    orderId,
-    amount,
-  );
+  int get hashCode =>
+      Object.hash(id, at, action, detail, staffId, orderId, amount);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4800,7 +4749,6 @@ class AuditRow extends DataClass implements Insertable<AuditRow> {
           other.action == this.action &&
           other.detail == this.detail &&
           other.staffId == this.staffId &&
-          other.approvedById == this.approvedById &&
           other.orderId == this.orderId &&
           other.amount == this.amount);
 }
@@ -4811,7 +4759,6 @@ class AuditLogCompanion extends UpdateCompanion<AuditRow> {
   final Value<String> action;
   final Value<String> detail;
   final Value<String?> staffId;
-  final Value<String?> approvedById;
   final Value<String?> orderId;
   final Value<int?> amount;
   const AuditLogCompanion({
@@ -4820,7 +4767,6 @@ class AuditLogCompanion extends UpdateCompanion<AuditRow> {
     this.action = const Value.absent(),
     this.detail = const Value.absent(),
     this.staffId = const Value.absent(),
-    this.approvedById = const Value.absent(),
     this.orderId = const Value.absent(),
     this.amount = const Value.absent(),
   });
@@ -4830,7 +4776,6 @@ class AuditLogCompanion extends UpdateCompanion<AuditRow> {
     required String action,
     required String detail,
     this.staffId = const Value.absent(),
-    this.approvedById = const Value.absent(),
     this.orderId = const Value.absent(),
     this.amount = const Value.absent(),
   }) : at = Value(at),
@@ -4842,7 +4787,6 @@ class AuditLogCompanion extends UpdateCompanion<AuditRow> {
     Expression<String>? action,
     Expression<String>? detail,
     Expression<String>? staffId,
-    Expression<String>? approvedById,
     Expression<String>? orderId,
     Expression<int>? amount,
   }) {
@@ -4852,7 +4796,6 @@ class AuditLogCompanion extends UpdateCompanion<AuditRow> {
       if (action != null) 'action': action,
       if (detail != null) 'detail': detail,
       if (staffId != null) 'staff_id': staffId,
-      if (approvedById != null) 'approved_by_id': approvedById,
       if (orderId != null) 'order_id': orderId,
       if (amount != null) 'amount': amount,
     });
@@ -4864,7 +4807,6 @@ class AuditLogCompanion extends UpdateCompanion<AuditRow> {
     Value<String>? action,
     Value<String>? detail,
     Value<String?>? staffId,
-    Value<String?>? approvedById,
     Value<String?>? orderId,
     Value<int?>? amount,
   }) {
@@ -4874,7 +4816,6 @@ class AuditLogCompanion extends UpdateCompanion<AuditRow> {
       action: action ?? this.action,
       detail: detail ?? this.detail,
       staffId: staffId ?? this.staffId,
-      approvedById: approvedById ?? this.approvedById,
       orderId: orderId ?? this.orderId,
       amount: amount ?? this.amount,
     );
@@ -4898,9 +4839,6 @@ class AuditLogCompanion extends UpdateCompanion<AuditRow> {
     if (staffId.present) {
       map['staff_id'] = Variable<String>(staffId.value);
     }
-    if (approvedById.present) {
-      map['approved_by_id'] = Variable<String>(approvedById.value);
-    }
     if (orderId.present) {
       map['order_id'] = Variable<String>(orderId.value);
     }
@@ -4918,7 +4856,6 @@ class AuditLogCompanion extends UpdateCompanion<AuditRow> {
           ..write('action: $action, ')
           ..write('detail: $detail, ')
           ..write('staffId: $staffId, ')
-          ..write('approvedById: $approvedById, ')
           ..write('orderId: $orderId, ')
           ..write('amount: $amount')
           ..write(')'))
@@ -5369,17 +5306,6 @@ class $RefundsTable extends Refunds with TableInfo<$RefundsTable, RefundRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _approvedByIdMeta = const VerificationMeta(
-    'approvedById',
-  );
-  @override
-  late final GeneratedColumn<String> approvedById = GeneratedColumn<String>(
-    'approved_by_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5391,7 +5317,6 @@ class $RefundsTable extends Refunds with TableInfo<$RefundsTable, RefundRow> {
     at,
     reason,
     staffId,
-    approvedById,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5467,15 +5392,6 @@ class $RefundsTable extends Refunds with TableInfo<$RefundsTable, RefundRow> {
         staffId.isAcceptableOrUnknown(data['staff_id']!, _staffIdMeta),
       );
     }
-    if (data.containsKey('approved_by_id')) {
-      context.handle(
-        _approvedByIdMeta,
-        approvedById.isAcceptableOrUnknown(
-          data['approved_by_id']!,
-          _approvedByIdMeta,
-        ),
-      );
-    }
     return context;
   }
 
@@ -5529,10 +5445,6 @@ class $RefundsTable extends Refunds with TableInfo<$RefundsTable, RefundRow> {
         DriftSqlType.string,
         data['${effectivePrefix}staff_id'],
       ),
-      approvedById: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}approved_by_id'],
-      ),
     );
   }
 
@@ -5552,7 +5464,6 @@ class RefundRow extends DataClass implements Insertable<RefundRow> {
   final DateTime at;
   final String reason;
   final String? staffId;
-  final String? approvedById;
   const RefundRow({
     required this.id,
     required this.orderId,
@@ -5563,7 +5474,6 @@ class RefundRow extends DataClass implements Insertable<RefundRow> {
     required this.at,
     required this.reason,
     this.staffId,
-    this.approvedById,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5578,9 +5488,6 @@ class RefundRow extends DataClass implements Insertable<RefundRow> {
     map['reason'] = Variable<String>(reason);
     if (!nullToAbsent || staffId != null) {
       map['staff_id'] = Variable<String>(staffId);
-    }
-    if (!nullToAbsent || approvedById != null) {
-      map['approved_by_id'] = Variable<String>(approvedById);
     }
     return map;
   }
@@ -5599,10 +5506,6 @@ class RefundRow extends DataClass implements Insertable<RefundRow> {
           staffId == null && nullToAbsent
               ? const Value.absent()
               : Value(staffId),
-      approvedById:
-          approvedById == null && nullToAbsent
-              ? const Value.absent()
-              : Value(approvedById),
     );
   }
 
@@ -5621,7 +5524,6 @@ class RefundRow extends DataClass implements Insertable<RefundRow> {
       at: serializer.fromJson<DateTime>(json['at']),
       reason: serializer.fromJson<String>(json['reason']),
       staffId: serializer.fromJson<String?>(json['staffId']),
-      approvedById: serializer.fromJson<String?>(json['approvedById']),
     );
   }
   @override
@@ -5637,7 +5539,6 @@ class RefundRow extends DataClass implements Insertable<RefundRow> {
       'at': serializer.toJson<DateTime>(at),
       'reason': serializer.toJson<String>(reason),
       'staffId': serializer.toJson<String?>(staffId),
-      'approvedById': serializer.toJson<String?>(approvedById),
     };
   }
 
@@ -5651,7 +5552,6 @@ class RefundRow extends DataClass implements Insertable<RefundRow> {
     DateTime? at,
     String? reason,
     Value<String?> staffId = const Value.absent(),
-    Value<String?> approvedById = const Value.absent(),
   }) => RefundRow(
     id: id ?? this.id,
     orderId: orderId ?? this.orderId,
@@ -5662,7 +5562,6 @@ class RefundRow extends DataClass implements Insertable<RefundRow> {
     at: at ?? this.at,
     reason: reason ?? this.reason,
     staffId: staffId.present ? staffId.value : this.staffId,
-    approvedById: approvedById.present ? approvedById.value : this.approvedById,
   );
   RefundRow copyWithCompanion(RefundsCompanion data) {
     return RefundRow(
@@ -5677,10 +5576,6 @@ class RefundRow extends DataClass implements Insertable<RefundRow> {
       at: data.at.present ? data.at.value : this.at,
       reason: data.reason.present ? data.reason.value : this.reason,
       staffId: data.staffId.present ? data.staffId.value : this.staffId,
-      approvedById:
-          data.approvedById.present
-              ? data.approvedById.value
-              : this.approvedById,
     );
   }
 
@@ -5695,8 +5590,7 @@ class RefundRow extends DataClass implements Insertable<RefundRow> {
           ..write('amount: $amount, ')
           ..write('at: $at, ')
           ..write('reason: $reason, ')
-          ..write('staffId: $staffId, ')
-          ..write('approvedById: $approvedById')
+          ..write('staffId: $staffId')
           ..write(')'))
         .toString();
   }
@@ -5712,7 +5606,6 @@ class RefundRow extends DataClass implements Insertable<RefundRow> {
     at,
     reason,
     staffId,
-    approvedById,
   );
   @override
   bool operator ==(Object other) =>
@@ -5726,8 +5619,7 @@ class RefundRow extends DataClass implements Insertable<RefundRow> {
           other.amount == this.amount &&
           other.at == this.at &&
           other.reason == this.reason &&
-          other.staffId == this.staffId &&
-          other.approvedById == this.approvedById);
+          other.staffId == this.staffId);
 }
 
 class RefundsCompanion extends UpdateCompanion<RefundRow> {
@@ -5740,7 +5632,6 @@ class RefundsCompanion extends UpdateCompanion<RefundRow> {
   final Value<DateTime> at;
   final Value<String> reason;
   final Value<String?> staffId;
-  final Value<String?> approvedById;
   const RefundsCompanion({
     this.id = const Value.absent(),
     this.orderId = const Value.absent(),
@@ -5751,7 +5642,6 @@ class RefundsCompanion extends UpdateCompanion<RefundRow> {
     this.at = const Value.absent(),
     this.reason = const Value.absent(),
     this.staffId = const Value.absent(),
-    this.approvedById = const Value.absent(),
   });
   RefundsCompanion.insert({
     this.id = const Value.absent(),
@@ -5763,7 +5653,6 @@ class RefundsCompanion extends UpdateCompanion<RefundRow> {
     required DateTime at,
     required String reason,
     this.staffId = const Value.absent(),
-    this.approvedById = const Value.absent(),
   }) : orderId = Value(orderId),
        methodId = Value(methodId),
        methodName = Value(methodName),
@@ -5781,7 +5670,6 @@ class RefundsCompanion extends UpdateCompanion<RefundRow> {
     Expression<DateTime>? at,
     Expression<String>? reason,
     Expression<String>? staffId,
-    Expression<String>? approvedById,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5793,7 +5681,6 @@ class RefundsCompanion extends UpdateCompanion<RefundRow> {
       if (at != null) 'at': at,
       if (reason != null) 'reason': reason,
       if (staffId != null) 'staff_id': staffId,
-      if (approvedById != null) 'approved_by_id': approvedById,
     });
   }
 
@@ -5807,7 +5694,6 @@ class RefundsCompanion extends UpdateCompanion<RefundRow> {
     Value<DateTime>? at,
     Value<String>? reason,
     Value<String?>? staffId,
-    Value<String?>? approvedById,
   }) {
     return RefundsCompanion(
       id: id ?? this.id,
@@ -5819,7 +5705,6 @@ class RefundsCompanion extends UpdateCompanion<RefundRow> {
       at: at ?? this.at,
       reason: reason ?? this.reason,
       staffId: staffId ?? this.staffId,
-      approvedById: approvedById ?? this.approvedById,
     );
   }
 
@@ -5853,9 +5738,6 @@ class RefundsCompanion extends UpdateCompanion<RefundRow> {
     if (staffId.present) {
       map['staff_id'] = Variable<String>(staffId.value);
     }
-    if (approvedById.present) {
-      map['approved_by_id'] = Variable<String>(approvedById.value);
-    }
     return map;
   }
 
@@ -5870,8 +5752,7 @@ class RefundsCompanion extends UpdateCompanion<RefundRow> {
           ..write('amount: $amount, ')
           ..write('at: $at, ')
           ..write('reason: $reason, ')
-          ..write('staffId: $staffId, ')
-          ..write('approvedById: $approvedById')
+          ..write('staffId: $staffId')
           ..write(')'))
         .toString();
   }
@@ -10302,7 +10183,6 @@ typedef $$AuditLogTableCreateCompanionBuilder =
       required String action,
       required String detail,
       Value<String?> staffId,
-      Value<String?> approvedById,
       Value<String?> orderId,
       Value<int?> amount,
     });
@@ -10313,7 +10193,6 @@ typedef $$AuditLogTableUpdateCompanionBuilder =
       Value<String> action,
       Value<String> detail,
       Value<String?> staffId,
-      Value<String?> approvedById,
       Value<String?> orderId,
       Value<int?> amount,
     });
@@ -10349,11 +10228,6 @@ class $$AuditLogTableFilterComposer
 
   ColumnFilters<String> get staffId => $composableBuilder(
     column: $table.staffId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get approvedById => $composableBuilder(
-    column: $table.approvedById,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10402,11 +10276,6 @@ class $$AuditLogTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get approvedById => $composableBuilder(
-    column: $table.approvedById,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get orderId => $composableBuilder(
     column: $table.orderId,
     builder: (column) => ColumnOrderings(column),
@@ -10441,11 +10310,6 @@ class $$AuditLogTableAnnotationComposer
 
   GeneratedColumn<String> get staffId =>
       $composableBuilder(column: $table.staffId, builder: (column) => column);
-
-  GeneratedColumn<String> get approvedById => $composableBuilder(
-    column: $table.approvedById,
-    builder: (column) => column,
-  );
 
   GeneratedColumn<String> get orderId =>
       $composableBuilder(column: $table.orderId, builder: (column) => column);
@@ -10487,7 +10351,6 @@ class $$AuditLogTableTableManager
                 Value<String> action = const Value.absent(),
                 Value<String> detail = const Value.absent(),
                 Value<String?> staffId = const Value.absent(),
-                Value<String?> approvedById = const Value.absent(),
                 Value<String?> orderId = const Value.absent(),
                 Value<int?> amount = const Value.absent(),
               }) => AuditLogCompanion(
@@ -10496,7 +10359,6 @@ class $$AuditLogTableTableManager
                 action: action,
                 detail: detail,
                 staffId: staffId,
-                approvedById: approvedById,
                 orderId: orderId,
                 amount: amount,
               ),
@@ -10507,7 +10369,6 @@ class $$AuditLogTableTableManager
                 required String action,
                 required String detail,
                 Value<String?> staffId = const Value.absent(),
-                Value<String?> approvedById = const Value.absent(),
                 Value<String?> orderId = const Value.absent(),
                 Value<int?> amount = const Value.absent(),
               }) => AuditLogCompanion.insert(
@@ -10516,7 +10377,6 @@ class $$AuditLogTableTableManager
                 action: action,
                 detail: detail,
                 staffId: staffId,
-                approvedById: approvedById,
                 orderId: orderId,
                 amount: amount,
               ),
@@ -10775,7 +10635,6 @@ typedef $$RefundsTableCreateCompanionBuilder =
       required DateTime at,
       required String reason,
       Value<String?> staffId,
-      Value<String?> approvedById,
     });
 typedef $$RefundsTableUpdateCompanionBuilder =
     RefundsCompanion Function({
@@ -10788,7 +10647,6 @@ typedef $$RefundsTableUpdateCompanionBuilder =
       Value<DateTime> at,
       Value<String> reason,
       Value<String?> staffId,
-      Value<String?> approvedById,
     });
 
 final class $$RefundsTableReferences
@@ -10859,11 +10717,6 @@ class $$RefundsTableFilterComposer
 
   ColumnFilters<String> get staffId => $composableBuilder(
     column: $table.staffId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get approvedById => $composableBuilder(
-    column: $table.approvedById,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10940,11 +10793,6 @@ class $$RefundsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get approvedById => $composableBuilder(
-    column: $table.approvedById,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   $$OrdersTableOrderingComposer get orderId {
     final $$OrdersTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -11005,11 +10853,6 @@ class $$RefundsTableAnnotationComposer
 
   GeneratedColumn<String> get staffId =>
       $composableBuilder(column: $table.staffId, builder: (column) => column);
-
-  GeneratedColumn<String> get approvedById => $composableBuilder(
-    column: $table.approvedById,
-    builder: (column) => column,
-  );
 
   $$OrdersTableAnnotationComposer get orderId {
     final $$OrdersTableAnnotationComposer composer = $composerBuilder(
@@ -11072,7 +10915,6 @@ class $$RefundsTableTableManager
                 Value<DateTime> at = const Value.absent(),
                 Value<String> reason = const Value.absent(),
                 Value<String?> staffId = const Value.absent(),
-                Value<String?> approvedById = const Value.absent(),
               }) => RefundsCompanion(
                 id: id,
                 orderId: orderId,
@@ -11083,7 +10925,6 @@ class $$RefundsTableTableManager
                 at: at,
                 reason: reason,
                 staffId: staffId,
-                approvedById: approvedById,
               ),
           createCompanionCallback:
               ({
@@ -11096,7 +10937,6 @@ class $$RefundsTableTableManager
                 required DateTime at,
                 required String reason,
                 Value<String?> staffId = const Value.absent(),
-                Value<String?> approvedById = const Value.absent(),
               }) => RefundsCompanion.insert(
                 id: id,
                 orderId: orderId,
@@ -11107,7 +10947,6 @@ class $$RefundsTableTableManager
                 at: at,
                 reason: reason,
                 staffId: staffId,
-                approvedById: approvedById,
               ),
           withReferenceMapper:
               (p0) =>

@@ -168,7 +168,6 @@ class Refunds extends Table {
   DateTimeColumn get at => dateTime()();
   TextColumn get reason => text()();
   TextColumn get staffId => text().nullable()();
-  TextColumn get approvedById => text().nullable()();
 }
 
 /// The activity log: sensitive actions, only ever added to.
@@ -179,7 +178,6 @@ class AuditLog extends Table {
   TextColumn get action => text()();
   TextColumn get detail => text()();
   TextColumn get staffId => text().nullable()();
-  TextColumn get approvedById => text().nullable()();
   TextColumn get orderId => text().nullable()();
   IntColumn get amount => integer().nullable()();
 }

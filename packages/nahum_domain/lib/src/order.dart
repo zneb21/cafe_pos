@@ -106,7 +106,6 @@ final class Order {
     required DateTime at,
     required String reason,
     String? staffId,
-    String? approvedById,
   }) {
     if (isVoided) throw StateError('Order #$number is voided');
     final left = refundableBy(method);
@@ -127,7 +126,6 @@ final class Order {
           at: at,
           reason: reason,
           staffId: staffId,
-          approvedById: approvedById,
         ),
       ],
     );
@@ -139,7 +137,6 @@ final class Order {
     String reason, {
     required DateTime at,
     String? staffId,
-    String? approvedById,
   }) {
     if (isVoided) throw StateError('Order #$number is already voided');
     var order = this;
@@ -155,7 +152,6 @@ final class Order {
           at: at,
           reason: reason,
           staffId: staffId,
-          approvedById: approvedById,
         );
       }
     }

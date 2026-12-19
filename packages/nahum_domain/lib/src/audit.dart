@@ -22,7 +22,6 @@ final class AuditEntry {
     required this.action,
     required String detail,
     this.staffId,
-    this.approvedById,
     this.orderId,
     this.amount,
   }) : detail = detail.trim();
@@ -35,9 +34,6 @@ final class AuditEntry {
 
   /// Who was signed in.
   final String? staffId;
-
-  /// The owner or manager whose PIN allowed it, when that was needed.
-  final String? approvedById;
   final String? orderId;
   final Money? amount;
 }
