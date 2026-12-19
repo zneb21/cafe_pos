@@ -14,6 +14,21 @@ final class MenuCategory {
   final String name;
   final Station station;
   final List<MenuItem> items;
+
+  MenuCategory copyWith({
+    String? name,
+    Station? station,
+    List<MenuItem>? items,
+  }) {
+    final s = station ?? this.station;
+    return MenuCategory(
+      id: id,
+      name: name ?? this.name,
+      station: s,
+      // Items are made at their category's station.
+      items: [for (final i in items ?? this.items) i.copyWith(station: s)],
+    );
+  }
 }
 
 /// The whole menu: categories, items and the modifier groups they use.
@@ -26,6 +41,12 @@ final class MenuCatalog {
       }
       if (item.variants.isEmpty) {
         throw FormatException('Menu item "${item.id}" has no variants');
+      }
+      final upsell = item.upsellItemId;
+      if (upsell != null && !items.any((i) => i.id == upsell)) {
+        throw FormatException(
+          'Menu item "${item.id}" suggests unknown item "$upsell"',
+        );
       }
       for (final groupId in item.modifierGroupIds) {
         if (!modifierGroups.containsKey(groupId)) {
@@ -70,6 +91,8 @@ final class MenuCatalog {
                 categoryId: _str(c, 'id'),
                 station: Station.values.byName(_str(c, 'station')),
                 comingSoon: i['comingSoon'] == true,
+                soldOut: i['soldOut'] == true,
+                upsellItemId: i['upsellItemId'] as String?,
                 modifierGroupIds: [
                   for (final id in (i['modifierGroupIds'] as List? ?? []))
                     id as String,
@@ -91,6 +114,183 @@ final class MenuCatalog {
 
   final List<MenuCategory> categories;
   final Map<String, ModifierGroup> modifierGroups;
+
+  /// The same format [MenuCatalog.fromJson] reads, for saving the menu.
+  Map<String, Object?> toJson() => {
+    'modifierGroups': [
+      for (final g in modifierGroups.values)
+        {
+          'id': g.id,
+          'name': g.name,
+          'minSelected': g.minSelected,
+          'maxSelected': g.maxSelected,
+          'modifiers': [
+            for (final m in g.modifiers)
+              {'id': m.id, 'name': m.name, 'price': m.price.centavos},
+          ],
+        },
+    ],
+    'categories': [
+      for (final c in categories)
+        {
+          'id': c.id,
+          'name': c.name,
+          'station': c.station.name,
+          'items': [
+            for (final i in c.items)
+              {
+                'id': i.id,
+                'name': i.name,
+                if (i.comingSoon) 'comingSoon': true,
+                if (i.soldOut) 'soldOut': true,
+                if (i.upsellItemId != null) 'upsellItemId': i.upsellItemId,
+                'modifierGroupIds': i.modifierGroupIds,
+                'variants': [
+                  for (final v in i.variants)
+                    {'id': v.id, 'name': v.name, 'price': v.price.centavos},
+                ],
+              },
+          ],
+        },
+    ],
+  };
+
+  MenuItem? item(String id) => items.where((i) => i.id == id).firstOrNull;
+
+  MenuCategory? category(String id) =>
+      categories.where((c) => c.id == id).firstOrNull;
+
+  // Editing. Each returns a new catalog; the rules above are checked again.
+
+  /// Adds a category at the end, or replaces the one with the same id.
+  MenuCatalog withCategory(MenuCategory category) {
+    final i = categories.indexWhere((c) => c.id == category.id);
+    return MenuCatalog(
+      categories:
+          i < 0 ? [...categories, category] : [...categories]
+            ..[i] = category,
+      modifierGroups: modifierGroups,
+    );
+  }
+
+  /// Removes an empty category.
+  MenuCatalog withoutCategory(String id) {
+    final c = category(id);
+    if (c == null) return this;
+    if (c.items.isNotEmpty) {
+      throw StateError('Move or remove the items in ${c.name} first');
+    }
+    return MenuCatalog(
+      categories: [
+        for (final x in categories)
+          if (x.id != id) x,
+      ],
+      modifierGroups: modifierGroups,
+    );
+  }
+
+  /// Moves a category up (-1) or down (+1) on the register.
+  MenuCatalog moveCategory(String id, int by) {
+    final list = [...categories];
+    final i = list.indexWhere((c) => c.id == id);
+    final to = (i + by).clamp(0, list.length - 1);
+    if (i < 0 || to == i) return this;
+    list.insert(to, list.removeAt(i));
+    return MenuCatalog(categories: list, modifierGroups: modifierGroups);
+  }
+
+  /// Adds an item to the end of its category, or replaces it in place
+  /// (moving it if its category changed).
+  MenuItem _fitted(MenuItem item) {
+    final c = category(item.categoryId);
+    if (c == null) {
+      throw ArgumentError('Unknown category "${item.categoryId}"');
+    }
+    return item.copyWith(station: c.station);
+  }
+
+  MenuCatalog withItem(MenuItem item) {
+    final fitted = _fitted(item);
+    final old = this.item(item.id);
+    return MenuCatalog(
+      categories: [
+        for (final c in categories)
+          if (c.id == fitted.categoryId)
+            c.copyWith(
+              items:
+                  old != null && old.categoryId == c.id
+                      ? [for (final i in c.items) i.id == item.id ? fitted : i]
+                      : [...c.items, fitted],
+            )
+          else if (old != null && c.id == old.categoryId)
+            c.copyWith(
+              items: [
+                for (final i in c.items)
+                  if (i.id != item.id) i,
+              ],
+            )
+          else
+            c,
+      ],
+      modifierGroups: modifierGroups,
+    );
+  }
+
+  /// Removes an item; other items stop suggesting it.
+  MenuCatalog withoutItem(String id) => MenuCatalog(
+    categories: [
+      for (final c in categories)
+        c.copyWith(
+          items: [
+            for (final i in c.items)
+              if (i.id != id)
+                i.upsellItemId == id ? i.copyWith(upsellItemId: () => null) : i,
+          ],
+        ),
+    ],
+    modifierGroups: modifierGroups,
+  );
+
+  /// Flips "sold out" for today, from the register or the menu editor.
+  MenuCatalog withSoldOut(String itemId, bool soldOut) {
+    final i = item(itemId);
+    if (i == null) throw ArgumentError('Unknown item "$itemId"');
+    return withItem(i.copyWith(soldOut: soldOut));
+  }
+
+  /// Every item back on sale, e.g. at the start of a new day.
+  MenuCatalog withNothingSoldOut() => MenuCatalog(
+    categories: [
+      for (final c in categories)
+        c.copyWith(
+          items: [for (final i in c.items) i.copyWith(soldOut: false)],
+        ),
+    ],
+    modifierGroups: modifierGroups,
+  );
+
+  MenuCatalog withGroup(ModifierGroup group) => MenuCatalog(
+    categories: categories,
+    modifierGroups: {...modifierGroups, group.id: group},
+  );
+
+  /// Removes a modifier group no item uses.
+  MenuCatalog withoutGroup(String id) {
+    final users = [
+      for (final i in items)
+        if (i.modifierGroupIds.contains(id)) i,
+    ];
+    if (users.isNotEmpty) {
+      throw StateError(
+        'Used by ${users.length} item${users.length == 1 ? '' : 's'}, '
+        'e.g. ${users.first.name}',
+      );
+    }
+    return MenuCatalog(
+      categories: categories,
+      modifierGroups: {...modifierGroups}..remove(id),
+    );
+  }
 
   Iterable<MenuItem> get items => categories.expand((c) => c.items);
 

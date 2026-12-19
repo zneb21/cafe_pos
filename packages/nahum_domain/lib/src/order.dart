@@ -58,6 +58,7 @@ final class Order {
     this.prepAt,
     this.type = OrderType.dineIn,
     this.tableId,
+    this.vatStatus = VatStatus.vatRegistered,
   }) {
     if (payLater != null &&
         (customerName == null || customerName!.trim().isEmpty)) {
@@ -99,6 +100,10 @@ final class Order {
   /// The table it was ordered at, for dine-in.
   final String? tableId;
 
+  /// Whether the café was VAT-registered when the order was made, so a
+  /// later change in Settings never rewrites past receipts.
+  final VatStatus vatStatus;
+
   /// Moves it on the making queue.
   Order withPrep(PrepStage stage, DateTime at) => Order(
     id: id,
@@ -117,13 +122,14 @@ final class Order {
     prepAt: at,
     type: type,
     tableId: tableId,
+    vatStatus: vatStatus,
   );
 
   /// The menu prices added up, before any discount.
   Money get subtotal => Money.sum(lines.map((l) => l.total));
 
   /// VAT and discounts, as written on the receipt.
-  BillTotals get bill => billFor(lines, discount);
+  BillTotals get bill => billFor(lines, discount, vatStatus: vatStatus);
 
   /// What the customer pays, after any discount.
   Money get total => bill.amountDue;
@@ -292,6 +298,7 @@ final class Order {
       prepAt: prepAt,
       type: type,
       tableId: tableId,
+      vatStatus: vatStatus,
     );
   }
 
@@ -317,6 +324,7 @@ final class Order {
       prepAt: prepAt,
       type: type ?? this.type,
       tableId: tableId,
+      vatStatus: vatStatus,
     );
   }
 
@@ -338,6 +346,7 @@ final class Order {
     prepAt: prepAt,
     type: type,
     tableId: tableId,
+    vatStatus: vatStatus,
   );
 
   /// Takes in [other]'s items, for combining two unpaid orders at a
@@ -391,6 +400,7 @@ final class Order {
     prepAt: prepAt,
     type: type,
     tableId: tableId,
+    vatStatus: vatStatus,
   );
 }
 

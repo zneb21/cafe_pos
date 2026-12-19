@@ -1,3 +1,4 @@
+import 'expense.dart';
 import 'money.dart';
 import 'order.dart';
 import 'payment.dart';
@@ -130,6 +131,7 @@ final class MoneySummary {
     required Iterable<Order> orders,
     Iterable<CashMovement> movements = const [],
     Iterable<Refund> refunds = const [],
+    Iterable<Expense> expenses = const [],
   }) {
     bool inRange(DateTime t) => !t.isBefore(start) && t.isBefore(end);
     Money balanceAt(Order o, DateTime when) =>
@@ -210,7 +212,13 @@ final class MoneySummary {
         float: float,
         cashSales: cashSales,
         cashIn: moved(CashMovementKind.cashIn),
-        payOuts: moved(CashMovementKind.payOut),
+        payOuts:
+            moved(CashMovementKind.payOut) +
+            Money.sum(
+              expenses
+                  .where((e) => e.fromDrawer && inRange(e.at))
+                  .map((e) => e.amount),
+            ),
         safeDrops: moved(CashMovementKind.safeDrop),
         cashRefunds: cashRefunds,
       ),

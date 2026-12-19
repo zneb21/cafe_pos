@@ -55,6 +55,8 @@ final class MenuItem {
     this.modifierGroupIds = const [],
     this.station = Station.bar,
     this.comingSoon = false,
+    this.soldOut = false,
+    this.upsellItemId,
   });
 
   final String id;
@@ -63,7 +65,39 @@ final class MenuItem {
   final List<Variant> variants;
   final List<String> modifierGroupIds;
   final Station station;
+
+  /// On the menu but not sold yet.
   final bool comingSoon;
+
+  /// Ran out today: shown greyed out and cannot be added.
+  final bool soldOut;
+
+  /// Another item to suggest when this one is added, e.g. a biscuit with
+  /// coffee. Never blocks the sale.
+  final String? upsellItemId;
+
+  bool get canSell => !comingSoon && !soldOut;
+
+  MenuItem copyWith({
+    String? name,
+    String? categoryId,
+    List<Variant>? variants,
+    List<String>? modifierGroupIds,
+    Station? station,
+    bool? comingSoon,
+    bool? soldOut,
+    String? Function()? upsellItemId,
+  }) => MenuItem(
+    id: id,
+    name: name ?? this.name,
+    categoryId: categoryId ?? this.categoryId,
+    variants: variants ?? this.variants,
+    modifierGroupIds: modifierGroupIds ?? this.modifierGroupIds,
+    station: station ?? this.station,
+    comingSoon: comingSoon ?? this.comingSoon,
+    soldOut: soldOut ?? this.soldOut,
+    upsellItemId: upsellItemId == null ? this.upsellItemId : upsellItemId(),
+  );
 
   Variant variant(String variantId) => variants.firstWhere(
     (v) => v.id == variantId,
