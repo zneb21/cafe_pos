@@ -4,6 +4,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../common/format.dart';
+import '../settings/settings_providers.dart';
 import '../../data/providers.dart';
 import '../history/history_providers.dart';
 
@@ -81,13 +82,14 @@ class _Helper extends StatelessWidget {
 }
 
 /// The receipt, laid out in the order it is written in the booklet.
-class _ReceiptCard extends StatelessWidget {
+class _ReceiptCard extends ConsumerWidget {
   const _ReceiptCard({required this.order});
 
   final Order order;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cafe = ref.watch(cafeSettingsProvider).value;
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final bill = order.bill;
@@ -119,6 +121,17 @@ class _ReceiptCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (cafe != null) ...[
+              Text(cafe.name, style: text.titleMedium),
+              Text(cafe.address, style: text.bodyMedium),
+              if (cafe.tin != null)
+                Text(
+                  '${cafe.vatStatus == VatStatus.vatRegistered ? 'VAT Reg. ' : 'Non-VAT Reg. '}'
+                  'TIN ${cafe.tin}',
+                  style: text.bodyMedium,
+                ),
+              const SizedBox(height: NahumSpace.sm),
+            ],
             Text('Date: ${formatDay(d)}, ${d.year}', style: text.bodyLarge),
             if (order.customerName != null)
               Text('Sold to: ${order.customerName}', style: text.bodyLarge),

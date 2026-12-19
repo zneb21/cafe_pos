@@ -19,6 +19,7 @@ import '../staff/staff_gate.dart';
 import '../tables/tables_screen.dart';
 import '../staff/staff_providers.dart';
 import '../settings/settings_screen.dart';
+import '../setup/setup_wizard.dart';
 import '../staff/staff_screen.dart';
 import '../unpaid/unpaid_screen.dart';
 import 'cart.dart';
@@ -43,12 +44,14 @@ class RegisterScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: StaffGate(
-          child: DayGate(
-            child: menu.when(
-              data: (catalog) => _RegisterLayout(catalog: catalog),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) =>
-                  Center(child: Text('Could not load the menu.\n$e')),
+          child: SetupGate(
+            child: DayGate(
+              child: menu.when(
+                data: (catalog) => _RegisterLayout(catalog: catalog),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) =>
+                    Center(child: Text('Could not load the menu.\n$e')),
+              ),
             ),
           ),
         ),

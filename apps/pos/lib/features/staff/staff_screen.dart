@@ -18,7 +18,7 @@ class StaffScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showDialog<void>(
           context: context,
-          builder: (_) => const _StaffDialog(),
+          builder: (_) => const StaffDialog(),
         ),
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Add staff'),
@@ -49,7 +49,7 @@ class StaffScreen extends ConsumerWidget {
                       enabled: true,
                       onTap: () => showDialog<void>(
                         context: context,
-                        builder: (_) => _StaffDialog(member: m, all: list),
+                        builder: (_) => StaffDialog(member: m, all: list),
                       ),
                     ),
                   ),
@@ -65,17 +65,17 @@ class StaffScreen extends ConsumerWidget {
 }
 
 /// Adds someone, or edits [member].
-class _StaffDialog extends ConsumerStatefulWidget {
-  const _StaffDialog({this.member, this.all = const []});
+class StaffDialog extends ConsumerStatefulWidget {
+  const StaffDialog({super.key, this.member, this.all = const []});
 
   final StaffMember? member;
   final List<StaffMember> all;
 
   @override
-  ConsumerState<_StaffDialog> createState() => _StaffDialogState();
+  ConsumerState<StaffDialog> createState() => _StaffDialogState();
 }
 
-class _StaffDialogState extends ConsumerState<_StaffDialog> {
+class _StaffDialogState extends ConsumerState<StaffDialog> {
   final _name = TextEditingController();
   final _pin = TextEditingController();
   late StaffRole _role = widget.member?.role ?? StaffRole.cashier;
