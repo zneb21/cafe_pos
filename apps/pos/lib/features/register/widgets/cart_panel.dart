@@ -9,9 +9,17 @@ import 'discount_sheet.dart';
 
 /// The current order: lines, total and the one main action, Pay.
 class CartPanel extends ConsumerWidget {
-  const CartPanel({super.key, required this.onPay, required this.onPayLater});
+  const CartPanel({
+    super.key,
+    required this.onPay,
+    required this.onPayLater,
+    required this.onSplit,
+  });
 
   final VoidCallback onPay;
+
+  /// Saves the order and opens it to be paid part by part.
+  final VoidCallback onSplit;
 
   /// Saves the order under the customer's name, unpaid.
   final VoidCallback onPayLater;
@@ -33,28 +41,70 @@ class CartPanel extends ConsumerWidget {
             NahumSpace.lg,
             NahumSpace.sm,
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Text(
-                  number == null ? 'New order' : 'Order #$number',
-                  style: text.headlineMedium,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      cart.editing != null
+                          ? 'Adding to #${cart.editing!.number}'
+                          : number == null
+                          ? 'New order'
+                          : 'Order #$number',
+                      style: text.headlineMedium,
+                    ),
+                  ),
+                  if (!cart.isEmpty || cart.editing != null)
+                    TextButton(
+                      onPressed: () => _clearWithUndo(context, ref),
+                      child: Text(cart.editing != null ? 'Stop' : 'Clear'),
+                    ),
+                ],
               ),
-              TextButton.icon(
-                onPressed: () => _name(context, ref),
-                icon: const Icon(Icons.person_outline),
-                label: Text(
-                  cart.customerName ?? 'Add name',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+              Row(
+                children: [
+                  Flexible(
+                    child: TextButton.icon(
+                      onPressed: () => _name(context, ref),
+                      icon: const Icon(Icons.person_outline),
+                      label: Text(
+                        cart.customerName ?? 'Add name',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  PopupMenuButton<OrderType>(
+                    tooltip: 'Order type',
+                    initialValue: cart.type,
+                    onSelected: ref.read(cartProvider.notifier).setType,
+                    itemBuilder: (_) => [
+                      for (final t in OrderType.values)
+                        PopupMenuItem(value: t, child: Text(t.label)),
+                    ],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: NahumSpace.sm,
+                        vertical: NahumSpace.sm,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            cart.type.label,
+                            style: text.labelLarge!.copyWith(
+                              color: scheme.primary,
+                            ),
+                          ),
+                          Icon(Icons.arrow_drop_down, color: scheme.primary),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              if (!cart.isEmpty)
-                TextButton(
-                  onPressed: () => _clearWithUndo(context, ref),
-                  child: const Text('Clear'),
-                ),
             ],
           ),
         ),
@@ -144,8 +194,17 @@ class CartPanel extends ConsumerWidget {
                     const SizedBox(width: NahumSpace.sm),
                     Expanded(
                       child: OutlinedButton(
+                        onPressed: onSplit,
+                        child: const Text('Split'),
+                      ),
+                    ),
+                    const SizedBox(width: NahumSpace.sm),
+                    Expanded(
+                      child: OutlinedButton(
                         onPressed: onPayLater,
-                        child: const Text('Pay later'),
+                        child: Text(
+                          cart.editing != null ? 'Save' : 'Pay later',
+                        ),
                       ),
                     ),
                   ],
@@ -181,21 +240,20 @@ class CartPanel extends ConsumerWidget {
   }
 
   void _clearWithUndo(BuildContext context, WidgetRef ref) {
-    final saved = ref.read(cartProvider).lines;
+    final saved = ref.read(cartProvider);
     ref.read(cartProvider.notifier).clear();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: const Text('Order cleared'),
+          content: Text(
+            saved.editing != null
+                ? 'Order #${saved.editing!.number} left as it was'
+                : 'Order cleared',
+          ),
           action: SnackBarAction(
             label: 'Undo',
-            onPressed: () {
-              final cart = ref.read(cartProvider.notifier);
-              for (final line in saved) {
-                cart.add(line);
-              }
-            },
+            onPressed: () => ref.read(cartProvider.notifier).restore(saved),
           ),
         ),
       );

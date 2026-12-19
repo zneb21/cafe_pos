@@ -322,6 +322,7 @@ class _OrderCard extends ConsumerWidget {
                     order.customerName == null
                         ? '#${order.number}'
                         : '#${order.number}  ·  ${order.customerName}',
+
                     style: text.titleLarge,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -339,11 +340,17 @@ class _OrderCard extends ConsumerWidget {
                 ),
               ],
             ),
-            if (order.balance > Money.zero)
-              Text(
-                'Not paid yet',
-                style: text.bodySmall!.copyWith(color: scheme.error),
+            Text(
+              [
+                order.type.label,
+                if (order.balance > Money.zero) 'Not paid yet',
+              ].join('  ·  '),
+              style: text.bodySmall!.copyWith(
+                color: order.balance > Money.zero
+                    ? scheme.error
+                    : scheme.onSurfaceVariant,
               ),
+            ),
             const SizedBox(height: NahumSpace.xs),
             for (final l in order.lines.where(atStation))
               Padding(

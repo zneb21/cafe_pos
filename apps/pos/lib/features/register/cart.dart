@@ -3,15 +3,26 @@ import 'package:nahum_domain/nahum_domain.dart';
 
 /// The order being built at the register.
 final class CartState {
-  const CartState({this.lines = const [], this.discount, this.customerName});
+  const CartState({
+    this.lines = const [],
+    this.discount,
+    this.customerName,
+    this.type = OrderType.dineIn,
+    this.editing,
+  });
 
   final List<OrderLine> lines;
+
+  /// A senior/PWD or promo discount for this order, if any.
+  final OrderDiscount? discount;
 
   /// Who to call when it is ready. Optional.
   final String? customerName;
 
-  /// A senior/PWD or promo discount for this order, if any.
-  final OrderDiscount? discount;
+  final OrderType type;
+
+  /// A saved, unpaid order being added to. Null for a new order.
+  final Order? editing;
 
   bool get isEmpty => lines.isEmpty;
   int get itemCount => lines.fold(0, (n, l) => n + l.quantity);
@@ -23,10 +34,17 @@ final class CartState {
   /// What the customer pays.
   Money get total => bill.amountDue;
 
-  CartState copyWith({List<OrderLine>? lines}) => CartState(
+  CartState copyWith({
+    List<OrderLine>? lines,
+    OrderDiscount? Function()? discount,
+    String? Function()? customerName,
+    OrderType? type,
+  }) => CartState(
     lines: lines ?? this.lines,
-    discount: discount,
-    customerName: customerName,
+    discount: discount == null ? this.discount : discount(),
+    customerName: customerName == null ? this.customerName : customerName(),
+    type: type ?? this.type,
+    editing: editing,
   );
 }
 
@@ -77,27 +95,36 @@ class Cart extends Notifier<CartState> {
 
   void clear() => state = const CartState();
 
-  void setDiscount(OrderDiscount? discount) => state = CartState(
-    lines: state.lines,
-    discount: discount,
-    customerName: state.customerName,
-  );
+  /// Puts back a cart that was cleared, for Undo.
+  void restore(CartState saved) => state = saved;
+
+  void setDiscount(OrderDiscount? discount) =>
+      state = state.copyWith(discount: () => discount);
 
   void setName(String? name) {
     final trimmed = name?.trim();
-    state = CartState(
-      lines: state.lines,
-      discount: state.discount,
-      customerName: trimmed == null || trimmed.isEmpty ? null : trimmed,
+    state = state.copyWith(
+      customerName: () => trimmed == null || trimmed.isEmpty ? null : trimmed,
     );
   }
+
+  void setType(OrderType type) => state = state.copyWith(type: type);
+
+  /// Loads a saved, unpaid order so items can be added to it.
+  void resume(Order order) => state = CartState(
+    lines: order.lines,
+    discount: order.discount,
+    customerName: order.customerName,
+    type: order.type,
+    editing: order,
+  );
 
   /// Line positions shift when a line is removed or put back, so a
   /// discount tied to particular items no longer fits and is dropped.
   void _dropItemDiscount() {
     final d = state.discount;
     if (d is StatutoryDiscount && d.lineIndexes != null) {
-      state = CartState(lines: state.lines, customerName: state.customerName);
+      state = state.copyWith(discount: () => null);
     }
   }
 

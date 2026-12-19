@@ -6,6 +6,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 import '../../common/format.dart';
 import '../../data/providers.dart';
 import '../register/checkout.dart';
+import '../register/resume.dart';
 import '../register/widgets/pay_sheet.dart';
 import '../register/widgets/sale_done_dialog.dart';
 
@@ -221,6 +222,21 @@ class _UnpaidOrderRow extends ConsumerWidget {
           FilledButton.tonal(
             onPressed: () => _settle(context, ref),
             child: Text('Pay  ·  ${order.balance.format()}'),
+          ),
+          PopupMenuButton<void Function()>(
+            tooltip: 'More for order #${order.number}',
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              if (order.payments.isEmpty)
+                PopupMenuItem(
+                  value: () => addItemsTo(context, ref, order),
+                  child: const Text('Add items'),
+                ),
+              PopupMenuItem(
+                value: () => openSplitBill(context, order),
+                child: const Text('Split the bill'),
+              ),
+            ],
           ),
         ],
       ),

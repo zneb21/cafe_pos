@@ -10,6 +10,7 @@ import '../day/day_providers.dart';
 import '../payments/payment_photos_screen.dart';
 import '../receipt/receipt_helper_screen.dart';
 import '../register/checkout.dart';
+import '../register/resume.dart';
 import '../register/widgets/cart_panel.dart' show discountCodes;
 import '../register/widgets/pay_sheet.dart';
 import '../register/widgets/sale_done_dialog.dart';
@@ -90,6 +91,7 @@ class _Detail extends ConsumerWidget {
               [
                 '${formatDay(order.createdAt)}, ${formatTime(order.createdAt)}',
                 ?order.customerName,
+                order.type.label,
               ].join('  ·  '),
               style: text.bodyLarge,
             ),
@@ -138,6 +140,28 @@ class _Detail extends ConsumerWidget {
               FilledButton(
                 onPressed: () => _settle(context, ref),
                 child: Text('Pay  ·  ${order.balance.format()}'),
+              ),
+              const SizedBox(height: NahumSpace.sm),
+              Row(
+                children: [
+                  if (order.payments.isEmpty) ...[
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => addItemsTo(context, ref, order),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add items'),
+                      ),
+                    ),
+                    const SizedBox(width: NahumSpace.sm),
+                  ],
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => openSplitBill(context, order),
+                      icon: const Icon(Icons.call_split),
+                      label: const Text('Split the bill'),
+                    ),
+                  ),
+                ],
               ),
             ],
             if (order.payments.isNotEmpty) ...[

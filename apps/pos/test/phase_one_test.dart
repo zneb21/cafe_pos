@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nahum_data/nahum_data.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_pos/data/providers.dart';
+import 'package:nahum_pos/features/register/cart.dart';
 import 'package:nahum_pos/features/register/checkout.dart';
 import 'package:nahum_pos/features/register/payment.dart';
 import 'package:nahum_pos/features/staff/staff_providers.dart';
@@ -95,7 +96,10 @@ void main() {
 
         if (i % 10 == 9) {
           // Saved to pay later; every other one gets part paid in cash.
-          final order = await checkout.saveForLater(lines, 'Guest $i');
+          final order = await checkout.saveForLater(
+            CartState(lines: lines),
+            'Guest $i',
+          );
           orderIds.add(order.id);
           unpaid[order.id] = total;
           if (i % 20 == 19) {
@@ -116,7 +120,7 @@ void main() {
             ? Money(((total.centavos + 49999) ~/ 50000) * 50000) // ₱500s
             : total;
         final sale = await checkout.sell(
-          lines,
+          CartState(lines: lines),
           PaymentResult(
             method: method,
             received: tendered,

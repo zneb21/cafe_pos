@@ -23,6 +23,7 @@ import 'widgets/item_builder_sheet.dart';
 import 'widgets/menu_browser.dart';
 import 'widgets/pay_sheet.dart';
 import 'widgets/sale_done_dialog.dart';
+import 'split_bill_screen.dart';
 
 /// The counter register. Three layouts from one screen:
 /// desktop (categories | menu | order), tablet (menu | order) and
@@ -73,14 +74,7 @@ class _RegisterLayout extends ConsumerWidget {
 
     final Sale sale;
     try {
-      sale = await ref
-          .read(checkoutProvider)
-          .sell(
-            cart.lines,
-            result,
-            discount: cart.discount,
-            customerName: cart.customerName,
-          );
+      sale = await ref.read(checkoutProvider).sell(cart, result);
     } catch (e) {
       // The cart stays as it was, so nothing is lost; try again.
       if (context.mounted) {
@@ -98,17 +92,47 @@ class _RegisterLayout extends ConsumerWidget {
     );
   }
 
-  Future<void> _payLater(BuildContext context, WidgetRef ref) async {
-    final name = await askPayLaterName(
-      context,
-      initial: ref.read(cartProvider).customerName,
+  /// Saves the order and opens it to be paid part by part.
+  Future<void> _split(BuildContext context, WidgetRef ref) async {
+    final cart = ref.read(cartProvider);
+    final Order order;
+    try {
+      order = await ref
+          .read(checkoutProvider)
+          .saveForLater(
+            cart,
+            cart.customerName ?? cart.editing?.customerName ?? 'Split bill',
+          );
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('The order was not saved. Try again. ($e)')),
+        );
+      }
+      return;
+    }
+    ref.read(cartProvider.notifier).clear();
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SplitBillScreen(orderId: order.id),
+      ),
     );
+  }
+
+  Future<void> _payLater(BuildContext context, WidgetRef ref) async {
+    final editing = ref.read(cartProvider).editing;
+    // Adding to a saved order keeps its name: no need to ask again.
+    final name = editing?.customerName != null
+        ? ref.read(cartProvider).customerName ?? editing!.customerName
+        : await askPayLaterName(
+            context,
+            initial: ref.read(cartProvider).customerName,
+          );
     if (name == null || !context.mounted) return;
     final cart = ref.read(cartProvider);
     try {
-      final order = await ref
-          .read(checkoutProvider)
-          .saveForLater(cart.lines, name, discount: cart.discount);
+      final order = await ref.read(checkoutProvider).saveForLater(cart, name);
       ref.read(cartProvider.notifier).clear();
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -144,6 +168,10 @@ class _RegisterLayout extends ConsumerWidget {
             Navigator.pop(sheet);
             _payLater(context, ref);
           },
+          onSplit: () {
+            Navigator.pop(sheet);
+            _split(context, ref);
+          },
         ),
       ),
     );
@@ -162,6 +190,7 @@ class _RegisterLayout extends ConsumerWidget {
       child: CartPanel(
         onPay: () => _pay(context, ref),
         onPayLater: () => _payLater(context, ref),
+        onSplit: () => _split(context, ref),
       ),
     );
 

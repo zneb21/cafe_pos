@@ -11,6 +11,7 @@ import '../money/money_providers.dart';
 import '../payments/payment_photos.dart';
 import '../staff/staff_providers.dart';
 import '../queue/queue_providers.dart';
+import 'cart.dart';
 import 'payment.dart';
 
 /// The number the next order will get, for the order header.
@@ -45,36 +46,101 @@ class Checkout {
 
   final Ref _ref;
 
-  /// A new order, paid now.
-  Future<Sale> sell(
-    List<OrderLine> lines,
-    PaymentResult result, {
-    OrderDiscount? discount,
-    String? customerName,
-  }) async {
-    final sale = await _record(
-      await _newOrder(lines, discount, customerName),
-      result,
-    );
+  /// The order in the cart, paid now.
+  Future<Sale> sell(CartState cart, PaymentResult result) async {
+    final sale = await _record(await _orderFrom(cart), result);
     await _logDiscount(sale.order);
     return sale;
   }
 
-  /// A new order saved under [customerName] to be paid later, as a tab.
-  Future<Order> saveForLater(
-    List<OrderLine> lines,
-    String customerName, {
-    OrderDiscount? discount,
-  }) async {
-    final order = (await _newOrder(
-      lines,
-      discount,
-      null,
+  /// The order in the cart, saved under [customerName] to be paid later
+  /// (as a tab, or to split the bill part by part).
+  Future<Order> saveForLater(CartState cart, String customerName) async {
+    final order = (await _orderFrom(
+      cart,
     )).savePayLater(PayLater.tab, customerName: customerName.trim());
     await _ref.read(databaseProvider).saveOrder(order);
     await _logDiscount(order);
     _refresh();
     return order;
+  }
+
+  /// Pays what is still owed on a saved order, or [portion] of it when
+  /// the bill is split.
+  Future<Sale> settle(Order order, PaymentResult result, {Money? portion}) =>
+      _record(order, result, portion: portion);
+
+  /// Adds a receipt photo to a payment made earlier, for a slip that
+  /// arrives late. Returns false if the photo could not be kept.
+  Future<bool> addPhoto(String paymentId, Uint8List bytes) async {
+    final ok = await _keepPhoto(paymentId, bytes);
+    _refresh();
+    return ok;
+  }
+
+  /// A new order from the cart, or the saved order it is adding to.
+  Future<Order> _orderFrom(CartState cart) async {
+    final now = _ref.read(clockProvider)();
+    final editing = cart.editing;
+    if (editing == null) {
+      return Order(
+        id: newId(),
+        number: await _ref.read(databaseProvider).nextOrderNumber(now),
+        createdAt: now,
+        lines: cart.lines,
+        staffId: _ref.read(currentStaffProvider)?.id,
+        discount: cart.discount,
+        customerName: cart.customerName,
+        type: cart.type,
+      );
+    }
+    // New items need making, even if the first ones were already served.
+    final added =
+        cart.itemCount > editing.lines.fold(0, (n, l) => n + l.quantity);
+    if (added && editing.prepStage != PrepStage.queued) {
+      await _ref
+          .read(databaseProvider)
+          .setPrepStage(editing.id, PrepStage.queued, now);
+    }
+    return Order(
+      id: editing.id,
+      number: editing.number,
+      createdAt: editing.createdAt,
+      lines: cart.lines,
+      customerName: cart.customerName ?? editing.customerName,
+      customerId: editing.customerId,
+      payLater: editing.payLater,
+      staffId: editing.staffId,
+      discount: cart.discount,
+      prepStage: added ? PrepStage.queued : editing.prepStage,
+      prepAt: editing.prepAt,
+      type: cart.type,
+    );
+  }
+
+  Future<Sale> _record(
+    Order order,
+    PaymentResult result, {
+    Money? portion,
+  }) async {
+    final reference = result.reference?.trim();
+    final paid = order.pay(
+      paymentId: newId(),
+      method: result.method,
+      tendered: result.received,
+      at: _ref.read(clockProvider)(),
+      reference: reference == null || reference.isEmpty ? null : reference,
+      staffId: _ref.read(currentStaffProvider)?.id,
+      portion: portion,
+    );
+    await _ref.read(databaseProvider).saveOrder(paid);
+
+    var photoSaved = true;
+    if (result.photo != null) {
+      photoSaved = await _keepPhoto(paid.payments.last.id, result.photo!);
+    }
+    _refresh();
+    return Sale(order: paid, photoSaved: photoSaved);
   }
 
   Future<void> _logDiscount(Order order) async {
@@ -94,55 +160,6 @@ class Checkout {
           orderId: order.id,
           amount: order.subtotal - order.total,
         );
-  }
-
-  /// Pays what is still owed on a saved order.
-  Future<Sale> settle(Order order, PaymentResult result) =>
-      _record(order, result);
-
-  /// Adds a receipt photo to a payment made earlier, for a slip that
-  /// arrives late. Returns false if the photo could not be kept.
-  Future<bool> addPhoto(String paymentId, Uint8List bytes) async {
-    final ok = await _keepPhoto(paymentId, bytes);
-    _refresh();
-    return ok;
-  }
-
-  Future<Order> _newOrder(
-    List<OrderLine> lines,
-    OrderDiscount? discount,
-    String? customerName,
-  ) async {
-    final now = _ref.read(clockProvider)();
-    return Order(
-      id: newId(),
-      number: await _ref.read(databaseProvider).nextOrderNumber(now),
-      createdAt: now,
-      lines: lines,
-      staffId: _ref.read(currentStaffProvider)?.id,
-      discount: discount,
-      customerName: customerName,
-    );
-  }
-
-  Future<Sale> _record(Order order, PaymentResult result) async {
-    final reference = result.reference?.trim();
-    final paid = order.pay(
-      paymentId: newId(),
-      method: result.method,
-      tendered: result.received,
-      at: _ref.read(clockProvider)(),
-      reference: reference == null || reference.isEmpty ? null : reference,
-      staffId: _ref.read(currentStaffProvider)?.id,
-    );
-    await _ref.read(databaseProvider).saveOrder(paid);
-
-    var photoSaved = true;
-    if (result.photo != null) {
-      photoSaved = await _keepPhoto(paid.payments.last.id, result.photo!);
-    }
-    _refresh();
-    return Sale(order: paid, photoSaved: photoSaved);
   }
 
   void _refresh() {
