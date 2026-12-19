@@ -252,17 +252,19 @@ class _RegisterLayout extends ConsumerWidget {
       );
     }
 
+    // Phones: the search gets its own row so the buttons never squeeze it.
     return Column(
       children: [
         const Row(
           children: [
             _Brand(compact: true),
-            Expanded(child: _SearchBar()),
+            Spacer(),
             _QueueButton(),
             _UnpaidButton(),
             _MenuButton(),
           ],
         ),
+        const _SearchBar(),
         CategoryChips(catalog: catalog),
         Expanded(child: grid),
         CartBar(onOpen: () => _openCart(context, ref)),
