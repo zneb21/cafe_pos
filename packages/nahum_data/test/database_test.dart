@@ -609,6 +609,51 @@ void main() {
     },
   );
 
+  test('tables: seat, order, move, clear and remove', () async {
+    final t1 = CafeTable(id: 't1', name: 'Table 1', area: TableArea.indoor);
+    final s1 = CafeTable(
+      id: 's1',
+      name: 'Study 1',
+      area: TableArea.studyCorner,
+      seats: 4,
+      minimumSpend: const Money.pesos(300),
+    );
+    await db.saveTable(s1);
+    await db.saveTable(t1);
+    expect((await db.cafeTablesList()).map((t) => t.id), ['t1', 's1']);
+
+    await db.seat('sess', 't1', t(11, 10));
+    await expectLater(db.seat('again', 't1', t(11, 10)), throwsStateError);
+    await db.saveOrder(
+      Order(
+        id: 'o',
+        number: 1,
+        createdAt: t(11, 11),
+        lines: latteOrder('x', 1, t(11, 11)).lines,
+        tableId: 't1',
+        type: OrderType.dineIn,
+      ),
+    );
+    var status = (await db.tableStatuses()).firstWhere(
+      (s) => s.table.id == 't1',
+    );
+    expect(status.isFree, isFalse);
+    expect(status.orders.single.id, 'o');
+    expect((await db.order('o'))!.type, OrderType.dineIn);
+
+    await db.moveSession('sess', 's1');
+    final statuses = await db.tableStatuses();
+    expect(statuses.firstWhere((s) => s.table.id == 't1').isFree, isTrue);
+    status = statuses.firstWhere((s) => s.table.id == 's1');
+    expect(status.orders.single.tableId, 's1');
+    expect(status.table.minimumSpend, const Money.pesos(300));
+
+    await expectLater(db.removeTable('s1'), throwsStateError);
+    await db.endSession('sess', t(11, 12));
+    await db.removeTable('s1');
+    expect((await db.cafeTablesList()).map((t) => t.id), ['t1']);
+  });
+
   test('closing a day that was never opened is refused', () async {
     expect(
       () => db.closeDay(DateTime(2026, 1, 1), counted: Money.zero),
