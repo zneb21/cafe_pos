@@ -213,9 +213,12 @@ class _TableTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final s = status;
     final free = s.isFree;
-    return SizedBox(
-      width: 168,
-      height: 124,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minWidth: 168,
+        maxWidth: 168,
+        minHeight: 112,
+      ),
       child: Material(
         color: free ? scheme.surfaceContainerLow : scheme.primaryContainer,
         shape: RoundedRectangleBorder(
@@ -228,6 +231,7 @@ class _TableTile extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(NahumSpace.sm),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -249,7 +253,6 @@ class _TableTile extends StatelessWidget {
                         : 'Spent ${s.spent.format()}',
                     style: text.bodySmall,
                   ),
-                  const Spacer(),
                   if (!s.unpaid.isZero)
                     Text(
                       '${s.unpaid.format()} unpaid',
