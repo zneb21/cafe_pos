@@ -29,7 +29,7 @@ class PosDatabase extends _$PosDatabase {
   final BusinessDay businessDay;
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,6 +48,12 @@ class PosDatabase extends _$PosDatabase {
       if (from < 6) {
         await m.addColumn(refunds, refunds.staffId);
         await m.createTable(auditLog);
+      }
+      if (from < 7) {
+        await m.addColumn(orders, orders.prepStage);
+        await m.addColumn(orders, orders.prepAt);
+        // Orders from before the queue existed were made long ago.
+        await customStatement("UPDATE orders SET prep_stage = 'done'");
       }
     },
     beforeOpen: (details) async {
@@ -282,6 +288,26 @@ class PosDatabase extends _$PosDatabase {
   });
 
   /// Ticks a payment's reference as checked in the wallet or bank app.
+  /// Moves an order on the making queue. Kept apart from [saveOrder] so a
+  /// payment saved from an older copy of the order never moves it back.
+  Future<void> setPrepStage(String orderId, PrepStage stage, DateTime at) =>
+      (update(orders)..where((o) => o.id.equals(orderId))).write(
+        OrdersCompanion(prepStage: Value(stage.name), prepAt: Value(at)),
+      );
+
+  /// The making queue for a business day: orders not done or voided,
+  /// oldest first.
+  Future<List<Order>> prepQueue(DateTime date) => _load(
+    select(orders)
+      ..where(
+        (o) =>
+            o.businessDate.equals(dateKey(date)) &
+            o.voidReason.isNull() &
+            o.prepStage.equals(PrepStage.done.name).not(),
+      )
+      ..orderBy([(o) => OrderingTerm(expression: o.createdAt)]),
+  );
+
   Future<void> markPaymentVerified(String paymentId) => (update(payments)
     ..where(
       (p) => p.id.equals(paymentId),
@@ -768,6 +794,8 @@ class PosDatabase extends _$PosDatabase {
           voidReason: r.voidReason,
           staffId: r.staffId,
           discount: discounts[r.id],
+          prepStage: PrepStage.values.byName(r.prepStage),
+          prepAt: r.prepAt,
         ),
     ];
   }

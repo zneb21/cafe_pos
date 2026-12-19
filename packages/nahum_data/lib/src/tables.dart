@@ -22,6 +22,11 @@ class Orders extends Table {
   /// Who took the order (added in schema 4).
   TextColumn get staffId => text().nullable()();
 
+  /// queued/making/ready/done on the making queue, and since when
+  /// (added in schema 7). Only [PosDatabase.setPrepStage] changes it.
+  TextColumn get prepStage => text().withDefault(const Constant('queued'))();
+  DateTimeColumn get prepAt => dateTime().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

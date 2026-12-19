@@ -579,6 +579,36 @@ void main() {
     expect(log.first.amount, const Money.pesos(175));
   });
 
+  test(
+    'the making queue moves orders along and drops done and voided',
+    () async {
+      await db.saveOrder(latteOrder('a', 1, t(11, 10)));
+      await db.saveOrder(latteOrder('b', 2, t(11, 9)));
+      await db.saveOrder(latteOrder('c', 3, t(11, 11)).voided('Mistake'));
+      await db.saveOrder(latteOrder('y', 9, t(10, 15)));
+      final day = DateTime(2026, 12, 11);
+      expect((await db.prepQueue(day)).map((o) => o.id), ['b', 'a']);
+
+      await db.setPrepStage('b', PrepStage.ready, t(11, 12));
+      await db.setPrepStage('a', PrepStage.done, t(11, 12));
+      final queue = await db.prepQueue(day);
+      expect(queue.single.prepStage, PrepStage.ready);
+      expect(queue.single.prepAt, t(11, 12));
+
+      // Paying from an older copy of the order does not move it back.
+      final old = latteOrder('b', 2, t(11, 9));
+      await db.saveOrder(
+        old.pay(
+          paymentId: 'pb',
+          method: PaymentMethod.cash,
+          tendered: const Money.pesos(670),
+          at: t(11, 13),
+        ),
+      );
+      expect((await db.order('b'))!.prepStage, PrepStage.ready);
+    },
+  );
+
   test('closing a day that was never opened is refused', () async {
     expect(
       () => db.closeDay(DateTime(2026, 1, 1), counted: Money.zero),
@@ -628,6 +658,8 @@ void main() {
         at: t(11, 11),
       ),
     );
+    await old.customStatement('ALTER TABLE orders DROP COLUMN prep_stage');
+    await old.customStatement('ALTER TABLE orders DROP COLUMN prep_at');
     await old.customStatement('DROP TABLE audit_log');
     await old.customStatement('ALTER TABLE refunds DROP COLUMN staff_id');
     await old.customStatement('DROP TABLE discount_holders');
@@ -648,5 +680,6 @@ void main() {
     expect(await upgraded.receiptNumberOf('o1'), '0001');
     expect((await upgraded.order('o1'))!.staffId, isNull);
     expect(await upgraded.staff(), isEmpty);
+    expect((await upgraded.order('o1'))!.prepStage, PrepStage.done);
   });
 }
