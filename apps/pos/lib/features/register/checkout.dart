@@ -4,6 +4,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 
 import '../../data/ids.dart';
 import '../../data/providers.dart';
+import '../audit/audit.dart';
 import '../day/day_providers.dart';
 import '../history/history_providers.dart';
 import '../money/money_providers.dart';
@@ -48,7 +49,11 @@ class Checkout {
     List<OrderLine> lines,
     PaymentResult result, {
     OrderDiscount? discount,
-  }) async => _record(await _newOrder(lines, discount), result);
+  }) async {
+    final sale = await _record(await _newOrder(lines, discount), result);
+    await _logDiscount(sale.order);
+    return sale;
+  }
 
   /// A new order saved under [customerName] to be paid later, as a tab.
   Future<Order> saveForLater(
@@ -61,8 +66,28 @@ class Checkout {
       discount,
     )).savePayLater(PayLater.tab, customerName: customerName.trim());
     await _ref.read(databaseProvider).saveOrder(order);
+    await _logDiscount(order);
     _refresh();
     return order;
+  }
+
+  Future<void> _logDiscount(Order order) async {
+    final d = order.discount;
+    if (d == null) return;
+    final what = switch (d) {
+      final StatutoryDiscount s => [
+        for (final h in s.holders) '${h.type.code} ${h.idNumber}, ${h.name}',
+      ].join('; '),
+      final ManualDiscount m => '${m.kind.label}: ${m.reason}',
+    };
+    await _ref
+        .read(auditProvider)
+        .record(
+          AuditAction.discountGiven,
+          'Order #${order.number}: $what',
+          orderId: order.id,
+          amount: order.subtotal - order.total,
+        );
   }
 
   /// Pays what is still owed on a saved order.

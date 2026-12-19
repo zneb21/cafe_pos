@@ -56,6 +56,10 @@ void main() {
     expect(order.total, const Money(15714));
     final d = order.discount! as StatutoryDiscount;
     expect(d.holders.single.idNumber, 'SC-0457');
+    final log = await pos.db.auditLogOn(DateTime(2026, 12, 11));
+    expect(log.single.action, AuditAction.discountGiven);
+    expect(log.single.detail, 'Order #1: SC SC-0457, Remedios Cruz');
+    expect(log.single.amount, const Money(6286));
 
     await tester.tap(find.text('Write the receipt'));
     await tester.pumpAndSettle();

@@ -3,6 +3,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 
 import '../../data/ids.dart';
 import '../../data/providers.dart';
+import '../audit/audit.dart';
 
 /// Everyone who can sign in, in the order they were added.
 final staffListProvider = FutureProvider<List<StaffMember>>(
@@ -30,7 +31,12 @@ class CurrentStaff extends Notifier<StaffMember?> {
   /// Signs [member] in if [pin] is theirs.
   Future<bool> signIn(StaffMember member, String pin) async {
     final hash = await ref.read(databaseProvider).staffPin(member.id);
-    if (hash == null || !member.active || !hash.matches(pin)) return false;
+    if (hash == null || !member.active || !hash.matches(pin)) {
+      await ref
+          .read(auditProvider)
+          .record(AuditAction.wrongPin, '${member.name}, signing in');
+      return false;
+    }
     state = member;
     return true;
   }
@@ -56,6 +62,9 @@ class StaffActions {
     await _ref
         .read(databaseProvider)
         .addStaff(member, PinHash.create(pin), at: _ref.read(clockProvider)());
+    await _ref
+        .read(auditProvider)
+        .record(AuditAction.staffAdded, '${member.name}, ${role.label}');
     _refresh();
     return member;
   }
@@ -74,6 +83,20 @@ class StaffActions {
           active: active,
           pin: pin == null ? null : PinHash.create(pin),
         );
+    final changes = [
+      if (role != null && role != member.role) 'now ${role.label}',
+      if (active == false && member.active) 'removed',
+      if (active == true && !member.active) 'back on staff',
+      if (pin != null) 'new PIN',
+    ];
+    if (changes.isNotEmpty) {
+      await _ref
+          .read(auditProvider)
+          .record(
+            AuditAction.staffChanged,
+            '${member.name}: ${changes.join(', ')}',
+          );
+    }
     _ref
         .read(currentStaffProvider.notifier)
         .refresh(

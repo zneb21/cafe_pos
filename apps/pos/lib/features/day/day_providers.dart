@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_data/nahum_data.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 
+import '../../common/format.dart';
 import '../../data/providers.dart';
+import '../audit/audit.dart';
 import '../money/money_providers.dart';
 
 /// Today's business day (sales before the 5 AM cutoff belong to the day
@@ -53,17 +55,37 @@ class DayActions {
   }
 
   Future<void> close({required Money counted, String? note}) async {
+    final expected = (await _db.moneySummary(_today)).cash.expected;
     await _db.closeDay(
       _today,
       counted: counted,
       note: note,
       at: _ref.read(clockProvider)(),
     );
+    final diff = counted - expected;
+    final result = diff.isZero
+        ? 'Exactly right'
+        : diff.isNegative
+        ? 'Short by ${(expected - counted).format()}'
+        : 'Over by ${diff.format()}';
+    await _ref
+        .read(auditProvider)
+        .record(
+          AuditAction.dayClosed,
+          [
+            'Counted ${counted.format()}. $result',
+            if (note != null && note.trim().isNotEmpty) note.trim(),
+          ].join('. '),
+          amount: counted,
+        );
     _refresh();
   }
 
   Future<void> reopen() async {
     await _db.reopenDay(_today);
+    await _ref
+        .read(auditProvider)
+        .record(AuditAction.dayReopened, 'Reopened ${formatDay(_today)}');
     _refresh();
   }
 

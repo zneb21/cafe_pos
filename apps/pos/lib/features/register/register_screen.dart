@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../audit/activity_screen.dart';
 import '../day/closing_screen.dart';
 import '../day/day_gate.dart';
 import '../history/history_screen.dart';
@@ -324,6 +325,12 @@ class _MenuButton extends ConsumerWidget {
             onPressed: () => _open(context, const PaymentPhotosScreen()),
             child: const Text('Payment photos'),
           ),
+          if (role?.canSeeMoney ?? false)
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.manage_search),
+              onPressed: () => _open(context, const ActivityScreen()),
+              child: const Text('Activity'),
+            ),
           if (role?.canManageStaff ?? false)
             MenuItemButton(
               leadingIcon: const Icon(Icons.badge_outlined),
