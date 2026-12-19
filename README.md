@@ -6,7 +6,7 @@ It installs like any POS app from the Play Store or App Store and runs entirely 
 
 ## Status
 
-Phase 1 (Sell) is done. The app sells, saves everything on the device, takes every payment method with optional references and receipt photos, keeps pay-later tabs, shows where the money is, helps write the booklet receipt, keeps order history, signs staff in with PINs, and opens and closes the day. Phase 2 (orders and tables) is done too: senior/PWD and promo discounts, voids and refunds with an activity log, the making queue, order types, split bills, and tables. Phase 3 (back office) is next. See the full plan in [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
+Phase 1 (Sell) is done. The app sells, saves everything on the device, takes every payment method with optional references and receipt photos, keeps pay-later tabs, shows where the money is, helps write the booklet receipt, keeps order history, signs staff in with PINs, and opens and closes the day. Phase 2 (orders and tables) is done too: senior/PWD and promo discounts, voids and refunds with an activity log, the making queue, order types, split bills, and tables. Phase 3 (back office) is done as well: menu editing with sold-out switches and suggestions, expenses, reports saved as spreadsheets, café settings with VAT and payment QR codes, backups and restore, and first-run setup. Phase 4 (stock and costing) is next. See the full plan in [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 
 ## Repository layout
 

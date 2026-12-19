@@ -350,6 +350,12 @@ cafe_pos/
 - **Sold-out switches and upsell hints** need menu editing, so they move to Phase 3 with the back office.
 - **Split view in landscape** (Sell and Orders side by side) moves to Phase 6, Polish; the queue is one tap away on the register for now.
 
+**Phase 3 status (19 Dec 2026): done.** Built: menu editing in the app (categories and their stations, items, sizes and prices, add-on groups), sold-out switches (from the menu, or a long-press on the register; everything is back on sale when the next day opens), owner-set suggestions that never block a sale, expenses (cash from the drawer lowers the expected cash), reports for any range of business days (sales, orders, average order, busiest hours, by day, best sellers, categories, payment mix, add-on rates, discounts, voids and refunds, staff, expenses and what is left over) saved as spreadsheets along with the senior/PWD list, café details with VAT status (each order keeps the status it was made with), GCash and Maya QR codes shown at payment, one-file backups with every receipt photo, a safe restore that keeps the current data first, automatic backups each time the day is closed (latest 14 kept), and a first-run setup for the owner. The "done when" check passes: a full café's data is backed up, wiped and restored, and every row of every table matches, then the restored data keeps working. Carried forward:
+- **Encrypted backups and an encrypted database** move to Phase 6 with the other security work; backups are plain files for now, so keep them somewhere private.
+- **Menu photos, allergen tags, time-based availability, scheduled price changes and menu CSV import/export** move to Phase 6.
+- **Cost of goods in the profit view and menu engineering** need ingredient costs, so they come with stock and costing in Phase 4. Reports show what is left before ingredient costs.
+- **Smart insights, the peak-hours heatmap across weeks and PDF export** move to Phase 6.
+
 ---
 
 ## 10. Git workflow
