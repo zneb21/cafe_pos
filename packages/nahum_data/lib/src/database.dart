@@ -961,6 +961,7 @@ class PosDatabase extends _$PosDatabase {
             staffId: r.staffId,
           ),
       ],
+      expenses: await expensesBetween(start, end),
     );
   }
 

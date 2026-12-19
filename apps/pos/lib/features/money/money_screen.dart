@@ -206,7 +206,7 @@ class _CashCard extends ConsumerWidget {
         _Line('Starting cash', cash.float),
         _Line('Cash sales, after change', cash.cashSales, sign: '+ '),
         if (!cash.cashIn.isZero) _Line('Cash in', cash.cashIn, sign: '+ '),
-        if (!cash.payOuts.isZero) _Line('Paid out', cash.payOuts, sign: '− '),
+        if (!cash.payOuts.isZero) _Line('Paid out and expenses', cash.payOuts, sign: '− '),
         if (!cash.safeDrops.isZero)
           _Line('Moved to the safe', cash.safeDrops, sign: '− '),
         if (!cash.cashRefunds.isZero)

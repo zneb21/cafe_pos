@@ -107,5 +107,9 @@ class ActivityScreen extends ConsumerWidget {
     AuditAction.staffAdded => Icons.person_add_alt,
     AuditAction.staffChanged => Icons.manage_accounts_outlined,
     AuditAction.wrongPin => Icons.pin_outlined,
+    AuditAction.expenseRemoved => Icons.receipt_outlined,
+    AuditAction.menuChanged => Icons.restaurant_menu,
+    AuditAction.settingsChanged => Icons.settings_outlined,
+    AuditAction.dataRestored => Icons.settings_backup_restore,
   };
 }

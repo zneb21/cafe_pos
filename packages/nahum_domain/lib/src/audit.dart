@@ -9,7 +9,11 @@ enum AuditAction {
   dayClosed('Closed the day'),
   staffAdded('Added staff'),
   staffChanged('Changed staff'),
-  wrongPin('Wrong PIN');
+  wrongPin('Wrong PIN'),
+  expenseRemoved('Removed an expense'),
+  menuChanged('Changed the menu'),
+  settingsChanged('Changed settings'),
+  dataRestored('Restored a backup');
 
   const AuditAction(this.label);
   final String label;
