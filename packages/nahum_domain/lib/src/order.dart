@@ -57,6 +57,7 @@ final class Order {
     this.prepStage = PrepStage.queued,
     this.prepAt,
     this.type = OrderType.dineIn,
+    this.tableId,
   }) {
     if (payLater != null &&
         (customerName == null || customerName!.trim().isEmpty)) {
@@ -95,6 +96,9 @@ final class Order {
 
   final OrderType type;
 
+  /// The table it was ordered at, for dine-in.
+  final String? tableId;
+
   /// Moves it on the making queue.
   Order withPrep(PrepStage stage, DateTime at) => Order(
     id: id,
@@ -112,6 +116,7 @@ final class Order {
     prepStage: stage,
     prepAt: at,
     type: type,
+    tableId: tableId,
   );
 
   /// The menu prices added up, before any discount.
@@ -286,6 +291,7 @@ final class Order {
       prepStage: prepStage,
       prepAt: prepAt,
       type: type,
+      tableId: tableId,
     );
   }
 
@@ -310,7 +316,47 @@ final class Order {
       prepStage: prepStage,
       prepAt: prepAt,
       type: type ?? this.type,
+      tableId: tableId,
     );
+  }
+
+  /// Moves it to another table, or (with null) off any table.
+  Order atTable(String? tableId) => Order(
+    id: id,
+    number: number,
+    createdAt: createdAt,
+    lines: lines,
+    customerName: customerName,
+    customerId: customerId,
+    payLater: payLater,
+    payments: payments,
+    refunds: refunds,
+    voidReason: voidReason,
+    staffId: staffId,
+    discount: discount,
+    prepStage: prepStage,
+    prepAt: prepAt,
+    type: type,
+    tableId: tableId,
+  );
+
+  /// Takes in [other]'s items, for combining two unpaid orders at a
+  /// table into one bill. Neither may have payments yet. The caller voids
+  /// [other] ("Combined into #N").
+  Order combinedWith(Order other) {
+    if (other.id == id) {
+      throw ArgumentError('Cannot combine an order with itself');
+    }
+    if (payments.isNotEmpty || other.payments.isNotEmpty) {
+      throw StateError('Only unpaid orders can be combined');
+    }
+    if (isVoided || other.isVoided) {
+      throw StateError('Voided orders cannot be combined');
+    }
+    if (discount != null || other.discount != null) {
+      throw StateError('Remove the discounts first, then combine');
+    }
+    return withLines([...lines, ...other.lines]);
   }
 
   Order voided(String reason) {
@@ -344,6 +390,7 @@ final class Order {
     prepStage: prepStage,
     prepAt: prepAt,
     type: type,
+    tableId: tableId,
   );
 }
 

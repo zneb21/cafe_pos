@@ -16,4 +16,5 @@ export 'src/receipt_number.dart';
 export 'src/split.dart';
 export 'src/refund.dart';
 export 'src/staff.dart';
+export 'src/tables.dart';
 export 'src/tax.dart';
