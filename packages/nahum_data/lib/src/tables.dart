@@ -167,6 +167,21 @@ class Refunds extends Table {
   IntColumn get amount => integer()();
   DateTimeColumn get at => dateTime()();
   TextColumn get reason => text()();
+  TextColumn get staffId => text().nullable()();
+  TextColumn get approvedById => text().nullable()();
+}
+
+/// The activity log: sensitive actions, only ever added to.
+@DataClassName('AuditRow')
+class AuditLog extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get at => dateTime()();
+  TextColumn get action => text()();
+  TextColumn get detail => text()();
+  TextColumn get staffId => text().nullable()();
+  TextColumn get approvedById => text().nullable()();
+  TextColumn get orderId => text().nullable()();
+  IntColumn get amount => integer().nullable()();
 }
 
 /// One row per business day: the starting cash and how the day closed.

@@ -17,6 +17,7 @@ part 'database.g.dart';
     StaffMembers,
     OrderDiscounts,
     DiscountHolders,
+    AuditLog,
     CashMovements,
     Refunds,
     BusinessDays,
@@ -28,7 +29,7 @@ class PosDatabase extends _$PosDatabase {
   final BusinessDay businessDay;
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -43,6 +44,11 @@ class PosDatabase extends _$PosDatabase {
       if (from < 5) {
         await m.createTable(orderDiscounts);
         await m.createTable(discountHolders);
+      }
+      if (from < 6) {
+        await m.addColumn(refunds, refunds.staffId);
+        await m.addColumn(refunds, refunds.approvedById);
+        await m.createTable(auditLog);
       }
     },
     beforeOpen: (details) async {
@@ -243,6 +249,17 @@ class PosDatabase extends _$PosDatabase {
             amount: Value(d.amount?.centavos),
           ),
         );
+    }
+
+    // Refunds are never taken back: only the new ones are added.
+    final savedRefunds =
+        await (selectOnly(refunds)
+              ..addColumns([refunds.id.count()])
+              ..where(refunds.orderId.equals(order.id)))
+            .map((r) => r.read(refunds.id.count())!)
+            .getSingle();
+    for (final r in order.refunds.skip(savedRefunds)) {
+      await addRefund(r);
     }
 
     for (final p in order.payments) {
@@ -487,8 +504,53 @@ class PosDatabase extends _$PosDatabase {
       amount: r.amount.centavos,
       at: r.at,
       reason: r.reason,
+      staffId: Value(r.staffId),
+      approvedById: Value(r.approvedById),
     ),
   );
+
+  // ------------------------------------------------------------- audit log
+
+  Future<void> addAudit(AuditEntry e) => into(auditLog).insert(
+    AuditLogCompanion.insert(
+      at: e.at,
+      action: e.action.name,
+      detail: e.detail,
+      staffId: Value(e.staffId),
+      approvedById: Value(e.approvedById),
+      orderId: Value(e.orderId),
+      amount: Value(e.amount?.centavos),
+    ),
+  );
+
+  /// The activity log for one business day, newest first.
+  Future<List<AuditEntry>> auditLogOn(DateTime date) async {
+    final rows =
+        await (select(auditLog)
+              ..where(
+                (a) => a.at.isBetweenValues(
+                  businessDay.startOf(date),
+                  businessDay.endOf(date),
+                ),
+              )
+              ..orderBy([
+                (a) => OrderingTerm(expression: a.at, mode: OrderingMode.desc),
+                (a) => OrderingTerm(expression: a.id, mode: OrderingMode.desc),
+              ]))
+            .get();
+    return [
+      for (final a in rows)
+        AuditEntry(
+          at: a.at,
+          action: AuditAction.values.byName(a.action),
+          detail: a.detail,
+          staffId: a.staffId,
+          approvedById: a.approvedById,
+          orderId: a.orderId,
+          amount: a.amount == null ? null : Money(a.amount!),
+        ),
+    ];
+  }
 
   // ----------------------------------------------------------------- money
 
@@ -550,6 +612,8 @@ class PosDatabase extends _$PosDatabase {
             amount: Money(r.amount),
             at: r.at,
             reason: r.reason,
+            staffId: r.staffId,
+            approvedById: r.approvedById,
           ),
       ],
     );
@@ -579,6 +643,32 @@ class PosDatabase extends _$PosDatabase {
               ..where((p) => p.orderId.isIn(ids))
               ..orderBy([(p) => OrderingTerm(expression: p.at)]))
             .get();
+
+    final refundRows =
+        await (select(refunds)
+              ..where((r) => r.orderId.isIn(ids))
+              ..orderBy([(r) => OrderingTerm(expression: r.id)]))
+            .get();
+    final refundsByOrder = <String, List<Refund>>{};
+    for (final r in refundRows) {
+      refundsByOrder
+          .putIfAbsent(r.orderId, () => [])
+          .add(
+            Refund(
+              orderId: r.orderId,
+              method: PaymentMethod(
+                id: r.methodId,
+                name: r.methodName,
+                kind: PaymentKind.values.byName(r.methodKind),
+              ),
+              amount: Money(r.amount),
+              at: r.at,
+              reason: r.reason,
+              staffId: r.staffId,
+              approvedById: r.approvedById,
+            ),
+          );
+    }
 
     final discountRows =
         await (select(orderDiscounts)..where((d) => d.orderId.isIn(ids))).get();
@@ -680,6 +770,7 @@ class PosDatabase extends _$PosDatabase {
           payLater:
               r.payLater == null ? null : PayLater.values.byName(r.payLater!),
           payments: paysByOrder[r.id] ?? const [],
+          refunds: refundsByOrder[r.id] ?? const [],
           voidReason: r.voidReason,
           staffId: r.staffId,
           discount: discounts[r.id],

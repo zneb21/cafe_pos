@@ -510,6 +510,79 @@ void main() {
     expect(summary.newUnpaid, Money.zero);
   });
 
+  test(
+    'a voided paid order keeps its refunds and nets out the money',
+    () async {
+      final paid = latteOrder('v', 1, t(11, 10)).pay(
+        paymentId: 'pv',
+        method: PaymentMethod.cash,
+        tendered: const Money.pesos(1000),
+        at: t(11, 10),
+      );
+      await db.saveOrder(paid);
+      final part = paid.refund(
+        method: PaymentMethod.cash,
+        amount: const Money.pesos(50),
+        at: t(11, 11),
+        reason: 'Wrong size',
+        staffId: 'cashier',
+        approvedById: 'owner',
+      );
+      await db.saveOrder(part);
+      // Saving again adds nothing new.
+      await db.saveOrder(part);
+      var loaded = (await db.order('v'))!;
+      expect(loaded.refunds, hasLength(1));
+      expect(loaded.refunds.single.approvedById, 'owner');
+      expect(loaded.netPaid, const Money.pesos(620));
+
+      await db.saveOrder(
+        loaded.voidWithRefunds('Made by mistake', at: t(11, 12)),
+      );
+      loaded = (await db.order('v'))!;
+      expect(loaded.isVoided, isTrue);
+      expect(loaded.refunds.map((r) => r.amount), [
+        const Money.pesos(50),
+        const Money.pesos(620),
+      ]);
+      final s = await db.moneySummary(DateTime(2026, 12, 11));
+      expect(s.sales, Money.zero);
+      expect(s.cash.expected, s.cash.float);
+    },
+  );
+
+  test('the activity log keeps the day, newest first', () async {
+    await db.addAudit(
+      AuditEntry(
+        at: t(11, 9),
+        action: AuditAction.discountGiven,
+        detail: 'Order #1: SC',
+        staffId: 'cashier',
+      ),
+    );
+    await db.addAudit(
+      AuditEntry(
+        at: t(11, 15),
+        action: AuditAction.orderVoided,
+        detail: 'Order #2: made by mistake',
+        staffId: 'cashier',
+        approvedById: 'owner',
+        orderId: 'o2',
+        amount: const Money.pesos(175),
+      ),
+    );
+    await db.addAudit(
+      AuditEntry(at: t(12, 9), action: AuditAction.wrongPin, detail: 'Joy'),
+    );
+    final log = await db.auditLogOn(DateTime(2026, 12, 11));
+    expect(log.map((e) => e.action), [
+      AuditAction.orderVoided,
+      AuditAction.discountGiven,
+    ]);
+    expect(log.first.approvedById, 'owner');
+    expect(log.first.amount, const Money.pesos(175));
+  });
+
   test('closing a day that was never opened is refused', () async {
     expect(
       () => db.closeDay(DateTime(2026, 1, 1), counted: Money.zero),
@@ -559,6 +632,9 @@ void main() {
         at: t(11, 11),
       ),
     );
+    await old.customStatement('DROP TABLE audit_log');
+    await old.customStatement('ALTER TABLE refunds DROP COLUMN staff_id');
+    await old.customStatement('ALTER TABLE refunds DROP COLUMN approved_by_id');
     await old.customStatement('DROP TABLE discount_holders');
     await old.customStatement('DROP TABLE order_discounts');
     await old.customStatement('DROP TABLE staff_members');
