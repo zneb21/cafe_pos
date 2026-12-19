@@ -9,6 +9,8 @@ import '../day/day_gate.dart';
 import '../history/history_screen.dart';
 import '../money/money_screen.dart';
 import '../payments/payment_photos_screen.dart';
+import '../queue/queue_providers.dart';
+import '../queue/queue_screen.dart';
 import '../staff/staff_gate.dart';
 import '../staff/staff_providers.dart';
 import '../staff/staff_screen.dart';
@@ -73,7 +75,12 @@ class _RegisterLayout extends ConsumerWidget {
     try {
       sale = await ref
           .read(checkoutProvider)
-          .sell(cart.lines, result, discount: cart.discount);
+          .sell(
+            cart.lines,
+            result,
+            discount: cart.discount,
+            customerName: cart.customerName,
+          );
     } catch (e) {
       // The cart stays as it was, so nothing is lost; try again.
       if (context.mounted) {
@@ -92,7 +99,10 @@ class _RegisterLayout extends ConsumerWidget {
   }
 
   Future<void> _payLater(BuildContext context, WidgetRef ref) async {
-    final name = await askPayLaterName(context);
+    final name = await askPayLaterName(
+      context,
+      initial: ref.read(cartProvider).customerName,
+    );
     if (name == null || !context.mounted) return;
     final cart = ref.read(cartProvider);
     try {
@@ -173,6 +183,7 @@ class _RegisterLayout extends ConsumerWidget {
                 const Row(
                   children: [
                     Expanded(child: _SearchBar()),
+                    _QueueButton(),
                     _UnpaidButton(),
                     _MenuButton(),
                   ],
@@ -196,6 +207,7 @@ class _RegisterLayout extends ConsumerWidget {
                   children: [
                     _Brand(compact: true),
                     Expanded(child: _SearchBar()),
+                    _QueueButton(),
                     _UnpaidButton(),
                     _MenuButton(),
                   ],
@@ -216,6 +228,7 @@ class _RegisterLayout extends ConsumerWidget {
           children: [
             _Brand(compact: true),
             Expanded(child: _SearchBar()),
+            _QueueButton(),
             _UnpaidButton(),
             _MenuButton(),
           ],
@@ -248,6 +261,29 @@ class _Brand extends StatelessWidget {
 }
 
 /// Shows how much is still owed; hidden when everyone has paid.
+/// Opens the making queue; the badge counts orders not ready yet.
+class _QueueButton extends ConsumerWidget {
+  const _QueueButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final orders = ref.watch(prepQueueProvider).value ?? const [];
+    final toMake = orders.where((o) => o.prepStage != PrepStage.ready).length;
+    final ready = orders.length - toMake;
+    return IconButton(
+      tooltip: 'Orders queue  ·  $toMake to make, $ready ready',
+      icon: Badge(
+        isLabelVisible: toMake > 0,
+        label: Text('$toMake'),
+        child: const Icon(Icons.coffee_maker_outlined),
+      ),
+      onPressed: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const QueueScreen())),
+    );
+  }
+}
+
 class _UnpaidButton extends ConsumerWidget {
   const _UnpaidButton();
 

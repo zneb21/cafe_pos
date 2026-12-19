@@ -41,6 +41,15 @@ class CartPanel extends ConsumerWidget {
                   style: text.headlineMedium,
                 ),
               ),
+              TextButton.icon(
+                onPressed: () => _name(context, ref),
+                icon: const Icon(Icons.person_outline),
+                label: Text(
+                  cart.customerName ?? 'Add name',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
               if (!cart.isEmpty)
                 TextButton(
                   onPressed: () => _clearWithUndo(context, ref),
@@ -147,6 +156,16 @@ class CartPanel extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  Future<void> _name(BuildContext context, WidgetRef ref) async {
+    final cart = ref.read(cartProvider.notifier);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) =>
+          _NameDialog(initial: ref.read(cartProvider).customerName ?? ''),
+    );
+    if (name != null) cart.setName(name);
   }
 
   Future<void> _discount(BuildContext context, WidgetRef ref) async {
@@ -345,6 +364,54 @@ class _SmallRow extends StatelessWidget {
       children: [
         Expanded(child: Text(label, style: style)),
         Text(value, style: style.tabular),
+      ],
+    );
+  }
+}
+
+/// The name to call out when the order is ready.
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _name = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Name for the order'),
+      content: TextField(
+        controller: _name,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(
+          labelText: 'Name to call out',
+          border: OutlineInputBorder(),
+        ),
+        onSubmitted: (v) => Navigator.pop(context, v),
+      ),
+      actions: [
+        if (widget.initial.isNotEmpty)
+          TextButton(
+            onPressed: () => Navigator.pop(context, ''),
+            child: const Text('Remove'),
+          ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _name.text),
+          child: const Text('Save'),
+        ),
       ],
     );
   }

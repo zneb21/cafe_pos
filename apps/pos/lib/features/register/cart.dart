@@ -3,9 +3,12 @@ import 'package:nahum_domain/nahum_domain.dart';
 
 /// The order being built at the register.
 final class CartState {
-  const CartState({this.lines = const [], this.discount});
+  const CartState({this.lines = const [], this.discount, this.customerName});
 
   final List<OrderLine> lines;
+
+  /// Who to call when it is ready. Optional.
+  final String? customerName;
 
   /// A senior/PWD or promo discount for this order, if any.
   final OrderDiscount? discount;
@@ -20,8 +23,11 @@ final class CartState {
   /// What the customer pays.
   Money get total => bill.amountDue;
 
-  CartState copyWith({List<OrderLine>? lines}) =>
-      CartState(lines: lines ?? this.lines, discount: discount);
+  CartState copyWith({List<OrderLine>? lines}) => CartState(
+    lines: lines ?? this.lines,
+    discount: discount,
+    customerName: customerName,
+  );
 }
 
 final cartProvider = NotifierProvider<Cart, CartState>(Cart.new);
@@ -71,15 +77,27 @@ class Cart extends Notifier<CartState> {
 
   void clear() => state = const CartState();
 
-  void setDiscount(OrderDiscount? discount) =>
-      state = CartState(lines: state.lines, discount: discount);
+  void setDiscount(OrderDiscount? discount) => state = CartState(
+    lines: state.lines,
+    discount: discount,
+    customerName: state.customerName,
+  );
+
+  void setName(String? name) {
+    final trimmed = name?.trim();
+    state = CartState(
+      lines: state.lines,
+      discount: state.discount,
+      customerName: trimmed == null || trimmed.isEmpty ? null : trimmed,
+    );
+  }
 
   /// Line positions shift when a line is removed or put back, so a
   /// discount tied to particular items no longer fits and is dropped.
   void _dropItemDiscount() {
     final d = state.discount;
     if (d is StatutoryDiscount && d.lineIndexes != null) {
-      state = CartState(lines: state.lines);
+      state = CartState(lines: state.lines, customerName: state.customerName);
     }
   }
 

@@ -10,6 +10,7 @@ import '../history/history_providers.dart';
 import '../money/money_providers.dart';
 import '../payments/payment_photos.dart';
 import '../staff/staff_providers.dart';
+import '../queue/queue_providers.dart';
 import 'payment.dart';
 
 /// The number the next order will get, for the order header.
@@ -49,8 +50,12 @@ class Checkout {
     List<OrderLine> lines,
     PaymentResult result, {
     OrderDiscount? discount,
+    String? customerName,
   }) async {
-    final sale = await _record(await _newOrder(lines, discount), result);
+    final sale = await _record(
+      await _newOrder(lines, discount, customerName),
+      result,
+    );
     await _logDiscount(sale.order);
     return sale;
   }
@@ -64,6 +69,7 @@ class Checkout {
     final order = (await _newOrder(
       lines,
       discount,
+      null,
     )).savePayLater(PayLater.tab, customerName: customerName.trim());
     await _ref.read(databaseProvider).saveOrder(order);
     await _logDiscount(order);
@@ -105,6 +111,7 @@ class Checkout {
   Future<Order> _newOrder(
     List<OrderLine> lines,
     OrderDiscount? discount,
+    String? customerName,
   ) async {
     final now = _ref.read(clockProvider)();
     return Order(
@@ -114,6 +121,7 @@ class Checkout {
       lines: lines,
       staffId: _ref.read(currentStaffProvider)?.id,
       discount: discount,
+      customerName: customerName,
     );
   }
 
@@ -146,6 +154,7 @@ class Checkout {
     _ref.invalidate(uncheckedPaymentsProvider);
     _ref.invalidate(historyOrdersProvider);
     _ref.invalidate(orderDetailProvider);
+    _ref.invalidate(prepQueueProvider);
   }
 
   Future<bool> _keepPhoto(String paymentId, Uint8List bytes) async {

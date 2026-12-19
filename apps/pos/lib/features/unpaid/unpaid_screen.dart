@@ -235,20 +235,23 @@ class _UnpaidOrderRow extends ConsumerWidget {
 }
 
 /// Asks for the customer's name and returns it, or null if cancelled.
-Future<String?> askPayLaterName(BuildContext context) => showDialog<String>(
-  context: context,
-  builder: (_) => const _PayLaterDialog(),
-);
+Future<String?> askPayLaterName(BuildContext context, {String? initial}) =>
+    showDialog<String>(
+      context: context,
+      builder: (_) => _PayLaterDialog(initial: initial),
+    );
 
 class _PayLaterDialog extends StatefulWidget {
-  const _PayLaterDialog();
+  const _PayLaterDialog({this.initial});
+
+  final String? initial;
 
   @override
   State<_PayLaterDialog> createState() => _PayLaterDialogState();
 }
 
 class _PayLaterDialogState extends State<_PayLaterDialog> {
-  final _name = TextEditingController();
+  late final _name = TextEditingController(text: widget.initial);
 
   @override
   void dispose() {

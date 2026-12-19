@@ -10,6 +10,7 @@ import '../day/day_providers.dart';
 import '../money/money_providers.dart';
 import '../register/checkout.dart';
 import '../staff/staff_providers.dart';
+import '../queue/queue_providers.dart';
 import 'history_providers.dart';
 
 final orderActionsProvider = Provider<OrderActions>(OrderActions.new);
@@ -75,6 +76,7 @@ class OrderActions {
     _ref.invalidate(unpaidOrdersProvider);
     _ref.invalidate(moneySummaryProvider);
     _ref.invalidate(todayMoneyProvider);
+    _ref.invalidate(prepQueueProvider);
   }
 }
 
