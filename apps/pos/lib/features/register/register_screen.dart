@@ -7,6 +7,7 @@ import '../audit/activity_screen.dart';
 import '../day/closing_screen.dart';
 import '../day/day_gate.dart';
 import '../history/history_screen.dart';
+import '../menu_admin/menu_admin_screen.dart';
 import '../money/money_screen.dart';
 import '../payments/payment_photos_screen.dart';
 import '../queue/queue_providers.dart';
@@ -65,7 +66,60 @@ class _RegisterLayout extends ConsumerWidget {
     } else {
       line = await showItemBuilder(context, item: item, groups: groups);
     }
-    if (line != null) ref.read(cartProvider.notifier).add(line);
+    if (line == null) return;
+    ref.read(cartProvider.notifier).add(line);
+    if (context.mounted) _suggest(context, ref, item);
+  }
+
+  /// The owner's suggestion for this item, e.g. a biscuit with coffee.
+  /// One tap adds it; ignoring it costs nothing.
+  void _suggest(BuildContext context, WidgetRef ref, MenuItem item) {
+    final id = item.upsellItemId;
+    final extra = id == null ? null : catalog.item(id);
+    if (extra == null || !extra.canSell) return;
+    final prices = extra.variants.map((v) => v.price).toList()..sort();
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Add ${extra.name}, ${prices.first.format()}?'),
+        action: SnackBarAction(
+          label: 'Add',
+          onPressed: () => _pick(context, ref, extra),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggleSoldOut(
+    BuildContext context,
+    WidgetRef ref,
+    MenuItem item,
+  ) async {
+    final soldOut = !item.soldOut;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(item.name),
+        content: Text(
+          soldOut
+              ? 'Mark it sold out for the rest of today? It comes back on '
+                    'sale when the next day is opened.'
+              : 'Put it back on sale?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(soldOut ? 'Sold out' : 'Back on sale'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await ref.read(menuEditorProvider).setSoldOut(item.id, soldOut);
   }
 
   Future<void> _pay(BuildContext context, WidgetRef ref) async {
@@ -185,6 +239,7 @@ class _RegisterLayout extends ConsumerWidget {
     final grid = ItemGrid(
       catalog: catalog,
       onPick: (item) => _pick(context, ref, item),
+      onSoldOut: (item) => _toggleSoldOut(context, ref, item),
     );
     final cartPanel = Material(
       color: scheme.surface,
@@ -403,6 +458,12 @@ class _MenuButton extends ConsumerWidget {
               leadingIcon: const Icon(Icons.manage_search),
               onPressed: () => _open(context, const ActivityScreen()),
               child: const Text('Activity'),
+            ),
+          if (role?.canEditMenu ?? false)
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.restaurant_menu),
+              onPressed: () => _open(context, const MenuAdminScreen()),
+              child: const Text('Menu'),
             ),
           if (role?.canManageStaff ?? false)
             MenuItemButton(

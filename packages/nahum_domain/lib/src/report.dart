@@ -70,6 +70,12 @@ final class SalesReport {
   /// Day (midnight) → sales.
   final Map<DateTime, Money> byDay = {};
 
+  /// Payment method name → amount paid, for this period's orders.
+  final Map<String, Money> byMethod = {};
+
+  /// Still owed on this period's orders (pay later).
+  Money unpaid = Money.zero;
+
   /// Modifier name → how many items had it.
   final Map<String, int> addOns = {};
 
@@ -123,6 +129,11 @@ final class SalesReport {
       r.sales += o.total;
       r.grossSales += o.subtotal;
       r.vatAmount += bill.vatAmount;
+      for (final p in o.payments) {
+        r.byMethod[p.method.name] =
+            (r.byMethod[p.method.name] ?? Money.zero) + p.amount;
+      }
+      r.unpaid += o.balance;
       final hour = o.createdAt.hour;
       r.byHour[hour] = (r.byHour[hour] ?? Money.zero) + o.total;
       final day = DateTime(

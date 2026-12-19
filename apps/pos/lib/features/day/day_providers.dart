@@ -6,6 +6,7 @@ import '../../common/format.dart';
 import '../../data/providers.dart';
 import '../audit/audit.dart';
 import '../money/money_providers.dart';
+import '../register/menu_provider.dart';
 
 /// Today's business day (sales before the 5 AM cutoff belong to the day
 /// before).
@@ -51,6 +52,7 @@ class DayActions {
 
   Future<void> open(Money float) async {
     await _db.openDay(_today, float, at: _ref.read(clockProvider)());
+    await _ref.read(menuEditorProvider).clearSoldOut();
     _refresh();
   }
 

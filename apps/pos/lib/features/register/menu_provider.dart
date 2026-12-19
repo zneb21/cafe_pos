@@ -4,15 +4,56 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 
-/// The menu bundled with the app. Later phases replace this with the
-/// on-device database; screens only depend on this provider.
+import '../../data/providers.dart';
+
+/// The menu: as edited in the app, or the bundled Café Nahum menu until
+/// it is first changed.
 final menuProvider = FutureProvider<MenuCatalog>((ref) async {
+  final saved = await ref.watch(databaseProvider).menuJson();
+  return MenuCatalog.fromJson(
+    jsonDecode(saved ?? await bundledMenuJson()) as Map<String, Object?>,
+  );
+});
+
+Future<String> bundledMenuJson() async {
   // Decode the bytes here: loadString moves large files to another isolate,
   // which adds a hop for a small file and never finishes in widget tests.
   final bytes = await rootBundle.load('assets/data/menu.json');
-  final raw = utf8.decode(bytes.buffer.asUint8List());
-  return MenuCatalog.fromJson(jsonDecode(raw) as Map<String, Object?>);
-});
+  return utf8.decode(bytes.buffer.asUint8List());
+}
+
+/// Every change to the menu goes through here, so it is saved on the
+/// device and the register shows it at once.
+final menuEditorProvider = Provider<MenuEditor>(MenuEditor.new);
+
+class MenuEditor {
+  MenuEditor(this._ref);
+
+  final Ref _ref;
+
+  /// Applies [change] to the current menu and saves it. Throws (and saves
+  /// nothing) if the change breaks a menu rule.
+  Future<MenuCatalog> update(MenuCatalog Function(MenuCatalog) change) async {
+    final current = await _ref.read(menuProvider.future);
+    final next = change(current);
+    await _ref
+        .read(databaseProvider)
+        .saveMenuJson(jsonEncode(next.toJson()), _ref.read(clockProvider)());
+    _ref.invalidate(menuProvider);
+    return next;
+  }
+
+  Future<void> setSoldOut(String itemId, bool soldOut) =>
+      update((m) => m.withSoldOut(itemId, soldOut));
+
+  /// A new day starts with everything back on sale.
+  Future<void> clearSoldOut() async {
+    final current = await _ref.read(menuProvider.future);
+    if (current.items.any((i) => i.soldOut)) {
+      await update((m) => m.withNothingSoldOut());
+    }
+  }
+}
 
 /// The category the register is showing.
 final selectedCategoryProvider = NotifierProvider<SelectedCategory, String?>(

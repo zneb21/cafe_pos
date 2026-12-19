@@ -1,0 +1,294 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nahum_domain/nahum_domain.dart';
+import 'package:nahum_ui/nahum_ui.dart';
+
+import '../../common/format.dart';
+import '../register/menu_provider.dart';
+import 'addon_groups_screen.dart';
+import 'item_editor_screen.dart';
+
+extension StationLabel on Station {
+  String get label => switch (this) {
+    Station.bar => 'Bar',
+    Station.kitchen => 'Kitchen',
+    Station.pastry => 'Pastry',
+  };
+}
+
+/// The menu, category by category: prices, sizes, add-ons, sold out.
+class MenuAdminScreen extends ConsumerWidget {
+  const MenuAdminScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final menu = ref.watch(menuProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Menu'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const AddonGroupsScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.tune),
+            label: const Text('Add-ons'),
+          ),
+          TextButton.icon(
+            onPressed: () => editCategory(context, ref, null),
+            icon: const Icon(Icons.create_new_folder_outlined),
+            label: const Text('Add category'),
+          ),
+          const SizedBox(width: NahumSpace.sm),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => openItemEditor(context, null),
+        icon: const Icon(Icons.add),
+        label: const Text('Add item'),
+      ),
+      body: menu.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Could not load the menu.\n$e')),
+        data: (catalog) => _MenuList(catalog: catalog),
+      ),
+    );
+  }
+}
+
+void openItemEditor(BuildContext context, MenuItem? item) => Navigator.of(
+  context,
+).push(MaterialPageRoute<void>(builder: (_) => ItemEditorScreen(item: item)));
+
+class _MenuList extends ConsumerWidget {
+  const _MenuList({required this.catalog});
+
+  final MenuCatalog catalog;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final soldOut = catalog.items.where((i) => i.soldOut).length;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            NahumSpace.md,
+            NahumSpace.sm,
+            NahumSpace.md,
+            96,
+          ),
+          children: [
+            Text(
+              '${catalog.items.length} items in ${catalog.categories.length} '
+              'categories${soldOut == 0 ? '' : '  ·  $soldOut sold out today'}'
+              '. Tap an item to change it. Sold-out items come back on sale '
+              'when the next day is opened.',
+              style: text.bodyMedium!.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            for (final (i, c) in catalog.categories.indexed) ...[
+              const SizedBox(height: NahumSpace.lg),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        text: c.name,
+                        style: text.titleLarge,
+                        children: [
+                          TextSpan(
+                            text: '  ·  ${c.station.label}',
+                            style: text.bodyMedium!.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _CategoryMenu(
+                    category: c,
+                    first: i == 0,
+                    last: i == catalog.categories.length - 1,
+                  ),
+                ],
+              ),
+              if (c.items.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: NahumSpace.sm),
+                  child: Text('No items yet.', style: text.bodyMedium),
+                ),
+              for (final item in c.items) _ItemRow(item: item),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ItemRow extends ConsumerWidget {
+  const _ItemRow({required this.item});
+
+  final MenuItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prices = [for (final v in item.variants) v.price.format()];
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(item.name),
+      subtitle: Text(
+        [prices.join(' / '), if (item.comingSoon) 'Coming soon'].join('  ·  '),
+      ),
+      onTap: () => openItemEditor(context, item),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Sold out', style: Theme.of(context).textTheme.labelMedium),
+          Switch(
+            value: item.soldOut,
+            onChanged: (v) =>
+                ref.read(menuEditorProvider).setSoldOut(item.id, v),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoryMenu extends ConsumerWidget {
+  const _CategoryMenu({
+    required this.category,
+    required this.first,
+    required this.last,
+  });
+
+  final MenuCategory category;
+  final bool first;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final editor = ref.read(menuEditorProvider);
+    return PopupMenuButton<String>(
+      tooltip: 'More for ${category.name}',
+      onSelected: (v) async {
+        switch (v) {
+          case 'edit':
+            await editCategory(context, ref, category);
+          case 'up':
+            await editor.update((m) => m.moveCategory(category.id, -1));
+          case 'down':
+            await editor.update((m) => m.moveCategory(category.id, 1));
+          case 'remove':
+            try {
+              await editor.update((m) => m.withoutCategory(category.id));
+            } on StateError catch (e) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(e.message)));
+              }
+            }
+        }
+      },
+      itemBuilder: (_) => [
+        const PopupMenuItem(
+          value: 'edit',
+          child: Text('Rename or change station'),
+        ),
+        if (!first) const PopupMenuItem(value: 'up', child: Text('Move up')),
+        if (!last) const PopupMenuItem(value: 'down', child: Text('Move down')),
+        const PopupMenuItem(value: 'remove', child: Text('Remove category')),
+      ],
+    );
+  }
+}
+
+/// Adds a category, or renames one and changes where its items are made.
+Future<void> editCategory(
+  BuildContext context,
+  WidgetRef ref,
+  MenuCategory? category,
+) async {
+  final name = TextEditingController(text: category?.name);
+  var station = category?.station ?? Station.bar;
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: Text(
+          category == null ? 'Add category' : 'Edit ${category.name}',
+        ),
+        content: SizedBox(
+          width: 400,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: name,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Category name',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: NahumSpace.md),
+              Text('Made at', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: NahumSpace.xs),
+              Wrap(
+                spacing: NahumSpace.sm,
+                children: [
+                  for (final s in Station.values)
+                    ChoiceChip(
+                      label: Text(s.label),
+                      selected: station == s,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => station = s),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: name.text.trim().isEmpty
+                ? null
+                : () => Navigator.pop(context, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    ),
+  );
+  final n = name.text.trim();
+  name.dispose();
+  if (saved != true) return;
+  await ref
+      .read(menuEditorProvider)
+      .update(
+        (m) => m.withCategory(
+          category == null
+              ? MenuCategory(
+                  id: slugId(n, m.categories.map((c) => c.id)),
+                  name: n,
+                  station: station,
+                  items: const [],
+                )
+              : m.category(category.id)!.copyWith(name: n, station: station),
+        ),
+      );
+}

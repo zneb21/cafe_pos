@@ -1,3 +1,5 @@
+import 'package:nahum_domain/nahum_domain.dart';
+
 const _months = [
   'Jan',
   'Feb',
@@ -24,3 +26,32 @@ String formatTime(DateTime t) {
 /// "Fri, Dec 11"
 String formatDay(DateTime t) =>
     '${_weekdays[t.weekday - 1]}, ${_months[t.month - 1]} ${t.day}';
+
+/// Reads pesos typed by staff ("120", "120.50", "₱1,200"). Null when it
+/// is not an amount or is below zero.
+Money? parsePesos(String text) {
+  final cleaned = text.replaceAll(RegExp(r'[₱,\s]'), '');
+  if (cleaned.isEmpty) return null;
+  final pesos = double.tryParse(cleaned);
+  if (pesos == null || pesos < 0 || pesos.isInfinite || pesos.isNaN) {
+    return null;
+  }
+  return Money((pesos * 100).round());
+}
+
+/// A readable id from a name, e.g. "Spanish Latte" → "spanish-latte",
+/// with a number added if it is already taken.
+String slugId(String name, Iterable<String> taken) {
+  final base = name
+      .toLowerCase()
+      .replaceAll('é', 'e')
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  final root = base.isEmpty ? 'item' : base;
+  final used = taken.toSet();
+  var id = root;
+  for (var n = 2; used.contains(id); n++) {
+    id = '$root-$n';
+  }
+  return id;
+}

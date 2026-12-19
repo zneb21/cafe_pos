@@ -20,6 +20,15 @@ enum StaffRole {
 
   /// Adding staff, changing roles and resetting PINs.
   bool get canManageStaff => this == owner;
+
+  /// Changing the menu, prices and add-ons.
+  bool get canEditMenu => this == owner || this == manager;
+
+  /// Reports and expenses.
+  bool get canSeeReports => this == owner || this == manager;
+
+  /// Café details, VAT, payment QR codes, backups and restoring.
+  bool get canChangeSettings => this == owner;
 }
 
 final class StaffMember {

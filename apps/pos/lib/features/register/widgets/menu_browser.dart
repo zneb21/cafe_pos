@@ -121,7 +121,15 @@ class CategoryChips extends ConsumerWidget {
 
 /// The grid of items for the selected category or the search results.
 class ItemGrid extends ConsumerWidget {
-  const ItemGrid({super.key, required this.catalog, required this.onPick});
+  const ItemGrid({
+    super.key,
+    required this.catalog,
+    required this.onPick,
+    this.onSoldOut,
+  });
+
+  /// Long-press an item to mark it sold out (or back on sale).
+  final void Function(MenuItem item)? onSoldOut;
 
   final MenuCatalog catalog;
   final void Function(MenuItem item) onPick;
@@ -184,8 +192,13 @@ class ItemGrid extends ConsumerWidget {
               mainAxisSpacing: NahumSpace.md,
             ),
             itemCount: items.length,
-            itemBuilder: (context, i) =>
-                ItemTile(item: items[i], onTap: () => onPick(items[i])),
+            itemBuilder: (context, i) => ItemTile(
+              item: items[i],
+              onTap: () => onPick(items[i]),
+              onLongPress: onSoldOut == null
+                  ? null
+                  : () => onSoldOut!(items[i]),
+            ),
           ),
         ),
       ],
@@ -193,12 +206,19 @@ class ItemGrid extends ConsumerWidget {
   }
 }
 
-/// One menu item: name, starting price, and a "Coming soon" note.
+/// One menu item: name, starting price, and a "Coming soon" or
+/// "Sold out" note.
 class ItemTile extends StatelessWidget {
-  const ItemTile({super.key, required this.item, required this.onTap});
+  const ItemTile({
+    super.key,
+    required this.item,
+    required this.onTap,
+    this.onLongPress,
+  });
 
   final MenuItem item;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -210,15 +230,21 @@ class ItemTile extends StatelessWidget {
         ? prices.first.format()
         : 'from ${prices.first.format()}';
 
-    return Pressable(
-      onTap: item.comingSoon ? null : onTap,
+    final note = item.soldOut
+        ? 'Sold out'
+        : item.comingSoon
+        ? 'Coming soon'
+        : null;
+
+    final tile = Pressable(
+      onTap: item.canSell ? onTap : null,
       semanticLabel:
           '${item.name}, $priceLabel'
-          '${item.comingSoon ? ', coming soon' : ''}',
+          '${note == null ? '' : ', ${note.toLowerCase()}'}',
       child: Ink(
         padding: const EdgeInsets.all(NahumSpace.md),
         decoration: BoxDecoration(
-          color: scheme.surface,
+          color: item.soldOut ? scheme.surfaceContainerHighest : scheme.surface,
           borderRadius: const BorderRadius.all(NahumRadius.card),
           border: Border.all(color: scheme.outlineVariant),
           boxShadow: NahumShadows.soft,
@@ -229,7 +255,12 @@ class ItemTile extends StatelessWidget {
             Expanded(
               child: Text(
                 item.name,
-                style: text.titleMedium,
+                style: item.soldOut
+                    ? text.titleMedium!.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        decoration: TextDecoration.lineThrough,
+                      )
+                    : text.titleMedium,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -237,19 +268,23 @@ class ItemTile extends StatelessWidget {
             // Coming-soon items show the note in place of the price, so a
             // long name on a narrow tile never pushes the row out of shape.
             Text(
-              item.comingSoon ? 'Coming soon · $priceLabel' : priceLabel,
+              note == null ? priceLabel : '$note · $priceLabel',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: text.bodyMedium!.tabular.copyWith(
-                color: item.comingSoon
+                color: item.soldOut
+                    ? scheme.error
+                    : item.comingSoon
                     ? scheme.tertiary
                     : scheme.onSurfaceVariant,
-                fontWeight: item.comingSoon ? FontWeight.w600 : null,
+                fontWeight: note == null ? null : FontWeight.w600,
               ),
             ),
           ],
         ),
       ),
     );
+    if (onLongPress == null) return tile;
+    return GestureDetector(onLongPress: onLongPress, child: tile);
   }
 }
