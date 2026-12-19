@@ -146,7 +146,7 @@ Main navigation is a side rail on desktop and tablet landscape, and a bottom bar
 - **Other tenders:** split payments, deposits (cakes, events), gift vouchers and store credit.
 - **Payment methods are a list the owner controls:** turn methods on or off, rename them, and set an optional fee % per method (for example GCash or card fees) so reports can show the estimated amount actually received.
 - **Every payment records** its method, amount, time and staff member, plus the reference and receipt photo when given, so all money reports come from real payment records.
-- **Refunds and voids:** owner or manager PIN and a reason required, always logged, and refunded by method.
+- **Refunds and voids:** a reason is required, money goes back by the method it was paid with, and every one is logged in Activity under who did it. No manager PIN: the owner chose a register without approval steps.
 - **Paying later:** see §5.15.
 
 ### 5.3 Handwritten receipt helper
