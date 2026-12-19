@@ -5,12 +5,8 @@ import 'package:nahum_domain/nahum_domain.dart';
 import '../../data/ids.dart';
 import '../../data/providers.dart';
 import '../audit/audit.dart';
-import '../day/day_providers.dart';
-import '../history/history_providers.dart';
-import '../money/money_providers.dart';
-import '../payments/payment_photos.dart';
+import '../order_refresh.dart';
 import '../staff/staff_providers.dart';
-import '../queue/queue_providers.dart';
 import 'cart.dart';
 import 'payment.dart';
 
@@ -92,6 +88,7 @@ class Checkout {
         discount: cart.discount,
         customerName: cart.customerName,
         type: cart.type,
+        tableId: cart.tableId,
       );
     }
     // New items need making, even if the first ones were already served.
@@ -115,6 +112,7 @@ class Checkout {
       prepStage: added ? PrepStage.queued : editing.prepStage,
       prepAt: editing.prepAt,
       type: cart.type,
+      tableId: editing.tableId,
     );
   }
 
@@ -162,17 +160,7 @@ class Checkout {
         );
   }
 
-  void _refresh() {
-    _ref.invalidate(nextOrderNumberProvider);
-    _ref.invalidate(unpaidOrdersProvider);
-    _ref.invalidate(paymentPhotosProvider);
-    _ref.invalidate(moneySummaryProvider);
-    _ref.invalidate(todayMoneyProvider);
-    _ref.invalidate(uncheckedPaymentsProvider);
-    _ref.invalidate(historyOrdersProvider);
-    _ref.invalidate(orderDetailProvider);
-    _ref.invalidate(prepQueueProvider);
-  }
+  void _refresh() => refreshAfterOrderChange(_ref);
 
   Future<bool> _keepPhoto(String paymentId, Uint8List bytes) async {
     final store = _ref.read(photoStoreProvider);

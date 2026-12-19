@@ -5,6 +5,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../cart.dart';
 import '../checkout.dart';
+import '../../tables/table_providers.dart';
 import 'discount_sheet.dart';
 
 /// The current order: lines, total and the one main action, Pay.
@@ -28,6 +29,14 @@ class CartPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.watch(cartProvider);
     final number = ref.watch(nextOrderNumberProvider).value;
+    final tableName = cart.tableId == null
+        ? null
+        : (ref.watch(tableStatusesProvider).value ?? const [])
+                  .where((s) => s.table.id == cart.tableId)
+                  .firstOrNull
+                  ?.table
+                  .name ??
+              'Table';
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
@@ -65,6 +74,14 @@ class CartPanel extends ConsumerWidget {
               ),
               Row(
                 children: [
+                  if (tableName != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: NahumSpace.sm),
+                      child: Chip(
+                        avatar: const Icon(Icons.table_restaurant_outlined),
+                        label: Text(tableName),
+                      ),
+                    ),
                   Flexible(
                     child: TextButton.icon(
                       onPressed: () => _name(context, ref),

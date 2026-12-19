@@ -12,6 +12,7 @@ import '../payments/payment_photos_screen.dart';
 import '../queue/queue_providers.dart';
 import '../queue/queue_screen.dart';
 import '../staff/staff_gate.dart';
+import '../tables/tables_screen.dart';
 import '../staff/staff_providers.dart';
 import '../staff/staff_screen.dart';
 import '../unpaid/unpaid_screen.dart';
@@ -369,6 +370,11 @@ class _MenuButton extends ConsumerWidget {
                 style: Theme.of(context).textTheme.labelLarge,
               ),
             ),
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.table_restaurant_outlined),
+            onPressed: () => _open(context, const TablesScreen()),
+            child: const Text('Tables'),
+          ),
           MenuItemButton(
             leadingIcon: const Icon(Icons.history),
             onPressed: () => _open(context, const HistoryScreen()),

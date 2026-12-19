@@ -6,12 +6,8 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../data/providers.dart';
 import '../audit/audit.dart';
-import '../day/day_providers.dart';
-import '../money/money_providers.dart';
-import '../register/checkout.dart';
+import '../order_refresh.dart';
 import '../staff/staff_providers.dart';
-import '../queue/queue_providers.dart';
-import 'history_providers.dart';
 
 final orderActionsProvider = Provider<OrderActions>(OrderActions.new);
 
@@ -70,14 +66,7 @@ class OrderActions {
     return refunded;
   }
 
-  void _refresh() {
-    _ref.invalidate(historyOrdersProvider);
-    _ref.invalidate(orderDetailProvider);
-    _ref.invalidate(unpaidOrdersProvider);
-    _ref.invalidate(moneySummaryProvider);
-    _ref.invalidate(todayMoneyProvider);
-    _ref.invalidate(prepQueueProvider);
-  }
+  void _refresh() => refreshAfterOrderChange(_ref);
 }
 
 /// Common reasons, one tap away. Anything else can be typed.

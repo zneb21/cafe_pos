@@ -9,6 +9,7 @@ final class CartState {
     this.customerName,
     this.type = OrderType.dineIn,
     this.editing,
+    this.tableId,
   });
 
   final List<OrderLine> lines;
@@ -23,6 +24,9 @@ final class CartState {
 
   /// A saved, unpaid order being added to. Null for a new order.
   final Order? editing;
+
+  /// The table this order is for, if any.
+  final String? tableId;
 
   bool get isEmpty => lines.isEmpty;
   int get itemCount => lines.fold(0, (n, l) => n + l.quantity);
@@ -45,6 +49,7 @@ final class CartState {
     customerName: customerName == null ? this.customerName : customerName(),
     type: type ?? this.type,
     editing: editing,
+    tableId: tableId,
   );
 }
 
@@ -117,7 +122,12 @@ class Cart extends Notifier<CartState> {
     customerName: order.customerName,
     type: order.type,
     editing: order,
+    tableId: order.tableId,
   );
+
+  /// Starts a new dine-in order for a table.
+  void startForTable(String tableId) =>
+      state = CartState(type: OrderType.dineIn, tableId: tableId);
 
   /// Line positions shift when a line is removed or put back, so a
   /// discount tied to particular items no longer fits and is dropped.
