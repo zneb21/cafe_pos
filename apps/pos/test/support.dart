@@ -9,9 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nahum_data/nahum_data.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_pos/app.dart';
+import 'package:nahum_pos/data/file_access.dart';
 import 'package:nahum_pos/data/photo_store.dart';
 import 'package:nahum_pos/data/providers.dart';
 import 'package:nahum_pos/data/receipt_camera.dart';
+import 'package:nahum_pos/features/backup/backup_service.dart';
 import 'package:nahum_pos/features/staff/staff_providers.dart';
 
 /// Keeps photos in memory so widget tests need no real file access.
@@ -29,6 +31,40 @@ class MemoryPhotoStore extends PhotoStore {
 
   @override
   Future<void> delete(String fileName) async => files.remove(fileName);
+
+  @override
+  Future<List<String>> names() async => files.keys.toList();
+
+  @override
+  Future<Uint8List> read(String fileName) async => files[fileName]!;
+
+  @override
+  Future<void> replaceAll(Map<String, Uint8List> photos) async {
+    files
+      ..clear()
+      ..addAll(photos);
+  }
+}
+
+/// Files "saved" and the file the owner will "pick" next.
+class FakeFileAccess implements FileAccess {
+  final saved = <String, Uint8List>{};
+  ({String name, Uint8List bytes})? next;
+
+  @override
+  Future<bool> save(
+    String fileName,
+    Uint8List bytes, {
+    String? mimeType,
+  }) async {
+    saved[fileName] = bytes;
+    return true;
+  }
+
+  @override
+  Future<({String name, Uint8List bytes})?> open({
+    List<String>? extensions,
+  }) async => next;
 }
 
 class FakeCamera implements ReceiptCamera {
@@ -56,6 +92,7 @@ class TestPos {
       role: StaffRole.owner,
     ),
     this.addStaff = true,
+    this.setupDone = true,
   }) : now = now ?? DateTime(2026, 12, 11, 14) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   }
@@ -71,10 +108,17 @@ class TestPos {
   /// Save [signedIn] as staff first. False for a brand-new install.
   final bool addStaff;
 
+  /// First-run setup already finished, as on a café's normal day.
+  final bool setupDone;
+
   static const pin = '1234';
   final db = PosDatabase(NativeDatabase.memory());
   final photos = MemoryPhotoStore();
   final camera = FakeCamera();
+  final files = FakeFileAccess();
+
+  /// Automatic backups go here; null until a test asks for them.
+  Directory? backupFolder;
 
   Future<void> pump(WidgetTester tester, Size size) async {
     tester.view.physicalSize = size;
@@ -83,6 +127,9 @@ class TestPos {
     addTearDown(db.close);
     if (addStaff && signedIn != null) {
       await db.addStaff(signedIn!, PinHash.create(pin));
+    }
+    if (setupDone) {
+      await db.saveCafeSettings(const CafeSettings(setupDone: true));
     }
     if (openDay && await db.day(db.businessDay.dateOf(now)) == null) {
       await db.openDay(db.businessDay.dateOf(now), const Money.pesos(1000));
@@ -95,6 +142,8 @@ class TestPos {
           receiptCameraProvider.overrideWithValue(camera),
           clockProvider.overrideWithValue(() => now),
           initialStaffProvider.overrideWithValue(signedIn),
+          fileAccessProvider.overrideWithValue(files),
+          autoBackupFolderProvider.overrideWith((ref) async => backupFolder),
         ],
         child: NahumPosApp(now: now),
       ),
