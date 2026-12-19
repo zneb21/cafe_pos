@@ -6,6 +6,7 @@ import 'money/money_providers.dart';
 import 'payments/payment_photos.dart';
 import 'queue/queue_providers.dart';
 import 'register/checkout.dart';
+import 'reports/report_providers.dart';
 import 'tables/table_providers.dart';
 
 /// Reloads every screen that shows orders or money, after a sale, a
@@ -21,4 +22,5 @@ void refreshAfterOrderChange(Ref ref) {
   ref.invalidate(orderDetailProvider);
   ref.invalidate(prepQueueProvider);
   ref.invalidate(tableStatusesProvider);
+  ref.invalidate(reportProvider);
 }

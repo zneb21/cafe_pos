@@ -6,12 +6,14 @@ import 'package:nahum_ui/nahum_ui.dart';
 import '../audit/activity_screen.dart';
 import '../day/closing_screen.dart';
 import '../day/day_gate.dart';
+import '../expenses/expenses_screen.dart';
 import '../history/history_screen.dart';
 import '../menu_admin/menu_admin_screen.dart';
 import '../money/money_screen.dart';
 import '../payments/payment_photos_screen.dart';
 import '../queue/queue_providers.dart';
 import '../queue/queue_screen.dart';
+import '../reports/reports_screen.dart';
 import '../staff/staff_gate.dart';
 import '../tables/tables_screen.dart';
 import '../staff/staff_providers.dart';
@@ -453,6 +455,18 @@ class _MenuButton extends ConsumerWidget {
             onPressed: () => _open(context, const PaymentPhotosScreen()),
             child: const Text('Payment photos'),
           ),
+          if (role?.canSeeReports ?? false) ...[
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.insights_outlined),
+              onPressed: () => _open(context, const ReportsScreen()),
+              child: const Text('Reports'),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.receipt_outlined),
+              onPressed: () => _open(context, const ExpensesScreen()),
+              child: const Text('Expenses'),
+            ),
+          ],
           if (role?.canSeeMoney ?? false)
             MenuItemButton(
               leadingIcon: const Icon(Icons.manage_search),

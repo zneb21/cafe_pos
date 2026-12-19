@@ -46,6 +46,8 @@ dependencies:
   image_picker: ^1.2.4
   nahum_data:
     path: ../../packages/nahum_data
+  file_picker: ^13.6.3
+  archive: ^4.7.1
 
 dev_dependencies:
   flutter_test:
