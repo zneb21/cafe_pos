@@ -683,6 +683,14 @@ class PosDatabase extends _$PosDatabase {
 
   // ---------------------------------------------------------------- backup
 
+  /// How many orders are saved, to describe a backup.
+  Future<int> orderCount() async {
+    final count = orders.id.count();
+    return (await (selectOnly(orders)..addColumns([count])).getSingle())
+            .read(count) ??
+        0;
+  }
+
   /// Writes a consistent copy of the whole database to [path].
   Future<void> copyTo(String path) => customStatement('VACUUM INTO ?', [path]);
 

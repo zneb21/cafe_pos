@@ -32,4 +32,26 @@ class PhotoStore {
     final file = fileFor(fileName);
     if (await file.exists()) await file.delete();
   }
+
+  /// Every photo's file name, for backups.
+  Future<List<String>> names() async {
+    if (!await directory.exists()) return const [];
+    return [
+      await for (final f in directory.list())
+        if (f is File) p.basename(f.path),
+    ];
+  }
+
+  Future<Uint8List> read(String fileName) => fileFor(fileName).readAsBytes();
+
+  /// Replaces every photo with [photos], when restoring a backup.
+  Future<void> replaceAll(Map<String, Uint8List> photos) async {
+    for (final name in await names()) {
+      await delete(name);
+    }
+    await directory.create(recursive: true);
+    for (final MapEntry(:key, :value) in photos.entries) {
+      await fileFor(p.basename(key)).writeAsBytes(value, flush: true);
+    }
+  }
 }

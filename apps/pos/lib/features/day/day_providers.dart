@@ -5,6 +5,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 import '../../common/format.dart';
 import '../../data/providers.dart';
 import '../audit/audit.dart';
+import '../backup/backup_service.dart';
 import '../money/money_providers.dart';
 import '../register/menu_provider.dart';
 
@@ -64,6 +65,8 @@ class DayActions {
       note: note,
       at: _ref.read(clockProvider)(),
     );
+    // A copy of the day's records stays on the device.
+    await _ref.read(backupServiceProvider).saveAutomatic();
     final diff = counted - expected;
     final result = diff.isZero
         ? 'Exactly right'
