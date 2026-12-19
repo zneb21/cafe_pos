@@ -136,6 +136,17 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant('dineIn'),
   );
+  static const VerificationMeta _tableIdMeta = const VerificationMeta(
+    'tableId',
+  );
+  @override
+  late final GeneratedColumn<String> tableId = GeneratedColumn<String>(
+    'table_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -150,6 +161,7 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
     prepStage,
     prepAt,
     orderType,
+    tableId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -246,6 +258,12 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
         orderType.isAcceptableOrUnknown(data['order_type']!, _orderTypeMeta),
       );
     }
+    if (data.containsKey('table_id')) {
+      context.handle(
+        _tableIdMeta,
+        tableId.isAcceptableOrUnknown(data['table_id']!, _tableIdMeta),
+      );
+    }
     return context;
   }
 
@@ -309,6 +327,10 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
             DriftSqlType.string,
             data['${effectivePrefix}order_type'],
           )!,
+      tableId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}table_id'],
+      ),
     );
   }
 
@@ -342,6 +364,9 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
 
   /// dineIn/takeOut/pickUp/delivery (added in schema 8).
   final String orderType;
+
+  /// The table it was ordered at (added in schema 9).
+  final String? tableId;
   const OrderRow({
     required this.id,
     required this.number,
@@ -355,6 +380,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     required this.prepStage,
     this.prepAt,
     required this.orderType,
+    this.tableId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -383,6 +409,9 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       map['prep_at'] = Variable<DateTime>(prepAt);
     }
     map['order_type'] = Variable<String>(orderType);
+    if (!nullToAbsent || tableId != null) {
+      map['table_id'] = Variable<String>(tableId);
+    }
     return map;
   }
 
@@ -416,6 +445,10 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       prepAt:
           prepAt == null && nullToAbsent ? const Value.absent() : Value(prepAt),
       orderType: Value(orderType),
+      tableId:
+          tableId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(tableId),
     );
   }
 
@@ -437,6 +470,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       prepStage: serializer.fromJson<String>(json['prepStage']),
       prepAt: serializer.fromJson<DateTime?>(json['prepAt']),
       orderType: serializer.fromJson<String>(json['orderType']),
+      tableId: serializer.fromJson<String?>(json['tableId']),
     );
   }
   @override
@@ -455,6 +489,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       'prepStage': serializer.toJson<String>(prepStage),
       'prepAt': serializer.toJson<DateTime?>(prepAt),
       'orderType': serializer.toJson<String>(orderType),
+      'tableId': serializer.toJson<String?>(tableId),
     };
   }
 
@@ -471,6 +506,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     String? prepStage,
     Value<DateTime?> prepAt = const Value.absent(),
     String? orderType,
+    Value<String?> tableId = const Value.absent(),
   }) => OrderRow(
     id: id ?? this.id,
     number: number ?? this.number,
@@ -484,6 +520,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     prepStage: prepStage ?? this.prepStage,
     prepAt: prepAt.present ? prepAt.value : this.prepAt,
     orderType: orderType ?? this.orderType,
+    tableId: tableId.present ? tableId.value : this.tableId,
   );
   OrderRow copyWithCompanion(OrdersCompanion data) {
     return OrderRow(
@@ -507,6 +544,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       prepStage: data.prepStage.present ? data.prepStage.value : this.prepStage,
       prepAt: data.prepAt.present ? data.prepAt.value : this.prepAt,
       orderType: data.orderType.present ? data.orderType.value : this.orderType,
+      tableId: data.tableId.present ? data.tableId.value : this.tableId,
     );
   }
 
@@ -524,7 +562,8 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
           ..write('staffId: $staffId, ')
           ..write('prepStage: $prepStage, ')
           ..write('prepAt: $prepAt, ')
-          ..write('orderType: $orderType')
+          ..write('orderType: $orderType, ')
+          ..write('tableId: $tableId')
           ..write(')'))
         .toString();
   }
@@ -543,6 +582,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     prepStage,
     prepAt,
     orderType,
+    tableId,
   );
   @override
   bool operator ==(Object other) =>
@@ -559,7 +599,8 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
           other.staffId == this.staffId &&
           other.prepStage == this.prepStage &&
           other.prepAt == this.prepAt &&
-          other.orderType == this.orderType);
+          other.orderType == this.orderType &&
+          other.tableId == this.tableId);
 }
 
 class OrdersCompanion extends UpdateCompanion<OrderRow> {
@@ -575,6 +616,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
   final Value<String> prepStage;
   final Value<DateTime?> prepAt;
   final Value<String> orderType;
+  final Value<String?> tableId;
   final Value<int> rowid;
   const OrdersCompanion({
     this.id = const Value.absent(),
@@ -589,6 +631,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     this.prepStage = const Value.absent(),
     this.prepAt = const Value.absent(),
     this.orderType = const Value.absent(),
+    this.tableId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   OrdersCompanion.insert({
@@ -604,6 +647,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     this.prepStage = const Value.absent(),
     this.prepAt = const Value.absent(),
     this.orderType = const Value.absent(),
+    this.tableId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        number = Value(number),
@@ -622,6 +666,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     Expression<String>? prepStage,
     Expression<DateTime>? prepAt,
     Expression<String>? orderType,
+    Expression<String>? tableId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -637,6 +682,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
       if (prepStage != null) 'prep_stage': prepStage,
       if (prepAt != null) 'prep_at': prepAt,
       if (orderType != null) 'order_type': orderType,
+      if (tableId != null) 'table_id': tableId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -654,6 +700,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     Value<String>? prepStage,
     Value<DateTime?>? prepAt,
     Value<String>? orderType,
+    Value<String?>? tableId,
     Value<int>? rowid,
   }) {
     return OrdersCompanion(
@@ -669,6 +716,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
       prepStage: prepStage ?? this.prepStage,
       prepAt: prepAt ?? this.prepAt,
       orderType: orderType ?? this.orderType,
+      tableId: tableId ?? this.tableId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -712,6 +760,9 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     if (orderType.present) {
       map['order_type'] = Variable<String>(orderType.value);
     }
+    if (tableId.present) {
+      map['table_id'] = Variable<String>(tableId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -733,6 +784,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
           ..write('prepStage: $prepStage, ')
           ..write('prepAt: $prepAt, ')
           ..write('orderType: $orderType, ')
+          ..write('tableId: $tableId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5008,6 +5060,788 @@ class AuditLogCompanion extends UpdateCompanion<AuditRow> {
   }
 }
 
+class $CafeTablesTable extends CafeTables
+    with TableInfo<$CafeTablesTable, CafeTableRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CafeTablesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _areaMeta = const VerificationMeta('area');
+  @override
+  late final GeneratedColumn<String> area = GeneratedColumn<String>(
+    'area',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _seatsMeta = const VerificationMeta('seats');
+  @override
+  late final GeneratedColumn<int> seats = GeneratedColumn<int>(
+    'seats',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _minimumSpendMeta = const VerificationMeta(
+    'minimumSpend',
+  );
+  @override
+  late final GeneratedColumn<int> minimumSpend = GeneratedColumn<int>(
+    'minimum_spend',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activeMeta = const VerificationMeta('active');
+  @override
+  late final GeneratedColumn<bool> active = GeneratedColumn<bool>(
+    'active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    area,
+    seats,
+    minimumSpend,
+    position,
+    active,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cafe_tables';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CafeTableRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('area')) {
+      context.handle(
+        _areaMeta,
+        area.isAcceptableOrUnknown(data['area']!, _areaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_areaMeta);
+    }
+    if (data.containsKey('seats')) {
+      context.handle(
+        _seatsMeta,
+        seats.isAcceptableOrUnknown(data['seats']!, _seatsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seatsMeta);
+    }
+    if (data.containsKey('minimum_spend')) {
+      context.handle(
+        _minimumSpendMeta,
+        minimumSpend.isAcceptableOrUnknown(
+          data['minimum_spend']!,
+          _minimumSpendMeta,
+        ),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('active')) {
+      context.handle(
+        _activeMeta,
+        active.isAcceptableOrUnknown(data['active']!, _activeMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CafeTableRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CafeTableRow(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}id'],
+          )!,
+      name:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}name'],
+          )!,
+      area:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}area'],
+          )!,
+      seats:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}seats'],
+          )!,
+      minimumSpend: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}minimum_spend'],
+      ),
+      position:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}position'],
+          )!,
+      active:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.bool,
+            data['${effectivePrefix}active'],
+          )!,
+    );
+  }
+
+  @override
+  $CafeTablesTable createAlias(String alias) {
+    return $CafeTablesTable(attachedDatabase, alias);
+  }
+}
+
+class CafeTableRow extends DataClass implements Insertable<CafeTableRow> {
+  final String id;
+  final String name;
+  final String area;
+  final int seats;
+  final int? minimumSpend;
+  final int position;
+  final bool active;
+  const CafeTableRow({
+    required this.id,
+    required this.name,
+    required this.area,
+    required this.seats,
+    this.minimumSpend,
+    required this.position,
+    required this.active,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['area'] = Variable<String>(area);
+    map['seats'] = Variable<int>(seats);
+    if (!nullToAbsent || minimumSpend != null) {
+      map['minimum_spend'] = Variable<int>(minimumSpend);
+    }
+    map['position'] = Variable<int>(position);
+    map['active'] = Variable<bool>(active);
+    return map;
+  }
+
+  CafeTablesCompanion toCompanion(bool nullToAbsent) {
+    return CafeTablesCompanion(
+      id: Value(id),
+      name: Value(name),
+      area: Value(area),
+      seats: Value(seats),
+      minimumSpend:
+          minimumSpend == null && nullToAbsent
+              ? const Value.absent()
+              : Value(minimumSpend),
+      position: Value(position),
+      active: Value(active),
+    );
+  }
+
+  factory CafeTableRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CafeTableRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      area: serializer.fromJson<String>(json['area']),
+      seats: serializer.fromJson<int>(json['seats']),
+      minimumSpend: serializer.fromJson<int?>(json['minimumSpend']),
+      position: serializer.fromJson<int>(json['position']),
+      active: serializer.fromJson<bool>(json['active']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'area': serializer.toJson<String>(area),
+      'seats': serializer.toJson<int>(seats),
+      'minimumSpend': serializer.toJson<int?>(minimumSpend),
+      'position': serializer.toJson<int>(position),
+      'active': serializer.toJson<bool>(active),
+    };
+  }
+
+  CafeTableRow copyWith({
+    String? id,
+    String? name,
+    String? area,
+    int? seats,
+    Value<int?> minimumSpend = const Value.absent(),
+    int? position,
+    bool? active,
+  }) => CafeTableRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    area: area ?? this.area,
+    seats: seats ?? this.seats,
+    minimumSpend: minimumSpend.present ? minimumSpend.value : this.minimumSpend,
+    position: position ?? this.position,
+    active: active ?? this.active,
+  );
+  CafeTableRow copyWithCompanion(CafeTablesCompanion data) {
+    return CafeTableRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      area: data.area.present ? data.area.value : this.area,
+      seats: data.seats.present ? data.seats.value : this.seats,
+      minimumSpend:
+          data.minimumSpend.present
+              ? data.minimumSpend.value
+              : this.minimumSpend,
+      position: data.position.present ? data.position.value : this.position,
+      active: data.active.present ? data.active.value : this.active,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CafeTableRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('area: $area, ')
+          ..write('seats: $seats, ')
+          ..write('minimumSpend: $minimumSpend, ')
+          ..write('position: $position, ')
+          ..write('active: $active')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, area, seats, minimumSpend, position, active);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CafeTableRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.area == this.area &&
+          other.seats == this.seats &&
+          other.minimumSpend == this.minimumSpend &&
+          other.position == this.position &&
+          other.active == this.active);
+}
+
+class CafeTablesCompanion extends UpdateCompanion<CafeTableRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> area;
+  final Value<int> seats;
+  final Value<int?> minimumSpend;
+  final Value<int> position;
+  final Value<bool> active;
+  final Value<int> rowid;
+  const CafeTablesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.area = const Value.absent(),
+    this.seats = const Value.absent(),
+    this.minimumSpend = const Value.absent(),
+    this.position = const Value.absent(),
+    this.active = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CafeTablesCompanion.insert({
+    required String id,
+    required String name,
+    required String area,
+    required int seats,
+    this.minimumSpend = const Value.absent(),
+    required int position,
+    this.active = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       area = Value(area),
+       seats = Value(seats),
+       position = Value(position);
+  static Insertable<CafeTableRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? area,
+    Expression<int>? seats,
+    Expression<int>? minimumSpend,
+    Expression<int>? position,
+    Expression<bool>? active,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (area != null) 'area': area,
+      if (seats != null) 'seats': seats,
+      if (minimumSpend != null) 'minimum_spend': minimumSpend,
+      if (position != null) 'position': position,
+      if (active != null) 'active': active,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CafeTablesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? area,
+    Value<int>? seats,
+    Value<int?>? minimumSpend,
+    Value<int>? position,
+    Value<bool>? active,
+    Value<int>? rowid,
+  }) {
+    return CafeTablesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      area: area ?? this.area,
+      seats: seats ?? this.seats,
+      minimumSpend: minimumSpend ?? this.minimumSpend,
+      position: position ?? this.position,
+      active: active ?? this.active,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (area.present) {
+      map['area'] = Variable<String>(area.value);
+    }
+    if (seats.present) {
+      map['seats'] = Variable<int>(seats.value);
+    }
+    if (minimumSpend.present) {
+      map['minimum_spend'] = Variable<int>(minimumSpend.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (active.present) {
+      map['active'] = Variable<bool>(active.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CafeTablesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('area: $area, ')
+          ..write('seats: $seats, ')
+          ..write('minimumSpend: $minimumSpend, ')
+          ..write('position: $position, ')
+          ..write('active: $active, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TableSessionsTable extends TableSessions
+    with TableInfo<$TableSessionsTable, TableSessionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TableSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tableIdMeta = const VerificationMeta(
+    'tableId',
+  );
+  @override
+  late final GeneratedColumn<String> tableId = GeneratedColumn<String>(
+    'table_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cafe_tables (id)',
+    ),
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, tableId, startedAt, endedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'table_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TableSessionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('table_id')) {
+      context.handle(
+        _tableIdMeta,
+        tableId.isAcceptableOrUnknown(data['table_id']!, _tableIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tableIdMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TableSessionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TableSessionRow(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}id'],
+          )!,
+      tableId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}table_id'],
+          )!,
+      startedAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}started_at'],
+          )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      ),
+    );
+  }
+
+  @override
+  $TableSessionsTable createAlias(String alias) {
+    return $TableSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class TableSessionRow extends DataClass implements Insertable<TableSessionRow> {
+  final String id;
+  final String tableId;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+  const TableSessionRow({
+    required this.id,
+    required this.tableId,
+    required this.startedAt,
+    this.endedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['table_id'] = Variable<String>(tableId);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<DateTime>(endedAt);
+    }
+    return map;
+  }
+
+  TableSessionsCompanion toCompanion(bool nullToAbsent) {
+    return TableSessionsCompanion(
+      id: Value(id),
+      tableId: Value(tableId),
+      startedAt: Value(startedAt),
+      endedAt:
+          endedAt == null && nullToAbsent
+              ? const Value.absent()
+              : Value(endedAt),
+    );
+  }
+
+  factory TableSessionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TableSessionRow(
+      id: serializer.fromJson<String>(json['id']),
+      tableId: serializer.fromJson<String>(json['tableId']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'tableId': serializer.toJson<String>(tableId),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'endedAt': serializer.toJson<DateTime?>(endedAt),
+    };
+  }
+
+  TableSessionRow copyWith({
+    String? id,
+    String? tableId,
+    DateTime? startedAt,
+    Value<DateTime?> endedAt = const Value.absent(),
+  }) => TableSessionRow(
+    id: id ?? this.id,
+    tableId: tableId ?? this.tableId,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt.present ? endedAt.value : this.endedAt,
+  );
+  TableSessionRow copyWithCompanion(TableSessionsCompanion data) {
+    return TableSessionRow(
+      id: data.id.present ? data.id.value : this.id,
+      tableId: data.tableId.present ? data.tableId.value : this.tableId,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TableSessionRow(')
+          ..write('id: $id, ')
+          ..write('tableId: $tableId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, tableId, startedAt, endedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TableSessionRow &&
+          other.id == this.id &&
+          other.tableId == this.tableId &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt);
+}
+
+class TableSessionsCompanion extends UpdateCompanion<TableSessionRow> {
+  final Value<String> id;
+  final Value<String> tableId;
+  final Value<DateTime> startedAt;
+  final Value<DateTime?> endedAt;
+  final Value<int> rowid;
+  const TableSessionsCompanion({
+    this.id = const Value.absent(),
+    this.tableId = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TableSessionsCompanion.insert({
+    required String id,
+    required String tableId,
+    required DateTime startedAt,
+    this.endedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       tableId = Value(tableId),
+       startedAt = Value(startedAt);
+  static Insertable<TableSessionRow> custom({
+    Expression<String>? id,
+    Expression<String>? tableId,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (tableId != null) 'table_id': tableId,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TableSessionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? tableId,
+    Value<DateTime>? startedAt,
+    Value<DateTime?>? endedAt,
+    Value<int>? rowid,
+  }) {
+    return TableSessionsCompanion(
+      id: id ?? this.id,
+      tableId: tableId ?? this.tableId,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (tableId.present) {
+      map['table_id'] = Variable<String>(tableId.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TableSessionsCompanion(')
+          ..write('id: $id, ')
+          ..write('tableId: $tableId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CashMovementsTable extends CashMovements
     with TableInfo<$CashMovementsTable, CashMovementRow> {
   @override
@@ -6346,6 +7180,8 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     this,
   );
   late final $AuditLogTable auditLog = $AuditLogTable(this);
+  late final $CafeTablesTable cafeTables = $CafeTablesTable(this);
+  late final $TableSessionsTable tableSessions = $TableSessionsTable(this);
   late final $CashMovementsTable cashMovements = $CashMovementsTable(this);
   late final $RefundsTable refunds = $RefundsTable(this);
   late final $BusinessDaysTable businessDays = $BusinessDaysTable(this);
@@ -6364,6 +7200,8 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     orderDiscounts,
     discountHolders,
     auditLog,
+    cafeTables,
+    tableSessions,
     cashMovements,
     refunds,
     businessDays,
@@ -6432,6 +7270,7 @@ typedef $$OrdersTableCreateCompanionBuilder =
       Value<String> prepStage,
       Value<DateTime?> prepAt,
       Value<String> orderType,
+      Value<String?> tableId,
       Value<int> rowid,
     });
 typedef $$OrdersTableUpdateCompanionBuilder =
@@ -6448,6 +7287,7 @@ typedef $$OrdersTableUpdateCompanionBuilder =
       Value<String> prepStage,
       Value<DateTime?> prepAt,
       Value<String> orderType,
+      Value<String?> tableId,
       Value<int> rowid,
     });
 
@@ -6633,6 +7473,11 @@ class $$OrdersTableFilterComposer
 
   ColumnFilters<String> get orderType => $composableBuilder(
     column: $table.orderType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tableId => $composableBuilder(
+    column: $table.tableId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6855,6 +7700,11 @@ class $$OrdersTableOrderingComposer
     column: $table.orderType,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get tableId => $composableBuilder(
+    column: $table.tableId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$OrdersTableAnnotationComposer
@@ -6909,6 +7759,9 @@ class $$OrdersTableAnnotationComposer
 
   GeneratedColumn<String> get orderType =>
       $composableBuilder(column: $table.orderType, builder: (column) => column);
+
+  GeneratedColumn<String> get tableId =>
+      $composableBuilder(column: $table.tableId, builder: (column) => column);
 
   Expression<T> orderLinesRefs<T extends Object>(
     Expression<T> Function($$OrderLinesTableAnnotationComposer a) f,
@@ -7108,6 +7961,7 @@ class $$OrdersTableTableManager
                 Value<String> prepStage = const Value.absent(),
                 Value<DateTime?> prepAt = const Value.absent(),
                 Value<String> orderType = const Value.absent(),
+                Value<String?> tableId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion(
                 id: id,
@@ -7122,6 +7976,7 @@ class $$OrdersTableTableManager
                 prepStage: prepStage,
                 prepAt: prepAt,
                 orderType: orderType,
+                tableId: tableId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7138,6 +7993,7 @@ class $$OrdersTableTableManager
                 Value<String> prepStage = const Value.absent(),
                 Value<DateTime?> prepAt = const Value.absent(),
                 Value<String> orderType = const Value.absent(),
+                Value<String?> tableId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion.insert(
                 id: id,
@@ -7152,6 +8008,7 @@ class $$OrdersTableTableManager
                 prepStage: prepStage,
                 prepAt: prepAt,
                 orderType: orderType,
+                tableId: tableId,
                 rowid: rowid,
               ),
           withReferenceMapper:
@@ -10615,6 +11472,664 @@ typedef $$AuditLogTableProcessedTableManager =
       AuditRow,
       PrefetchHooks Function()
     >;
+typedef $$CafeTablesTableCreateCompanionBuilder =
+    CafeTablesCompanion Function({
+      required String id,
+      required String name,
+      required String area,
+      required int seats,
+      Value<int?> minimumSpend,
+      required int position,
+      Value<bool> active,
+      Value<int> rowid,
+    });
+typedef $$CafeTablesTableUpdateCompanionBuilder =
+    CafeTablesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> area,
+      Value<int> seats,
+      Value<int?> minimumSpend,
+      Value<int> position,
+      Value<bool> active,
+      Value<int> rowid,
+    });
+
+final class $$CafeTablesTableReferences
+    extends BaseReferences<_$PosDatabase, $CafeTablesTable, CafeTableRow> {
+  $$CafeTablesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$TableSessionsTable, List<TableSessionRow>>
+  _tableSessionsRefsTable(_$PosDatabase db) => MultiTypedResultKey.fromTable(
+    db.tableSessions,
+    aliasName: 'cafe_tables__id__table_sessions__table_id',
+  );
+
+  $$TableSessionsTableProcessedTableManager get tableSessionsRefs {
+    final manager = $$TableSessionsTableTableManager(
+      $_db,
+      $_db.tableSessions,
+    ).filter((f) => f.tableId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_tableSessionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$CafeTablesTableFilterComposer
+    extends Composer<_$PosDatabase, $CafeTablesTable> {
+  $$CafeTablesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get area => $composableBuilder(
+    column: $table.area,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seats => $composableBuilder(
+    column: $table.seats,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get minimumSpend => $composableBuilder(
+    column: $table.minimumSpend,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> tableSessionsRefs(
+    Expression<bool> Function($$TableSessionsTableFilterComposer f) f,
+  ) {
+    final $$TableSessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.tableSessions,
+      getReferencedColumn: (t) => t.tableId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TableSessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.tableSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CafeTablesTableOrderingComposer
+    extends Composer<_$PosDatabase, $CafeTablesTable> {
+  $$CafeTablesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get area => $composableBuilder(
+    column: $table.area,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seats => $composableBuilder(
+    column: $table.seats,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minimumSpend => $composableBuilder(
+    column: $table.minimumSpend,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CafeTablesTableAnnotationComposer
+    extends Composer<_$PosDatabase, $CafeTablesTable> {
+  $$CafeTablesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get area =>
+      $composableBuilder(column: $table.area, builder: (column) => column);
+
+  GeneratedColumn<int> get seats =>
+      $composableBuilder(column: $table.seats, builder: (column) => column);
+
+  GeneratedColumn<int> get minimumSpend => $composableBuilder(
+    column: $table.minimumSpend,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<bool> get active =>
+      $composableBuilder(column: $table.active, builder: (column) => column);
+
+  Expression<T> tableSessionsRefs<T extends Object>(
+    Expression<T> Function($$TableSessionsTableAnnotationComposer a) f,
+  ) {
+    final $$TableSessionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.tableSessions,
+      getReferencedColumn: (t) => t.tableId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TableSessionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tableSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CafeTablesTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $CafeTablesTable,
+          CafeTableRow,
+          $$CafeTablesTableFilterComposer,
+          $$CafeTablesTableOrderingComposer,
+          $$CafeTablesTableAnnotationComposer,
+          $$CafeTablesTableCreateCompanionBuilder,
+          $$CafeTablesTableUpdateCompanionBuilder,
+          (CafeTableRow, $$CafeTablesTableReferences),
+          CafeTableRow,
+          PrefetchHooks Function({bool tableSessionsRefs})
+        > {
+  $$CafeTablesTableTableManager(_$PosDatabase db, $CafeTablesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$CafeTablesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$CafeTablesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$CafeTablesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> area = const Value.absent(),
+                Value<int> seats = const Value.absent(),
+                Value<int?> minimumSpend = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<bool> active = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CafeTablesCompanion(
+                id: id,
+                name: name,
+                area: area,
+                seats: seats,
+                minimumSpend: minimumSpend,
+                position: position,
+                active: active,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String area,
+                required int seats,
+                Value<int?> minimumSpend = const Value.absent(),
+                required int position,
+                Value<bool> active = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CafeTablesCompanion.insert(
+                id: id,
+                name: name,
+                area: area,
+                seats: seats,
+                minimumSpend: minimumSpend,
+                position: position,
+                active: active,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<$CafeTablesTable, CafeTableRow>(table),
+                          $$CafeTablesTableReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: ({tableSessionsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (tableSessionsRefs) db.tableSessions,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (tableSessionsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      CafeTableRow,
+                      $CafeTablesTable,
+                      TableSessionRow,
+                      $TableSessionsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$CafeTablesTableReferences
+                          ._tableSessionsRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$CafeTablesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).tableSessionsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'table_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CafeTablesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $CafeTablesTable,
+      CafeTableRow,
+      $$CafeTablesTableFilterComposer,
+      $$CafeTablesTableOrderingComposer,
+      $$CafeTablesTableAnnotationComposer,
+      $$CafeTablesTableCreateCompanionBuilder,
+      $$CafeTablesTableUpdateCompanionBuilder,
+      (CafeTableRow, $$CafeTablesTableReferences),
+      CafeTableRow,
+      PrefetchHooks Function({bool tableSessionsRefs})
+    >;
+typedef $$TableSessionsTableCreateCompanionBuilder =
+    TableSessionsCompanion Function({
+      required String id,
+      required String tableId,
+      required DateTime startedAt,
+      Value<DateTime?> endedAt,
+      Value<int> rowid,
+    });
+typedef $$TableSessionsTableUpdateCompanionBuilder =
+    TableSessionsCompanion Function({
+      Value<String> id,
+      Value<String> tableId,
+      Value<DateTime> startedAt,
+      Value<DateTime?> endedAt,
+      Value<int> rowid,
+    });
+
+final class $$TableSessionsTableReferences
+    extends
+        BaseReferences<_$PosDatabase, $TableSessionsTable, TableSessionRow> {
+  $$TableSessionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $CafeTablesTable _tableIdTable(_$PosDatabase db) =>
+      db.cafeTables.createAlias('table_sessions__table_id__cafe_tables__id');
+
+  $$CafeTablesTableProcessedTableManager get tableId {
+    final $_column = $_itemColumn<String>('table_id')!;
+
+    final manager = $$CafeTablesTableTableManager(
+      $_db,
+      $_db.cafeTables,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_tableIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TableSessionsTableFilterComposer
+    extends Composer<_$PosDatabase, $TableSessionsTable> {
+  $$TableSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CafeTablesTableFilterComposer get tableId {
+    final $$CafeTablesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tableId,
+      referencedTable: $db.cafeTables,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CafeTablesTableFilterComposer(
+            $db: $db,
+            $table: $db.cafeTables,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TableSessionsTableOrderingComposer
+    extends Composer<_$PosDatabase, $TableSessionsTable> {
+  $$TableSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CafeTablesTableOrderingComposer get tableId {
+    final $$CafeTablesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tableId,
+      referencedTable: $db.cafeTables,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CafeTablesTableOrderingComposer(
+            $db: $db,
+            $table: $db.cafeTables,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TableSessionsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $TableSessionsTable> {
+  $$TableSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  $$CafeTablesTableAnnotationComposer get tableId {
+    final $$CafeTablesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tableId,
+      referencedTable: $db.cafeTables,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CafeTablesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cafeTables,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TableSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $TableSessionsTable,
+          TableSessionRow,
+          $$TableSessionsTableFilterComposer,
+          $$TableSessionsTableOrderingComposer,
+          $$TableSessionsTableAnnotationComposer,
+          $$TableSessionsTableCreateCompanionBuilder,
+          $$TableSessionsTableUpdateCompanionBuilder,
+          (TableSessionRow, $$TableSessionsTableReferences),
+          TableSessionRow,
+          PrefetchHooks Function({bool tableId})
+        > {
+  $$TableSessionsTableTableManager(_$PosDatabase db, $TableSessionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$TableSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () =>
+                  $$TableSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$TableSessionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> tableId = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<DateTime?> endedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TableSessionsCompanion(
+                id: id,
+                tableId: tableId,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String tableId,
+                required DateTime startedAt,
+                Value<DateTime?> endedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TableSessionsCompanion.insert(
+                id: id,
+                tableId: tableId,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<$TableSessionsTable, TableSessionRow>(
+                            table,
+                          ),
+                          $$TableSessionsTableReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: ({tableId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                T extends TableManagerState<
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic
+                >
+              >(state) {
+                if (tableId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.tableId,
+                            referencedTable: $$TableSessionsTableReferences
+                                ._tableIdTable(db),
+                            referencedColumn:
+                                $$TableSessionsTableReferences
+                                    ._tableIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TableSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $TableSessionsTable,
+      TableSessionRow,
+      $$TableSessionsTableFilterComposer,
+      $$TableSessionsTableOrderingComposer,
+      $$TableSessionsTableAnnotationComposer,
+      $$TableSessionsTableCreateCompanionBuilder,
+      $$TableSessionsTableUpdateCompanionBuilder,
+      (TableSessionRow, $$TableSessionsTableReferences),
+      TableSessionRow,
+      PrefetchHooks Function({bool tableId})
+    >;
 typedef $$CashMovementsTableCreateCompanionBuilder =
     CashMovementsCompanion Function({
       Value<int> id,
@@ -11478,6 +12993,10 @@ class $PosDatabaseManager {
       $$DiscountHoldersTableTableManager(_db, _db.discountHolders);
   $$AuditLogTableTableManager get auditLog =>
       $$AuditLogTableTableManager(_db, _db.auditLog);
+  $$CafeTablesTableTableManager get cafeTables =>
+      $$CafeTablesTableTableManager(_db, _db.cafeTables);
+  $$TableSessionsTableTableManager get tableSessions =>
+      $$TableSessionsTableTableManager(_db, _db.tableSessions);
   $$CashMovementsTableTableManager get cashMovements =>
       $$CashMovementsTableTableManager(_db, _db.cashMovements);
   $$RefundsTableTableManager get refunds =>

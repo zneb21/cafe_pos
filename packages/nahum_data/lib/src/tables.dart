@@ -30,6 +30,9 @@ class Orders extends Table {
   /// dineIn/takeOut/pickUp/delivery (added in schema 8).
   TextColumn get orderType => text().withDefault(const Constant('dineIn'))();
 
+  /// The table it was ordered at (added in schema 9).
+  TextColumn get tableId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -176,6 +179,33 @@ class Refunds extends Table {
   DateTimeColumn get at => dateTime()();
   TextColumn get reason => text()();
   TextColumn get staffId => text().nullable()();
+}
+
+/// The floor plan. Removed tables are kept (inactive) for past orders.
+@DataClassName('CafeTableRow')
+class CafeTables extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get area => text()();
+  IntColumn get seats => integer()();
+  IntColumn get minimumSpend => integer().nullable()();
+  IntColumn get position => integer()();
+  BoolColumn get active => boolean().withDefault(const Constant(true))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Guests seated at a table, until it is cleared.
+@DataClassName('TableSessionRow')
+class TableSessions extends Table {
+  TextColumn get id => text()();
+  TextColumn get tableId => text().references(CafeTables, #id)();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get endedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }
 
 /// The activity log: sensitive actions, only ever added to.
