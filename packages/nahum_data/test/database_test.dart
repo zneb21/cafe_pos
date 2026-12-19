@@ -658,6 +658,7 @@ void main() {
         at: t(11, 11),
       ),
     );
+    await old.customStatement('ALTER TABLE orders DROP COLUMN order_type');
     await old.customStatement('ALTER TABLE orders DROP COLUMN prep_stage');
     await old.customStatement('ALTER TABLE orders DROP COLUMN prep_at');
     await old.customStatement('DROP TABLE audit_log');

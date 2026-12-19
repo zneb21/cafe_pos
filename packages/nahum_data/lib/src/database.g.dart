@@ -124,6 +124,18 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _orderTypeMeta = const VerificationMeta(
+    'orderType',
+  );
+  @override
+  late final GeneratedColumn<String> orderType = GeneratedColumn<String>(
+    'order_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('dineIn'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -137,6 +149,7 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
     staffId,
     prepStage,
     prepAt,
+    orderType,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -227,6 +240,12 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
         prepAt.isAcceptableOrUnknown(data['prep_at']!, _prepAtMeta),
       );
     }
+    if (data.containsKey('order_type')) {
+      context.handle(
+        _orderTypeMeta,
+        orderType.isAcceptableOrUnknown(data['order_type']!, _orderTypeMeta),
+      );
+    }
     return context;
   }
 
@@ -285,6 +304,11 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}prep_at'],
       ),
+      orderType:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}order_type'],
+          )!,
     );
   }
 
@@ -315,6 +339,9 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
   /// (added in schema 7). Only [PosDatabase.setPrepStage] changes it.
   final String prepStage;
   final DateTime? prepAt;
+
+  /// dineIn/takeOut/pickUp/delivery (added in schema 8).
+  final String orderType;
   const OrderRow({
     required this.id,
     required this.number,
@@ -327,6 +354,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     this.staffId,
     required this.prepStage,
     this.prepAt,
+    required this.orderType,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -354,6 +382,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     if (!nullToAbsent || prepAt != null) {
       map['prep_at'] = Variable<DateTime>(prepAt);
     }
+    map['order_type'] = Variable<String>(orderType);
     return map;
   }
 
@@ -386,6 +415,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       prepStage: Value(prepStage),
       prepAt:
           prepAt == null && nullToAbsent ? const Value.absent() : Value(prepAt),
+      orderType: Value(orderType),
     );
   }
 
@@ -406,6 +436,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       staffId: serializer.fromJson<String?>(json['staffId']),
       prepStage: serializer.fromJson<String>(json['prepStage']),
       prepAt: serializer.fromJson<DateTime?>(json['prepAt']),
+      orderType: serializer.fromJson<String>(json['orderType']),
     );
   }
   @override
@@ -423,6 +454,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       'staffId': serializer.toJson<String?>(staffId),
       'prepStage': serializer.toJson<String>(prepStage),
       'prepAt': serializer.toJson<DateTime?>(prepAt),
+      'orderType': serializer.toJson<String>(orderType),
     };
   }
 
@@ -438,6 +470,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     Value<String?> staffId = const Value.absent(),
     String? prepStage,
     Value<DateTime?> prepAt = const Value.absent(),
+    String? orderType,
   }) => OrderRow(
     id: id ?? this.id,
     number: number ?? this.number,
@@ -450,6 +483,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     staffId: staffId.present ? staffId.value : this.staffId,
     prepStage: prepStage ?? this.prepStage,
     prepAt: prepAt.present ? prepAt.value : this.prepAt,
+    orderType: orderType ?? this.orderType,
   );
   OrderRow copyWithCompanion(OrdersCompanion data) {
     return OrderRow(
@@ -472,6 +506,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       staffId: data.staffId.present ? data.staffId.value : this.staffId,
       prepStage: data.prepStage.present ? data.prepStage.value : this.prepStage,
       prepAt: data.prepAt.present ? data.prepAt.value : this.prepAt,
+      orderType: data.orderType.present ? data.orderType.value : this.orderType,
     );
   }
 
@@ -488,7 +523,8 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
           ..write('voidReason: $voidReason, ')
           ..write('staffId: $staffId, ')
           ..write('prepStage: $prepStage, ')
-          ..write('prepAt: $prepAt')
+          ..write('prepAt: $prepAt, ')
+          ..write('orderType: $orderType')
           ..write(')'))
         .toString();
   }
@@ -506,6 +542,7 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     staffId,
     prepStage,
     prepAt,
+    orderType,
   );
   @override
   bool operator ==(Object other) =>
@@ -521,7 +558,8 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
           other.voidReason == this.voidReason &&
           other.staffId == this.staffId &&
           other.prepStage == this.prepStage &&
-          other.prepAt == this.prepAt);
+          other.prepAt == this.prepAt &&
+          other.orderType == this.orderType);
 }
 
 class OrdersCompanion extends UpdateCompanion<OrderRow> {
@@ -536,6 +574,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
   final Value<String?> staffId;
   final Value<String> prepStage;
   final Value<DateTime?> prepAt;
+  final Value<String> orderType;
   final Value<int> rowid;
   const OrdersCompanion({
     this.id = const Value.absent(),
@@ -549,6 +588,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     this.staffId = const Value.absent(),
     this.prepStage = const Value.absent(),
     this.prepAt = const Value.absent(),
+    this.orderType = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   OrdersCompanion.insert({
@@ -563,6 +603,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     this.staffId = const Value.absent(),
     this.prepStage = const Value.absent(),
     this.prepAt = const Value.absent(),
+    this.orderType = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        number = Value(number),
@@ -580,6 +621,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     Expression<String>? staffId,
     Expression<String>? prepStage,
     Expression<DateTime>? prepAt,
+    Expression<String>? orderType,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -594,6 +636,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
       if (staffId != null) 'staff_id': staffId,
       if (prepStage != null) 'prep_stage': prepStage,
       if (prepAt != null) 'prep_at': prepAt,
+      if (orderType != null) 'order_type': orderType,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -610,6 +653,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     Value<String?>? staffId,
     Value<String>? prepStage,
     Value<DateTime?>? prepAt,
+    Value<String>? orderType,
     Value<int>? rowid,
   }) {
     return OrdersCompanion(
@@ -624,6 +668,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
       staffId: staffId ?? this.staffId,
       prepStage: prepStage ?? this.prepStage,
       prepAt: prepAt ?? this.prepAt,
+      orderType: orderType ?? this.orderType,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -664,6 +709,9 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     if (prepAt.present) {
       map['prep_at'] = Variable<DateTime>(prepAt.value);
     }
+    if (orderType.present) {
+      map['order_type'] = Variable<String>(orderType.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -684,6 +732,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
           ..write('staffId: $staffId, ')
           ..write('prepStage: $prepStage, ')
           ..write('prepAt: $prepAt, ')
+          ..write('orderType: $orderType, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6382,6 +6431,7 @@ typedef $$OrdersTableCreateCompanionBuilder =
       Value<String?> staffId,
       Value<String> prepStage,
       Value<DateTime?> prepAt,
+      Value<String> orderType,
       Value<int> rowid,
     });
 typedef $$OrdersTableUpdateCompanionBuilder =
@@ -6397,6 +6447,7 @@ typedef $$OrdersTableUpdateCompanionBuilder =
       Value<String?> staffId,
       Value<String> prepStage,
       Value<DateTime?> prepAt,
+      Value<String> orderType,
       Value<int> rowid,
     });
 
@@ -6577,6 +6628,11 @@ class $$OrdersTableFilterComposer
 
   ColumnFilters<DateTime> get prepAt => $composableBuilder(
     column: $table.prepAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get orderType => $composableBuilder(
+    column: $table.orderType,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6794,6 +6850,11 @@ class $$OrdersTableOrderingComposer
     column: $table.prepAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get orderType => $composableBuilder(
+    column: $table.orderType,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$OrdersTableAnnotationComposer
@@ -6845,6 +6906,9 @@ class $$OrdersTableAnnotationComposer
 
   GeneratedColumn<DateTime> get prepAt =>
       $composableBuilder(column: $table.prepAt, builder: (column) => column);
+
+  GeneratedColumn<String> get orderType =>
+      $composableBuilder(column: $table.orderType, builder: (column) => column);
 
   Expression<T> orderLinesRefs<T extends Object>(
     Expression<T> Function($$OrderLinesTableAnnotationComposer a) f,
@@ -7043,6 +7107,7 @@ class $$OrdersTableTableManager
                 Value<String?> staffId = const Value.absent(),
                 Value<String> prepStage = const Value.absent(),
                 Value<DateTime?> prepAt = const Value.absent(),
+                Value<String> orderType = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion(
                 id: id,
@@ -7056,6 +7121,7 @@ class $$OrdersTableTableManager
                 staffId: staffId,
                 prepStage: prepStage,
                 prepAt: prepAt,
+                orderType: orderType,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7071,6 +7137,7 @@ class $$OrdersTableTableManager
                 Value<String?> staffId = const Value.absent(),
                 Value<String> prepStage = const Value.absent(),
                 Value<DateTime?> prepAt = const Value.absent(),
+                Value<String> orderType = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion.insert(
                 id: id,
@@ -7084,6 +7151,7 @@ class $$OrdersTableTableManager
                 staffId: staffId,
                 prepStage: prepStage,
                 prepAt: prepAt,
+                orderType: orderType,
                 rowid: rowid,
               ),
           withReferenceMapper:

@@ -27,6 +27,9 @@ class Orders extends Table {
   TextColumn get prepStage => text().withDefault(const Constant('queued'))();
   DateTimeColumn get prepAt => dateTime().nullable()();
 
+  /// dineIn/takeOut/pickUp/delivery (added in schema 8).
+  TextColumn get orderType => text().withDefault(const Constant('dineIn'))();
+
   @override
   Set<Column> get primaryKey => {id};
 }

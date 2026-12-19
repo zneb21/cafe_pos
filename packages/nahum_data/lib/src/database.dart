@@ -29,7 +29,7 @@ class PosDatabase extends _$PosDatabase {
   final BusinessDay businessDay;
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -55,6 +55,7 @@ class PosDatabase extends _$PosDatabase {
         // Orders from before the queue existed were made long ago.
         await customStatement("UPDATE orders SET prep_stage = 'done'");
       }
+      if (from < 8) await m.addColumn(orders, orders.orderType);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -183,6 +184,7 @@ class PosDatabase extends _$PosDatabase {
         payLater: Value(order.payLater?.name),
         voidReason: Value(order.voidReason),
         staffId: Value(order.staffId),
+        orderType: Value(order.type.name),
       ),
     );
 
@@ -796,6 +798,7 @@ class PosDatabase extends _$PosDatabase {
           discount: discounts[r.id],
           prepStage: PrepStage.values.byName(r.prepStage),
           prepAt: r.prepAt,
+          type: OrderType.values.byName(r.orderType),
         ),
     ];
   }
