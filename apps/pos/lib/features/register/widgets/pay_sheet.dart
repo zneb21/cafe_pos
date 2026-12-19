@@ -5,6 +5,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../../data/providers.dart';
+import '../../settings/settings_providers.dart';
 import '../payment.dart';
 
 /// Opens the payment sheet for [due]. Returns null if cancelled.
@@ -118,6 +119,46 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
               ],
             ),
             const SizedBox(height: NahumSpace.lg),
+            if (ref.watch(paymentQrsProvider).value?[_method.id]
+                case final qr?) ...[
+              OutlinedButton.icon(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (context) => Dialog(
+                    child: Padding(
+                      padding: const EdgeInsets.all(NahumSpace.lg),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Scan to pay with ${_method.name}  ·  '
+                            '${widget.due.format()}',
+                            style: text.titleLarge,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: NahumSpace.md),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: 360,
+                              maxHeight: 360,
+                            ),
+                            child: Image.memory(qr, fit: BoxFit.contain),
+                          ),
+                          const SizedBox(height: NahumSpace.md),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Done'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.qr_code_2),
+                label: Text('Show the ${_method.name} QR code'),
+              ),
+              const SizedBox(height: NahumSpace.md),
+            ],
             if (_isCash)
               ..._cashSection(context)
             else

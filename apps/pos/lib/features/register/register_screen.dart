@@ -4,6 +4,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
 import '../audit/activity_screen.dart';
+import '../backup/backup_screen.dart';
 import '../day/closing_screen.dart';
 import '../day/day_gate.dart';
 import '../expenses/expenses_screen.dart';
@@ -17,6 +18,7 @@ import '../reports/reports_screen.dart';
 import '../staff/staff_gate.dart';
 import '../tables/tables_screen.dart';
 import '../staff/staff_providers.dart';
+import '../settings/settings_screen.dart';
 import '../staff/staff_screen.dart';
 import '../unpaid/unpaid_screen.dart';
 import 'cart.dart';
@@ -485,6 +487,18 @@ class _MenuButton extends ConsumerWidget {
               onPressed: () => _open(context, const StaffScreen()),
               child: const Text('Staff'),
             ),
+          if (role?.canChangeSettings ?? false) ...[
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.settings_outlined),
+              onPressed: () => _open(context, const SettingsScreen()),
+              child: const Text('Settings'),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.backup_outlined),
+              onPressed: () => _open(context, const BackupScreen()),
+              child: const Text('Backups'),
+            ),
+          ],
           const Divider(),
           if (role?.canCloseDay ?? false)
             MenuItemButton(

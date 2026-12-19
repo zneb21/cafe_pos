@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 
+import '../settings/settings_providers.dart';
+
 /// The order being built at the register.
 final class CartState {
   const CartState({
@@ -10,6 +12,7 @@ final class CartState {
     this.type = OrderType.dineIn,
     this.editing,
     this.tableId,
+    this.vatStatus = VatStatus.vatRegistered,
   });
 
   final List<OrderLine> lines;
@@ -28,12 +31,16 @@ final class CartState {
   /// The table this order is for, if any.
   final String? tableId;
 
+  /// The café's VAT status, which decides how discounts are worked out.
+  /// An order being added to keeps the status it was made with.
+  final VatStatus vatStatus;
+
   bool get isEmpty => lines.isEmpty;
   int get itemCount => lines.fold(0, (n, l) => n + l.quantity);
 
   /// Before any discount.
   Money get subtotal => Money.sum(lines.map((l) => l.total));
-  BillTotals get bill => billFor(lines, discount);
+  BillTotals get bill => billFor(lines, discount, vatStatus: vatStatus);
 
   /// What the customer pays.
   Money get total => bill.amountDue;
@@ -50,6 +57,7 @@ final class CartState {
     type: type ?? this.type,
     editing: editing,
     tableId: tableId,
+    vatStatus: vatStatus,
   );
 }
 
@@ -57,7 +65,26 @@ final cartProvider = NotifierProvider<Cart, CartState>(Cart.new);
 
 class Cart extends Notifier<CartState> {
   @override
-  CartState build() => const CartState();
+  CartState build() {
+    ref.listen(cafeSettingsProvider, (_, next) {
+      final v = next.value?.vatStatus;
+      if (v != null && state.editing == null && v != state.vatStatus) {
+        state = CartState(
+          lines: state.lines,
+          discount: state.discount,
+          customerName: state.customerName,
+          type: state.type,
+          tableId: state.tableId,
+          vatStatus: v,
+        );
+      }
+    });
+    return CartState(vatStatus: _vat);
+  }
+
+  VatStatus get _vat =>
+      ref.read(cafeSettingsProvider).value?.vatStatus ??
+      VatStatus.vatRegistered;
 
   /// Adds a line, or bumps the quantity of an identical one already there,
   /// so tapping the same latte twice shows "2 ×" instead of two rows.
@@ -98,7 +125,7 @@ class Cart extends Notifier<CartState> {
     _dropItemDiscount();
   }
 
-  void clear() => state = const CartState();
+  void clear() => state = CartState(vatStatus: _vat);
 
   /// Puts back a cart that was cleared, for Undo.
   void restore(CartState saved) => state = saved;
@@ -123,11 +150,15 @@ class Cart extends Notifier<CartState> {
     type: order.type,
     editing: order,
     tableId: order.tableId,
+    vatStatus: order.vatStatus,
   );
 
   /// Starts a new dine-in order for a table.
-  void startForTable(String tableId) =>
-      state = CartState(type: OrderType.dineIn, tableId: tableId);
+  void startForTable(String tableId) => state = CartState(
+    type: OrderType.dineIn,
+    tableId: tableId,
+    vatStatus: _vat,
+  );
 
   /// Line positions shift when a line is removed or put back, so a
   /// discount tied to particular items no longer fits and is dropped.

@@ -89,6 +89,7 @@ class Checkout {
         customerName: cart.customerName,
         type: cart.type,
         tableId: cart.tableId,
+        vatStatus: cart.vatStatus,
       );
     }
     // New items need making, even if the first ones were already served.
@@ -113,6 +114,7 @@ class Checkout {
       prepAt: editing.prepAt,
       type: cart.type,
       tableId: editing.tableId,
+      vatStatus: editing.vatStatus,
     );
   }
 
