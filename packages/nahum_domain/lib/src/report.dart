@@ -1,3 +1,4 @@
+import 'business_day.dart';
 import 'discount.dart';
 import 'expense.dart';
 import 'menu.dart';
@@ -67,7 +68,8 @@ final class SalesReport {
   /// Hour of day (0–23) → sales.
   final Map<int, Money> byHour = {};
 
-  /// Day (midnight) → sales.
+  /// Business day (its date at midnight) → sales. A sale at 2 AM counts
+  /// on the day before, like the books.
   final Map<DateTime, Money> byDay = {};
 
   /// Payment method name → amount paid, for this period's orders.
@@ -111,6 +113,7 @@ final class SalesReport {
     required Iterable<Order> orders,
     Iterable<Refund> refunds = const [],
     Iterable<Expense> expenses = const [],
+    BusinessDay businessDay = const BusinessDay(),
   }) {
     bool inRange(DateTime t) => !t.isBefore(start) && t.isBefore(end);
     final r =
@@ -136,11 +139,7 @@ final class SalesReport {
       r.unpaid += o.balance;
       final hour = o.createdAt.hour;
       r.byHour[hour] = (r.byHour[hour] ?? Money.zero) + o.total;
-      final day = DateTime(
-        o.createdAt.year,
-        o.createdAt.month,
-        o.createdAt.day,
-      );
+      final day = businessDay.dateOf(o.createdAt);
       r.byDay[day] = (r.byDay[day] ?? Money.zero) + o.total;
       if (o.staffId != null) {
         final s = r.byStaff[o.staffId!];

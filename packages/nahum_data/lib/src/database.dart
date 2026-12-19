@@ -678,6 +678,7 @@ class PosDatabase extends _$PosDatabase {
           ),
       ],
       expenses: await expensesBetween(start, end),
+      businessDay: businessDay,
     );
   }
 
@@ -686,8 +687,9 @@ class PosDatabase extends _$PosDatabase {
   /// How many orders are saved, to describe a backup.
   Future<int> orderCount() async {
     final count = orders.id.count();
-    return (await (selectOnly(orders)..addColumns([count])).getSingle())
-            .read(count) ??
+    return (await (selectOnly(orders)..addColumns([count])).getSingle()).read(
+          count,
+        ) ??
         0;
   }
 
