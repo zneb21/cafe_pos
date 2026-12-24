@@ -414,10 +414,11 @@ class AmountRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(child: Text(label, style: text.titleLarge)),
         const SizedBox(width: NahumSpace.md),
-        Expanded(
+        Flexible(
           flex: 2,
           child: FittedBox(
             fit: BoxFit.scaleDown,
@@ -434,6 +435,27 @@ class AmountRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The main button of a form, in the top bar with room around it.
+class BarSave extends StatelessWidget {
+  const BarSave({super.key, required this.onPressed, this.label = 'Save'});
+
+  final VoidCallback? onPressed;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: NahumSpace.md),
+    child: FilledButton(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(72, NahumTargets.min),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+      ),
+      onPressed: onPressed,
+      child: Text(label),
+    ),
+  );
 }
 
 /// An action in the top bar: words where they fit, an icon on phones so
