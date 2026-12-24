@@ -6,28 +6,57 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../../data/providers.dart';
 import '../../settings/settings_providers.dart';
+import '../../customers/customer_providers.dart';
 import '../payment.dart';
+import 'held_picker.dart';
 
 /// Opens the payment sheet for [due]. Returns null if cancelled.
+///
+/// A [deposit] is used first, then store credit of [customerId] or a
+/// voucher if the cashier picks them. [forLater] takes money that is not
+/// for an order yet: it cannot be paid with other held money. [photos]
+/// offers to keep a picture of the customer's receipt.
 Future<PaymentResult?> showPaySheet(
   BuildContext context, {
   required Money due,
   List<PaymentMethod> methods = PaymentMethod.defaults,
+  String? customerId,
+  HeldAccount? deposit,
+  bool forLater = false,
+  bool photos = true,
 }) {
   return showModalBottomSheet<PaymentResult>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     constraints: const BoxConstraints(maxWidth: 560),
-    builder: (_) => _PaySheet(due: due, methods: methods),
+    builder: (_) => _PaySheet(
+      due: due,
+      methods: methods,
+      customerId: customerId,
+      deposit: deposit,
+      forLater: forLater,
+      photos: photos && !forLater,
+    ),
   );
 }
 
 class _PaySheet extends ConsumerStatefulWidget {
-  const _PaySheet({required this.due, required this.methods});
+  const _PaySheet({
+    required this.due,
+    required this.methods,
+    required this.customerId,
+    required this.deposit,
+    required this.forLater,
+    required this.photos,
+  });
 
   final Money due;
   final List<PaymentMethod> methods;
+  final String? customerId;
+  final HeldAccount? deposit;
+  final bool forLater;
+  final bool photos;
 
   @override
   ConsumerState<_PaySheet> createState() => _PaySheetState();
@@ -35,7 +64,11 @@ class _PaySheet extends ConsumerStatefulWidget {
 
 class _PaySheetState extends ConsumerState<_PaySheet> {
   late PaymentMethod _method = widget.methods.first;
-  late Money _received = widget.due;
+  late final List<({HeldAccount account, Money amount})> _held = [
+    if (widget.deposit case final d? when d.balance > Money.zero)
+      _share(d, widget.due),
+  ];
+  late Money _received = _due;
   final _cashField = TextEditingController();
   final _refField = TextEditingController();
   Uint8List? _photo;
@@ -50,7 +83,40 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
   }
 
   bool get _isCash => _method.kind == PaymentKind.cash;
-  Money get _change => _received - widget.due;
+
+  /// What is left to pay after vouchers, credit and deposits.
+  Money get _due => widget.due - Money.sum(_held.map((h) => h.amount));
+  Money get _change => _received - _due;
+
+  static ({HeldAccount account, Money amount}) _share(
+    HeldAccount account,
+    Money due,
+  ) =>
+      (account: account, amount: account.balance < due ? account.balance : due);
+
+  void _use(HeldAccount account) {
+    if (_due.isZero || _held.any((h) => h.account.id == account.id)) return;
+    setState(() {
+      _held.add(_share(account, _due));
+      _resetReceived();
+    });
+  }
+
+  void _stopUsing(HeldAccount account) => setState(() {
+    _held.removeWhere((h) => h.account.id == account.id);
+    _resetReceived();
+  });
+
+  void _resetReceived() {
+    _cashField.clear();
+    _received = _due;
+  }
+
+  Future<void> _useVoucher() async {
+    final voucher = await askVoucher(context);
+    if (voucher != null && mounted) _use(voucher);
+  }
+
   bool get _canFinish => !_isCash || !_change.isNegative;
 
   Future<void> _takePhoto() async {
@@ -80,9 +146,10 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
       context,
       PaymentResult(
         method: _method,
-        received: _isCash ? _received : widget.due,
+        received: _isCash ? _received : _due,
         reference: _isCash || reference.isEmpty ? null : reference,
         photo: _isCash ? null : _photo,
+        held: List.of(_held),
       ),
     );
   }
@@ -90,6 +157,17 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final covered = _due.isZero;
+    // Only for an order paid at the counter.
+    final canUseHeld = !widget.forLater && widget.methods.length > 1;
+    final credit = widget.customerId == null || !canUseHeld
+        ? null
+        : ref.watch(creditProvider(widget.customerId!)).value;
+    final offerCredit =
+        credit != null && !_held.any((h) => h.account.id == credit.id);
+    final offerVoucher =
+        canUseHeld &&
+        (ref.watch(vouchersProvider).value ?? const []).isNotEmpty;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -104,70 +182,101 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
           children: [
             Text('Amount due', style: text.titleMedium),
             Text(widget.due.format(), style: text.displayMedium!.tabular),
+            if (_held.isNotEmpty) ...[
+              const SizedBox(height: NahumSpace.sm),
+              HeldUsed(used: _held, onRemove: _stopUsing),
+              const SizedBox(height: NahumSpace.sm),
+              AmountRow('Left to pay', _due.format()),
+            ],
+            if (!covered && (offerCredit || offerVoucher)) ...[
+              const SizedBox(height: NahumSpace.sm),
+              Wrap(
+                spacing: NahumSpace.sm,
+                runSpacing: NahumSpace.sm,
+                children: [
+                  if (offerCredit)
+                    OutlinedButton.icon(
+                      onPressed: () => _use(credit),
+                      icon: const Icon(Icons.savings_outlined),
+                      label: Text(
+                        'Use ${credit.balance.format()} store credit',
+                      ),
+                    ),
+                  if (offerVoucher)
+                    OutlinedButton.icon(
+                      onPressed: _useVoucher,
+                      icon: const Icon(Icons.card_giftcard),
+                      label: const Text('Gift voucher'),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: NahumSpace.lg),
-            Wrap(
-              spacing: NahumSpace.sm,
-              runSpacing: NahumSpace.sm,
-              children: [
-                for (final m in widget.methods)
-                  ChoiceChip(
-                    label: Text(m.name),
-                    selected: m.id == _method.id,
-                    showCheckmark: false,
-                    onSelected: (_) => setState(() => _method = m),
-                  ),
-              ],
-            ),
-            const SizedBox(height: NahumSpace.lg),
-            if (ref.watch(paymentQrsProvider).value?[_method.id]
-                case final qr?) ...[
-              OutlinedButton.icon(
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (context) => Dialog(
-                    child: Padding(
-                      padding: const EdgeInsets.all(NahumSpace.lg),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Scan to pay with ${_method.name}  ·  '
-                            '${widget.due.format()}',
-                            style: text.titleLarge,
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: NahumSpace.md),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxWidth: 360,
-                              maxHeight: 360,
+            if (!covered) ...[
+              Wrap(
+                spacing: NahumSpace.sm,
+                runSpacing: NahumSpace.sm,
+                children: [
+                  for (final m in widget.methods)
+                    ChoiceChip(
+                      label: Text(m.name),
+                      selected: m.id == _method.id,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _method = m),
+                    ),
+                ],
+              ),
+              const SizedBox(height: NahumSpace.lg),
+              if (ref.watch(paymentQrsProvider).value?[_method.id]
+                  case final qr?) ...[
+                OutlinedButton.icon(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (context) => Dialog(
+                      child: Padding(
+                        padding: const EdgeInsets.all(NahumSpace.lg),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Scan to pay with ${_method.name}  ·  '
+                              '${_due.format()}',
+                              style: text.titleLarge,
+                              textAlign: TextAlign.center,
                             ),
-                            child: Image.memory(qr, fit: BoxFit.contain),
-                          ),
-                          const SizedBox(height: NahumSpace.md),
-                          FilledButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text('Done'),
-                          ),
-                        ],
+                            const SizedBox(height: NahumSpace.md),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxWidth: 360,
+                                maxHeight: 360,
+                              ),
+                              child: Image.memory(qr, fit: BoxFit.contain),
+                            ),
+                            const SizedBox(height: NahumSpace.md),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('Done'),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
+                  icon: const Icon(Icons.qr_code_2),
+                  label: Text('Show the ${_method.name} QR code'),
                 ),
-                icon: const Icon(Icons.qr_code_2),
-                label: Text('Show the ${_method.name} QR code'),
-              ),
-              const SizedBox(height: NahumSpace.md),
+                const SizedBox(height: NahumSpace.md),
+              ],
+              if (_isCash)
+                ..._cashSection(context)
+              else
+                ..._onlineSection(context),
+              const SizedBox(height: NahumSpace.lg),
             ],
-            if (_isCash)
-              ..._cashSection(context)
-            else
-              ..._onlineSection(context),
-            const SizedBox(height: NahumSpace.lg),
             FilledButton(
               autofocus: true,
-              onPressed: _canFinish ? _finish : null,
-              child: const Text('Complete sale'),
+              onPressed: covered || _canFinish ? _finish : null,
+              child: Text(widget.forLater ? 'Take the money' : 'Complete sale'),
             ),
           ],
         ),
@@ -185,7 +294,7 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
         spacing: NahumSpace.sm,
         runSpacing: NahumSpace.sm,
         children: [
-          for (final (i, amount) in quickCashAmounts(widget.due).indexed)
+          for (final (i, amount) in quickCashAmounts(_due).indexed)
             ChoiceChip(
               label: Text(i == 0 ? 'Exact' : amount.format()),
               selected: _received == amount && _cashField.text.isEmpty,
@@ -207,11 +316,10 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
         decoration: const InputDecoration(
           labelText: 'Other amount',
           prefixText: '₱ ',
-          border: OutlineInputBorder(),
         ),
         onChanged: (v) => setState(() {
           final pesos = double.tryParse(v);
-          _received = pesos == null ? widget.due : Money((pesos * 100).round());
+          _received = pesos == null ? _due : Money((pesos * 100).round());
         }),
       ),
       const SizedBox(height: NahumSpace.lg),
@@ -231,7 +339,7 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
     return [
       Text(
         'Check the payment on the customer\'s phone. '
-        'A reference and a photo are optional.',
+        '${!widget.photos ? 'A reference is' : 'A reference and a photo are'} optional.',
         style: text.bodyMedium,
       ),
       const SizedBox(height: NahumSpace.md),
@@ -240,11 +348,13 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
         textInputAction: TextInputAction.done,
         decoration: const InputDecoration(
           labelText: 'Reference number (optional)',
-          border: OutlineInputBorder(),
         ),
       ),
       const SizedBox(height: NahumSpace.md),
-      if (_photo == null)
+      // Photos are kept with one order's payment.
+      if (!widget.photos)
+        const SizedBox.shrink()
+      else if (_photo == null)
         OutlinedButton.icon(
           onPressed: _takingPhoto ? null : _takePhoto,
           icon: Icon(

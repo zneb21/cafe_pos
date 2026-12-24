@@ -52,19 +52,30 @@ QuickPicks quickPicks(WidgetRef ref, MenuCatalog menu) => QuickPicks(
 /// [order]'s lines as today's menu sells them: current prices, leaving out
 /// what is sold out or gone. Notes were for that customer, so they stay out.
 List<OrderLine> sameAgain(Order order, MenuCatalog menu) => [
-  for (final l in order.lines)
-    if (menu.item(l.item.id) case final item? when item.canSell)
-      if (item.variants
-              .where((v) => v.id == l.variant.id && !v.soldOut)
-              .firstOrNull
-          case final variant?)
-        OrderLine(
-          item: item,
-          variant: variant,
-          modifiers: todaysModifiers(l, menu.groupsFor(item)),
-          quantity: l.quantity,
-        ),
+  for (final l in order.lines) ?todaysLine(l, menu),
 ];
+
+/// [line] as today's menu sells it, or null if it is not on sale. The note
+/// is left out unless [withNote].
+OrderLine? todaysLine(
+  OrderLine line,
+  MenuCatalog menu, {
+  bool withNote = false,
+}) {
+  final item = menu.item(line.item.id);
+  if (item == null || !item.canSell) return null;
+  final variant = item.variants
+      .where((v) => v.id == line.variant.id && !v.soldOut)
+      .firstOrNull;
+  if (variant == null) return null;
+  return OrderLine(
+    item: item,
+    variant: variant,
+    modifiers: todaysModifiers(line, menu.groupsFor(item)),
+    quantity: line.quantity,
+    note: withNote ? line.note : null,
+  );
+}
 
 /// The extras on [line] that [groups] still offers.
 List<Modifier> todaysModifiers(OrderLine line, List<ModifierGroup> groups) {

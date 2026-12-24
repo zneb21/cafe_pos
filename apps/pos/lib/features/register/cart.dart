@@ -15,7 +15,9 @@ final class CartState {
     this.lines = const [],
     this.discount,
     this.customerName,
+    this.customerId,
     this.type = OrderType.dineIn,
+    this.channel,
     this.editing,
     this.tableId,
     this.vatStatus = VatStatus.vatRegistered,
@@ -29,7 +31,13 @@ final class CartState {
   /// Who to call when it is ready. Optional.
   final String? customerName;
 
+  /// The regular this order is for, if they are in the list.
+  final String? customerId;
+
   final OrderType type;
+
+  /// The delivery app it came through. The lines have its prices.
+  final String? channel;
 
   /// A saved, unpaid order being added to. Null for a new order.
   final Order? editing;
@@ -55,12 +63,16 @@ final class CartState {
     List<OrderLine>? lines,
     OrderDiscount? Function()? discount,
     String? Function()? customerName,
+    String? Function()? customerId,
     OrderType? type,
+    String? Function()? channel,
   }) => CartState(
     lines: lines ?? this.lines,
     discount: discount == null ? this.discount : discount(),
     customerName: customerName == null ? this.customerName : customerName(),
+    customerId: customerId == null ? this.customerId : customerId(),
     type: type ?? this.type,
+    channel: channel == null ? this.channel : channel(),
     editing: editing,
     tableId: tableId,
     vatStatus: vatStatus,
@@ -79,7 +91,9 @@ class Cart extends Notifier<CartState> {
           lines: state.lines,
           discount: state.discount,
           customerName: state.customerName,
+          customerId: state.customerId,
           type: state.type,
+          channel: state.channel,
           tableId: state.tableId,
           vatStatus: v,
         );
@@ -91,8 +105,18 @@ class Cart extends Notifier<CartState> {
 
   @override
   set state(CartState next) {
-    super.state = next;
-    unawaited(_keepDraft(next));
+    super.state = _refitFreeDrink(next);
+    unawaited(_keepDraft(super.state));
+  }
+
+  /// A free drink is the dearest one on the order, whatever is added or
+  /// taken off later. With no drink left there is nothing to give.
+  static CartState _refitFreeDrink(CartState cart) {
+    final d = cart.discount;
+    if (d is! ManualDiscount || !d.kind.isFreeDrink) return cart;
+    final now = freeDrink(cart.lines, d.kind);
+    if (now?.amount == d.amount && now?.reason == d.reason) return cart;
+    return cart.copyWith(discount: () => now);
   }
 
   /// Every change is saved, so an order survives the app or the device
@@ -201,17 +225,46 @@ class Cart extends Notifier<CartState> {
     final trimmed = name?.trim();
     state = state.copyWith(
       customerName: () => trimmed == null || trimmed.isEmpty ? null : trimmed,
+      customerId: () => null,
+      discount: _withoutCard,
     );
   }
 
-  void setType(OrderType type) => state = state.copyWith(type: type);
+  /// Puts a regular on the order.
+  void setCustomer(Customer customer) {
+    final same = customer.id == state.customerId;
+    state = state.copyWith(
+      customerName: () => customer.name,
+      customerId: () => customer.id,
+      discount: same ? null : _withoutCard,
+    );
+  }
+
+  /// A free drink belongs to one person's card, not to the order.
+  OrderDiscount? _withoutCard() => switch (state.discount) {
+    ManualDiscount(:final kind) when kind.isFreeDrink => null,
+    final other => other,
+  };
+
+  /// Changes the order type. For a delivery app, [app], or back from one,
+  /// the lines take the prices on [menu], which is at counter prices.
+  void setType(OrderType type, {DeliveryApp? app, MenuCatalog? menu}) {
+    var lines = state.lines;
+    if (app?.name != state.channel && menu != null) {
+      final prices = app == null ? menu : app.onMenu(menu);
+      lines = [for (final l in lines) repriced(l, prices)];
+    }
+    state = state.copyWith(type: type, channel: () => app?.name, lines: lines);
+  }
 
   /// Loads a saved, unpaid order so items can be added to it.
   void resume(Order order) => state = CartState(
     lines: order.lines,
     discount: order.discount,
     customerName: order.customerName,
+    customerId: order.customerId,
     type: order.type,
+    channel: order.channel,
     editing: order,
     tableId: order.tableId,
     vatStatus: order.vatStatus,

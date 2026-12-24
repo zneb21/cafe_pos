@@ -4,35 +4,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
-import '../audit/activity_screen.dart';
-import '../backup/backup_screen.dart';
-import '../day/closing_screen.dart';
 import '../day/day_gate.dart';
-import '../expenses/expenses_screen.dart';
-import '../history/history_screen.dart';
-import '../menu_admin/menu_admin_screen.dart';
-import '../money/money_screen.dart';
-import '../payments/payment_photos_screen.dart';
 import '../queue/queue_providers.dart';
 import '../queue/queue_dock.dart';
 import '../queue/queue_screen.dart';
-import '../reports/reports_screen.dart';
 import '../staff/staff_gate.dart';
-import '../tables/tables_screen.dart';
 import '../stock/stock_providers.dart';
-import '../stock/stock_screen.dart';
-import '../staff/staff_providers.dart';
-import '../settings/settings_screen.dart';
 import '../setup/setup_wizard.dart';
-import '../staff/staff_screen.dart';
 import '../unpaid/unpaid_screen.dart';
 import 'cart.dart';
 import 'checkout.dart';
 import 'menu_provider.dart';
+import 'more_panel.dart';
 import 'quick_picks.dart';
 import 'widgets/cart_panel.dart';
 import 'widgets/item_builder_sheet.dart';
 import 'widgets/menu_browser.dart';
+import '../customers/customer_providers.dart';
+import '../settings/settings_providers.dart';
+import '../shelf/shelf_providers.dart';
+import 'payment.dart';
+import 'widgets/pay_later_dialog.dart';
 import 'widgets/pay_sheet.dart';
 import 'widgets/sale_done_dialog.dart';
 import 'split_bill_screen.dart';
@@ -51,14 +43,20 @@ class RegisterScreen extends ConsumerWidget {
     final menu = ref.watch(menuProvider);
     // Selling never waits for stock, nor stops if it cannot be read.
     final book = ref.watch(recipeBookProvider).value ?? const RecipeBook();
+    final shelf = ref.watch(shelfProvider).value ?? const <ShelfItem>[];
+    final app = _app(ref, ref.watch(cartProvider.select((c) => c.channel)));
     return Scaffold(
       body: SafeArea(
         child: StaffGate(
           child: SetupGate(
             child: DayGate(
               child: menu.when(
-                data: (catalog) =>
-                    _RegisterLayout(catalog: book.asSold(catalog)),
+                data: (catalog) {
+                  final sold = withShelf(book.asSold(catalog), shelf);
+                  return _RegisterLayout(
+                    catalog: app == null ? sold : app.onMenu(sold),
+                  );
+                },
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, s) => LoadProblem(
                   'Could not load the menu.',
@@ -74,6 +72,13 @@ class RegisterScreen extends ConsumerWidget {
     );
   }
 }
+
+/// The delivery app called [name], as set now.
+DeliveryApp? _app(WidgetRef ref, String? name) => name == null
+    ? null
+    : (ref.watch(cafeSettingsProvider).value?.deliveryApps ?? const [])
+          .where((a) => a.name == name)
+          .firstOrNull;
 
 class _RegisterLayout extends ConsumerWidget {
   const _RegisterLayout({required this.catalog});
@@ -201,6 +206,8 @@ class _RegisterLayout extends ConsumerWidget {
     WidgetRef ref,
     MenuItem item,
   ) async {
+    // Beans and books are looked after on their own screen.
+    if (item.categoryId == ShelfItem.categoryId) return;
     final editor = ref.read(menuEditorProvider);
     final outOfStock = !item.soldOut && item.variants.every((v) => v.soldOut);
     final change = await showDialog<Future<void> Function()>(
@@ -255,7 +262,19 @@ class _RegisterLayout extends ConsumerWidget {
 
   Future<void> _pay(BuildContext context, WidgetRef ref) async {
     final cart = ref.read(cartProvider);
-    final result = await showPaySheet(context, due: cart.total);
+    final app = (ref.read(cafeSettingsProvider).value?.deliveryApps ?? const [])
+        .where((a) => a.name == cart.channel)
+        .firstOrNull;
+    // A free drink or a full discount: nothing to collect.
+    final result = cart.total.isZero
+        ? const PaymentResult(method: PaymentMethod.cash, received: Money.zero)
+        : await showPaySheet(
+            context,
+            due: cart.total,
+            customerId: cart.customerId,
+            // Paid in the delivery app, not at the counter.
+            methods: app == null ? PaymentMethod.defaults : [app.method],
+          );
     if (result == null || !context.mounted) return;
 
     final Sale sale;
@@ -282,6 +301,7 @@ class _RegisterLayout extends ConsumerWidget {
   /// Saves the order and opens it to be paid part by part.
   Future<void> _split(BuildContext context, WidgetRef ref) async {
     final cart = ref.read(cartProvider);
+    if (cart.total.isZero) return _pay(context, ref);
     final Order order;
     try {
       order = await ref
@@ -309,18 +329,43 @@ class _RegisterLayout extends ConsumerWidget {
   }
 
   Future<void> _payLater(BuildContext context, WidgetRef ref) async {
+    if (ref.read(cartProvider).total.isZero) return _pay(context, ref);
     final editing = ref.read(cartProvider).editing;
     // Adding to a saved order keeps its name: no need to ask again.
-    final name = editing?.customerName != null
-        ? ref.read(cartProvider).customerName ?? editing!.customerName
-        : await askPayLaterName(
+    final id = ref.read(cartProvider).customerId;
+    final card = id == null
+        ? null
+        : await ref.read(customerCardProvider(id).future);
+    if (!context.mounted) return;
+    if (editing?.payLater == PayLater.account && card != null) {
+      final refused = card.customer.cannotCharge(
+        ref.read(cartProvider).total - editing!.total,
+        owed: card.owed,
+      );
+      if (refused != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(refused)));
+        return;
+      }
+    }
+    final choice = editing?.customerName != null
+        ? (
+            name: ref.read(cartProvider).customerName ?? editing!.customerName!,
+            kind: editing?.payLater ?? PayLater.tab,
+          )
+        : await askPayLater(
             context,
+            amount: ref.read(cartProvider).total,
             initial: ref.read(cartProvider).customerName,
+            card: card,
           );
-    if (name == null || !context.mounted) return;
+    if (choice == null || !context.mounted) return;
     final cart = ref.read(cartProvider);
     try {
-      final order = await ref.read(checkoutProvider).saveForLater(cart, name);
+      final order = await ref
+          .read(checkoutProvider)
+          .saveForLater(cart, choice.name, kind: choice.kind);
       ref.read(cartProvider.notifier).clear();
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -617,146 +662,19 @@ class _UnpaidButton extends ConsumerWidget {
   }
 }
 
-/// Everything beyond the register, in one menu so the top bar stays calm.
-class _MenuButton extends ConsumerWidget {
+/// Everything beyond the register, in one panel so the top bar stays calm.
+class _MenuButton extends StatelessWidget {
   const _MenuButton();
 
-  void _open(BuildContext context, Widget screen) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => screen));
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(currentStaffProvider);
-    final role = me?.role;
-    return Padding(
-      padding: const EdgeInsets.only(right: NahumSpace.sm),
-      child: MenuAnchor(
-        builder: (context, controller, _) => IconButton(
-          tooltip: 'Menu',
-          icon: const Icon(Icons.menu),
-          onPressed: () =>
-              controller.isOpen ? controller.close() : controller.open(),
-        ),
-        menuChildren: [
-          if (me != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                NahumSpace.md,
-                NahumSpace.sm,
-                NahumSpace.md,
-                NahumSpace.sm,
-              ),
-              child: Text(
-                '${me.name}  ·  ${me.role.label}',
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-            ),
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.table_restaurant_outlined),
-            onPressed: () => _open(context, const TablesScreen()),
-            child: const Text('Tables'),
-          ),
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.history),
-            onPressed: () => _open(context, const HistoryScreen()),
-            child: const Text('Orders'),
-          ),
-          if (role?.canSeeMoney ?? false)
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.payments_outlined),
-              onPressed: () => _open(context, const MoneyScreen()),
-              child: const Text('Money'),
-            ),
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.receipt_long_outlined),
-            onPressed: () => _open(context, const UnpaidScreen()),
-            child: const Text('Unpaid orders'),
-          ),
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.photo_library_outlined),
-            onPressed: () => _open(context, const PaymentPhotosScreen()),
-            child: const Text('Payment photos'),
-          ),
-          if (role?.canUseStock ?? false)
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.inventory_2_outlined),
-              onPressed: () => _open(context, const StockScreen()),
-              child: const _StockLabel(),
-            ),
-          if (role?.canSeeReports ?? false) ...[
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.insights_outlined),
-              onPressed: () => _open(context, const ReportsScreen()),
-              child: const Text('Reports'),
-            ),
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.receipt_outlined),
-              onPressed: () => _open(context, const ExpensesScreen()),
-              child: const Text('Expenses'),
-            ),
-          ],
-          if (role?.canSeeMoney ?? false)
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.manage_search),
-              onPressed: () => _open(context, const ActivityScreen()),
-              child: const Text('Activity'),
-            ),
-          if (role?.canEditMenu ?? false)
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.restaurant_menu),
-              onPressed: () => _open(context, const MenuAdminScreen()),
-              child: const Text('Menu'),
-            ),
-          if (role?.canManageStaff ?? false)
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.badge_outlined),
-              onPressed: () => _open(context, const StaffScreen()),
-              child: const Text('Staff'),
-            ),
-          if (role?.canChangeSettings ?? false) ...[
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.settings_outlined),
-              onPressed: () => _open(context, const SettingsScreen()),
-              child: const Text('Settings'),
-            ),
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.backup_outlined),
-              onPressed: () => _open(context, const BackupScreen()),
-              child: const Text('Backups'),
-            ),
-          ],
-          const Divider(),
-          if (role?.canCloseDay ?? false)
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.nightlight_outlined),
-              onPressed: () => _open(context, const ClosingScreen()),
-              child: const Text('Close the day'),
-            ),
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.lock_outline),
-            onPressed: ref.read(currentStaffProvider.notifier).lock,
-            child: const Text('Lock'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Stock", with how many things are running low.
-class _StockLabel extends ConsumerWidget {
-  const _StockLabel();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final low = ref.watch(
-      recipeBookProvider.select(
-        (b) => b.value?.ingredients.values.where((i) => i.isLow).length ?? 0,
-      ),
-    );
-    return Text(low == 0 ? 'Stock' : 'Stock  ·  $low low');
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: NahumSpace.sm),
+    child: IconButton(
+      tooltip: 'Menu',
+      icon: const Icon(Icons.menu),
+      onPressed: () => showMorePanel(context),
+    ),
+  );
 }
 
 class _SearchBar extends ConsumerStatefulWidget {

@@ -293,20 +293,14 @@ class _DiscountSheetState extends State<_DiscountSheet> {
         const SizedBox(height: NahumSpace.sm),
         TextField(
           controller: h.id,
-          decoration: InputDecoration(
-            labelText: '${h.type.code} ID number',
-            border: const OutlineInputBorder(),
-          ),
+          decoration: InputDecoration(labelText: '${h.type.code} ID number'),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: NahumSpace.sm),
         TextField(
           controller: h.name,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Name on the ID',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'Name on the ID'),
           onChanged: (_) => setState(() {}),
         ),
       ],
@@ -407,7 +401,7 @@ class _DiscountSheetState extends State<_DiscountSheet> {
         spacing: NahumSpace.sm,
         runSpacing: NahumSpace.sm,
         children: [
-          for (final k in ManualDiscountKind.values)
+          for (final k in ManualDiscountKind.chosen)
             ChoiceChip(
               label: Text(k.label),
               selected: _manualKind == k,
@@ -432,7 +426,6 @@ class _DiscountSheetState extends State<_DiscountSheet> {
                 labelText: _percent ? 'Percent off' : 'Amount off',
                 prefixText: _percent ? null : '₱ ',
                 suffixText: _percent ? '%' : null,
-                border: const OutlineInputBorder(),
               ),
               onChanged: (_) => setState(() {}),
             ),
@@ -456,7 +449,6 @@ class _DiscountSheetState extends State<_DiscountSheet> {
         decoration: const InputDecoration(
           labelText: 'Reason',
           hintText: 'e.g. Opening week promo',
-          border: OutlineInputBorder(),
         ),
         onChanged: (_) => setState(() {}),
       ),

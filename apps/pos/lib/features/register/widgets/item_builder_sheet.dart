@@ -183,7 +183,6 @@ class _ItemBuilderState extends State<_ItemBuilder> {
                       labelText: 'Note (optional)',
                       hintText: 'e.g. separate the sauce',
                       counterText: '',
-                      border: OutlineInputBorder(),
                     ),
                   ),
                 ],

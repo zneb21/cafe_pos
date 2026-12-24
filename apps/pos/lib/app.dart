@@ -69,6 +69,22 @@ class _NahumPosAppState extends ConsumerState<NahumPosApp>
       },
       highContrastTheme: NahumTheme.highContrast(),
       home: const RegisterScreen(),
+      // On a wide screen a message floats over the menu, never over the
+      // Pay buttons on the right.
+      builder: (context, child) {
+        final width = MediaQuery.sizeOf(context).width;
+        if (width < 960) return child!;
+        final theme = Theme.of(context);
+        return Theme(
+          data: theme.copyWith(
+            snackBarTheme: theme.snackBarTheme.copyWith(
+              behavior: SnackBarBehavior.floating,
+              width: (width - 800).clamp(300, 440),
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
   }
 }

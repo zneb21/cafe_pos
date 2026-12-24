@@ -9,6 +9,7 @@ final class PaymentResult {
     required this.received,
     this.reference,
     this.photo,
+    this.held = const [],
   });
 
   final PaymentMethod method;
@@ -21,6 +22,12 @@ final class PaymentResult {
 
   /// Optional photo of the customer's receipt.
   final Uint8List? photo;
+
+  /// Vouchers, store credit or a deposit used first. [method] pays only
+  /// what they leave.
+  final List<({HeldAccount account, Money amount})> held;
+
+  Money get heldTotal => Money.sum(held.map((h) => h.amount));
 }
 
 /// Suggested cash amounts for a bill: the exact amount, then the next

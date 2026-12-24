@@ -33,7 +33,8 @@ final class Sale {
   /// saved either way.
   final bool photoSaved;
 
-  Payment get payment => order.payments.last;
+  /// Null when there was nothing to pay.
+  Payment? get payment => order.payments.lastOrNull;
 }
 
 final checkoutProvider = Provider<Checkout>(Checkout.new);
@@ -45,22 +46,32 @@ class Checkout {
   final Ref _ref;
 
   /// The order in the cart, paid now.
-  Future<Sale> sell(CartState cart, PaymentResult result) async {
+  /// [finishesDraft] is false when it was not built at the register.
+  Future<Sale> sell(
+    CartState cart,
+    PaymentResult result, {
+    bool finishesDraft = true,
+  }) async {
     final sale = await _record(
       await _orderFrom(cart),
       result,
-      finishesDraft: true,
+      finishesDraft: finishesDraft,
     );
     await _logDiscount(sale.order);
     return sale;
   }
 
   /// The order in the cart, saved under [customerName] to be paid later
-  /// (as a tab, or to split the bill part by part).
-  Future<Order> saveForLater(CartState cart, String customerName) async {
+  /// (as a tab, or to split the bill part by part), or charged to the
+  /// account of the regular on the order.
+  Future<Order> saveForLater(
+    CartState cart,
+    String customerName, {
+    PayLater kind = PayLater.tab,
+  }) async {
     final order = (await _orderFrom(
       cart,
-    )).savePayLater(PayLater.tab, customerName: customerName.trim());
+    )).savePayLater(kind, customerName: customerName.trim());
     await _ref.read(databaseProvider).saveOrder(order, finishesDraft: true);
     await _logDiscount(order);
     _refresh();
@@ -93,7 +104,9 @@ class Checkout {
         staffId: _ref.read(currentStaffProvider)?.id,
         discount: cart.discount,
         customerName: cart.customerName,
+        customerId: cart.customerId,
         type: cart.type,
+        channel: cart.channel,
         tableId: cart.tableId,
         vatStatus: cart.vatStatus,
       );
@@ -112,13 +125,14 @@ class Checkout {
       createdAt: editing.createdAt,
       lines: cart.lines,
       customerName: cart.customerName ?? editing.customerName,
-      customerId: editing.customerId,
+      customerId: cart.customerId ?? editing.customerId,
       payLater: editing.payLater,
       staffId: editing.staffId,
       discount: cart.discount,
       prepStage: added ? PrepStage.queued : editing.prepStage,
       prepAt: editing.prepAt,
       type: cart.type,
+      channel: cart.channel,
       tableId: editing.tableId,
       vatStatus: editing.vatStatus,
     );
@@ -131,21 +145,37 @@ class Checkout {
     bool finishesDraft = false,
   }) async {
     final reference = result.reference?.trim();
-    final paid = order.pay(
-      paymentId: newId(),
-      method: result.method,
-      tendered: result.received,
-      at: _ref.read(clockProvider)(),
-      reference: reference == null || reference.isEmpty ? null : reference,
-      staffId: _ref.read(currentStaffProvider)?.id,
-      portion: portion,
-    );
+    final at = _ref.read(clockProvider)();
+    final staffId = _ref.read(currentStaffProvider)?.id;
+    var paid = order;
+    for (final (:account, :amount) in result.held) {
+      paid = paid.pay(
+        paymentId: newId(),
+        method: account.method,
+        tendered: amount,
+        at: at,
+        reference: account.code,
+        staffId: staffId,
+      );
+    }
+    final rest = (portion ?? order.balance) - result.heldTotal;
+    if (rest > Money.zero) {
+      paid = paid.pay(
+        paymentId: newId(),
+        method: result.method,
+        tendered: result.received,
+        at: at,
+        reference: reference == null || reference.isEmpty ? null : reference,
+        staffId: staffId,
+        portion: rest,
+      );
+    }
     await _ref
         .read(databaseProvider)
         .saveOrder(paid, finishesDraft: finishesDraft);
 
     var photoSaved = true;
-    if (result.photo != null) {
+    if (result.photo != null && rest > Money.zero) {
       photoSaved = await _keepPhoto(paid.payments.last.id, result.photo!);
     }
     _refresh();

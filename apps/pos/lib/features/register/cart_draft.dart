@@ -10,8 +10,10 @@ String? encodeDraft(CartState cart) {
   if (cart.isEmpty && cart.editing == null) return null;
   return jsonEncode({
     'type': cart.type.name,
+    'channel': cart.channel,
     'vatStatus': cart.vatStatus.name,
     'customerName': cart.customerName,
+    'customerId': cart.customerId,
     'tableId': cart.tableId,
     'editing': cart.editing?.id,
     'discount': _discountJson(cart.discount),
@@ -54,8 +56,10 @@ Future<CartState?> decodeDraft(String text, PosDatabase db) async {
   }
   return CartState(
     type: OrderType.values.byName(j['type']! as String),
+    channel: j['channel'] as String?,
     vatStatus: VatStatus.values.byName(j['vatStatus']! as String),
     customerName: j['customerName'] as String?,
+    customerId: j['customerId'] as String?,
     tableId: j['tableId'] as String?,
     editing: editing,
     discount: _discountFrom(j['discount'] as Map<String, Object?>?),
