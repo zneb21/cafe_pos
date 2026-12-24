@@ -128,10 +128,7 @@ class _SupplierDialogState extends ConsumerState<_SupplierDialog> {
               controller: _name,
               autofocus: true,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'Name'),
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: NahumSpace.md),
@@ -139,7 +136,6 @@ class _SupplierDialogState extends ConsumerState<_SupplierDialog> {
               controller: _contact,
               decoration: const InputDecoration(
                 labelText: 'Phone or how to order (optional)',
-                border: OutlineInputBorder(),
               ),
             ),
           ],

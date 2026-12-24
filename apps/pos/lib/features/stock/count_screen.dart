@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../common/forms.dart';
 import '../../data/problem_log.dart';
 import 'stock_fields.dart';
 import 'stock_providers.dart';
@@ -66,7 +67,7 @@ class _CountScreenState extends ConsumerState<CountScreen> {
       final amount = i.unit.parse(typed);
       amount == null ? bad = true : counted[i.id] = amount;
     }
-    return StockPage(
+    return FormPage(
       title: 'Count stock',
       bottom: FilledButton(
         onPressed: counted.isEmpty || bad || _saving

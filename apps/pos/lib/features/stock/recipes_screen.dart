@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../common/forms.dart';
 import '../register/menu_provider.dart';
 import '../settings/settings_providers.dart';
 import 'addon_recipe_screen.dart';
 import 'recipe_screen.dart';
-import 'stock_fields.dart';
 import 'stock_providers.dart';
 
 /// What a price leaves once VAT is set aside.
@@ -53,7 +53,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     bool missing(MenuItem i) =>
         i.variants.any((v) => marginText(book, i, v, vat) == null);
     final left = menu.items.where(missing).length;
-    return StockPage(
+    return FormPage(
       title: 'Recipes and costs',
       maxWidth: 720,
       children: [

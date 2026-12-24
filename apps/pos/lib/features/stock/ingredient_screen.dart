@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../common/forms.dart';
 import '../../common/format.dart';
 import '../../data/problem_log.dart';
 import 'stock_fields.dart';
@@ -184,7 +185,7 @@ class _IngredientScreenState extends ConsumerState<IngredientScreen> {
     final pack = _packName.text.trim().isEmpty
         ? _unit.format(_priceFor)
         : _packName.text.trim();
-    return StockPage(
+    return FormPage(
       title: old == null ? 'Add ingredient' : old.name,
       actions: [
         if (old != null)
@@ -216,10 +217,7 @@ class _IngredientScreenState extends ConsumerState<IngredientScreen> {
           controller: _name,
           autofocus: old == null,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Name',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'Name'),
         ),
         gap,
         if (old == null) ...[
@@ -259,7 +257,6 @@ class _IngredientScreenState extends ConsumerState<IngredientScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Comes in (optional)',
                   hintText: 'e.g. 1 L carton',
-                  border: OutlineInputBorder(),
                 ),
                 onChanged: (_) => changed(),
               ),

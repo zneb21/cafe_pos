@@ -181,10 +181,7 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
                 controller: _name,
                 autofocus: _item == null,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Item name',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Item name'),
               ),
               gap,
               Text('Category', style: text.titleMedium),
@@ -216,7 +213,6 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
                           decoration: InputDecoration(
                             labelText: 'Size ${i + 1}',
                             hintText: 'e.g. Iced 16oz',
-                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),
@@ -236,7 +232,6 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
                           decoration: InputDecoration(
                             labelText: 'Price ${i + 1}',
                             prefixText: '₱ ',
-                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),

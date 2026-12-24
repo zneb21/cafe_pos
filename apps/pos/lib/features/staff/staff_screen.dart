@@ -142,10 +142,7 @@ class _StaffDialogState extends ConsumerState<StaffDialog> {
                 controller: _name,
                 autofocus: true,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Name'),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: NahumSpace.md),

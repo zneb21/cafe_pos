@@ -241,10 +241,7 @@ Future<void> editCategory(
                 controller: name,
                 autofocus: true,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Category name',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Category name'),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: NahumSpace.md),

@@ -206,7 +206,6 @@ class _GroupDialogState extends ConsumerState<_GroupDialog> {
                 decoration: const InputDecoration(
                   labelText: 'Group name',
                   hintText: 'e.g. Milk, Extra shot',
-                  border: OutlineInputBorder(),
                 ),
               ),
               SwitchListTile(
@@ -260,7 +259,6 @@ class _GroupDialogState extends ConsumerState<_GroupDialog> {
                           controller: c.name,
                           decoration: InputDecoration(
                             labelText: 'Choice ${i + 1}',
-                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),
@@ -281,7 +279,6 @@ class _GroupDialogState extends ConsumerState<_GroupDialog> {
                             labelText: 'Extra',
                             hintText: 'Free',
                             prefixText: '+₱ ',
-                            border: OutlineInputBorder(),
                           ),
                         ),
                       ),

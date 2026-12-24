@@ -183,10 +183,7 @@ class _OwnerSetupState extends ConsumerState<_OwnerSetup> {
           controller: _name,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Your name',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'Your name'),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: NahumSpace.md),

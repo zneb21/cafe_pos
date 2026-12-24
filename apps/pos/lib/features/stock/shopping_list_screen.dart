@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
-import 'stock_fields.dart';
+import '../../common/forms.dart';
 import 'stock_providers.dart';
 
 /// "2 × 1 L carton", or the plain amount when it has no pack.
@@ -47,7 +47,7 @@ class ShoppingListScreen extends ConsumerWidget {
       ],
     ].join('\n').trim();
     final text = Theme.of(context).textTheme;
-    return StockPage(
+    return FormPage(
       title: 'Shopping list',
       bottom: words.isEmpty
           ? null

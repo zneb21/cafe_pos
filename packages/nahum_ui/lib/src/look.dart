@@ -419,7 +419,6 @@ class AmountRow extends StatelessWidget {
         Flexible(child: Text(label, style: text.titleLarge)),
         const SizedBox(width: NahumSpace.md),
         Flexible(
-          flex: 2,
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerRight,
