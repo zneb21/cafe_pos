@@ -54,7 +54,9 @@ QuickPicks quickPicks(WidgetRef ref, MenuCatalog menu) => QuickPicks(
 List<OrderLine> sameAgain(Order order, MenuCatalog menu) => [
   for (final l in order.lines)
     if (menu.item(l.item.id) case final item? when item.canSell)
-      if (item.variants.where((v) => v.id == l.variant.id).firstOrNull
+      if (item.variants
+              .where((v) => v.id == l.variant.id && !v.soldOut)
+              .firstOrNull
           case final variant?)
         OrderLine(
           item: item,
@@ -70,6 +72,6 @@ List<Modifier> todaysModifiers(OrderLine line, List<ModifierGroup> groups) {
   return [
     for (final g in groups)
       for (final m in g.modifiers)
-        if (chosen.contains(m.id)) m,
+        if (chosen.contains(m.id) && !m.soldOut) m,
   ];
 }

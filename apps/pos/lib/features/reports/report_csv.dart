@@ -36,12 +36,40 @@ String reportCsv(
     _row(['Net sales', _amt(r.netSales)]),
     _row(['Expenses', _amt(r.expensesTotal)]),
     _row(['Net sales less expenses', _amt(r.profitBeforeCostOfGoods)]),
+    if (r.hasCosts) ...[
+      _row(['Ingredients used', _amt(r.costOfGoods)]),
+      _row(['Thrown away', _amt(r.wasted)]),
+      _row(['Expenses that bought stock', _amt(r.stockBought)]),
+      _row(['Sales with no cost yet', _amt(r.salesWithoutCost)]),
+      _row(['Estimated profit', _amt(r.estimatedProfit)]),
+    ],
     _row(['Still unpaid', _amt(r.unpaid)]),
     _row(['Voided orders', r.voidCount]),
     _row(['Voided amount', _amt(r.voided)]),
     '',
-    _row(['Item', 'Quantity', 'Sales']),
-    for (final i in r.topItems) _row([i.name, i.quantity, _amt(i.sales)]),
+    _row([
+      'Item',
+      'Quantity',
+      'Sales',
+      if (r.hasCosts) ...[
+        'Sold with a known cost',
+        'Their sales without VAT',
+        'Their ingredients',
+        'Left over',
+      ],
+    ]),
+    for (final i in r.topItems)
+      _row([
+        i.name,
+        i.quantity,
+        _amt(i.sales),
+        if (r.hasCosts) ...[
+          i.costedQuantity,
+          _amt(i.costedSales),
+          _amt(i.cost),
+          _amt(i.margin),
+        ],
+      ]),
     '',
     _row(['Category', 'Sales']),
     for (final e in r.byCategory.entries)

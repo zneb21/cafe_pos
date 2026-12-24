@@ -19,5 +19,6 @@ export 'src/split.dart';
 export 'src/refund.dart';
 export 'src/report.dart';
 export 'src/staff.dart';
+export 'src/stock.dart';
 export 'src/tables.dart';
 export 'src/tax.dart';

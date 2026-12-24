@@ -260,7 +260,11 @@ class _Choices extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 showCheckmark: false,
                 selected: chosen.contains(m),
-                onSelected: (_) => onTap(m),
+                tooltip: m.soldOut ? '${m.name} ran out' : null,
+                // One already chosen can still be taken off.
+                onSelected: m.soldOut && !chosen.contains(m)
+                    ? null
+                    : (_) => onTap(m),
               ),
           ],
         ),

@@ -13,6 +13,7 @@ import '../staff/staff_providers.dart';
 import 'report_csv.dart';
 import 'report_providers.dart';
 import '../../common/problem.dart';
+import '../../common/range_bar.dart';
 
 /// Sales, the menu mix, discounts and spending for any stretch of days,
 /// worked out on this device from the café's own records.
@@ -39,8 +40,9 @@ class ReportsScreen extends ConsumerWidget {
         ],
       ),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _RangeBar(),
+          RangeBar(provider: reportRangeProvider),
           Expanded(
             child: report.when(
               skipLoadingOnRefresh: true,
@@ -91,70 +93,6 @@ class ReportsScreen extends ConsumerWidget {
 
 String _fileDate(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
-class _RangeBar extends ConsumerWidget {
-  const _RangeBar();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final range = ref.watch(reportRangeProvider);
-    final choice = ref.read(reportRangeProvider.notifier);
-    final text = Theme.of(context).textTheme;
-    final single = range.from == range.to;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        NahumSpace.md,
-        NahumSpace.sm,
-        NahumSpace.md,
-        NahumSpace.sm,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final p in ReportPreset.values)
-                  Padding(
-                    padding: const EdgeInsets.only(right: NahumSpace.sm),
-                    child: ChoiceChip(
-                      label: Text(p.label),
-                      selected: range.preset == p,
-                      showCheckmark: false,
-                      onSelected: (_) async {
-                        if (p != ReportPreset.custom) return choice.choose(p);
-                        final today = choice.build().to;
-                        final picked = await showDateRangePicker(
-                          context: context,
-                          firstDate: DateTime(2024),
-                          lastDate: today,
-                          initialDateRange: DateTimeRange(
-                            start: range.from,
-                            end: range.to,
-                          ),
-                        );
-                        if (picked != null) {
-                          choice.custom(picked.start, picked.end);
-                        }
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: NahumSpace.xs),
-          Text(
-            single
-                ? formatDay(range.from)
-                : '${formatDay(range.from)} to ${formatDay(range.to)}',
-            style: text.titleMedium,
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _ReportBody extends ConsumerWidget {
   const _ReportBody({required this.report, required this.range});
@@ -209,6 +147,7 @@ class _ReportBody extends ConsumerWidget {
         _Card(
           title: 'Best sellers',
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final (i, item) in r.topItems.take(10).indexed)
                 _Row(
@@ -312,6 +251,9 @@ class _ReportBody extends ConsumerWidget {
             ],
           ),
         ),
+      if (r.hasCosts) _Card(title: 'Profit, estimated', child: _Profit(r)),
+      if (menuPlaces(r.items.values) case final places when places.isNotEmpty)
+        _Card(title: 'What the menu earns', child: _MenuPlaces(places)),
       if (!r.expensesTotal.isZero)
         _Card(
           title: 'Expenses',
@@ -321,15 +263,18 @@ class _ReportBody extends ConsumerWidget {
                   in r.expensesByCategory.entries.toList()
                     ..sort((a, b) => b.value.compareTo(a.value)))
                 _Row(e.key.label, '', e.value.format()),
-              const Divider(),
-              _Row('Net sales', '', r.netSales.format()),
-              _Row('Less expenses', '', '− ${r.expensesTotal.format()}'),
-              _Row(
-                'Left over',
-                'before the cost of ingredients',
-                r.profitBeforeCostOfGoods.format(),
-                strong: true,
-              ),
+              // With costs, the profit card does this sum properly.
+              if (!r.hasCosts) ...[
+                const Divider(),
+                _Row('Net sales', '', r.netSales.format()),
+                _Row('Less expenses', '', '− ${r.expensesTotal.format()}'),
+                _Row(
+                  'Left over',
+                  'before the cost of ingredients',
+                  r.profitBeforeCostOfGoods.format(),
+                  strong: true,
+                ),
+              ],
             ],
           ),
         ),
@@ -518,6 +463,76 @@ class _Row extends StatelessWidget {
   }
 }
 
+/// From sales down to what is left, one step a line.
+class _Profit extends StatelessWidget {
+  const _Profit(this.r);
+
+  final SalesReport r;
+
+  @override
+  Widget build(BuildContext context) {
+    final other = r.expensesTotal - r.stockBought;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Row('Net sales', '', r.netSales.format()),
+        if (!r.vatOnNetSales.isZero)
+          _Row('Less VAT', '', '− ${r.vatOnNetSales.format()}'),
+        _Row('Less ingredients used', '', '− ${r.costOfGoods.format()}'),
+        if (!r.wasted.isZero)
+          _Row('Less thrown away', '', '− ${r.wasted.format()}'),
+        if (!other.isZero)
+          _Row('Less other expenses', '', '− ${other.format()}'),
+        const Divider(),
+        _Row('Left over', '', r.estimatedProfit.format(), strong: true),
+        if (!r.salesWithoutCost.isZero)
+          _Note(
+            'Too high: ${r.salesWithoutCost.format()} of these sales have no '
+            'recipe or price yet, so their ingredients are not taken off.',
+          ),
+        if (!r.stockBought.isZero)
+          _Note(
+            'Deliveries of ${r.stockBought.format()} count as they are used, '
+            'not when they are paid.',
+          ),
+      ],
+    );
+  }
+}
+
+/// Items by how much they sell and earn, with what to do about it.
+class _MenuPlaces extends StatelessWidget {
+  const _MenuPlaces(this.places);
+
+  final Map<MenuPlace, List<ItemSales>> places;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final place in MenuPlace.values)
+          if (places[place] case final items?) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: NahumSpace.sm),
+              child: Text(place.label, style: text.titleMedium),
+            ),
+            _Note(place.advice),
+            for (final i in items.take(5))
+              _Row(
+                i.name,
+                '${i.costedQuantity} sold',
+                '${i.marginEach.format()} each',
+              ),
+            if (items.length > 5)
+              _Note('and ${items.length - 5} more on the spreadsheet'),
+          ],
+      ],
+    );
+  }
+}
+
 class _Note extends StatelessWidget {
   const _Note(this.text);
 
@@ -560,11 +575,7 @@ class _Bars extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: 132,
-                    child: Text(
-                      e.label,
-                      style: text.bodyMedium,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    child: Text(e.label, style: text.bodyMedium),
                   ),
                   Expanded(
                     child: LayoutBuilder(

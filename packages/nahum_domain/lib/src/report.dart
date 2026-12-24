@@ -5,6 +5,7 @@ import 'menu.dart';
 import 'money.dart';
 import 'order.dart';
 import 'refund.dart';
+import 'stock.dart';
 import 'tax.dart';
 
 /// How one menu item sold.
@@ -16,6 +17,65 @@ final class ItemSales {
   final String categoryId;
   int quantity = 0;
   Money sales = Money.zero;
+
+  /// How many were sold with a known cost, what those brought in without
+  /// VAT, and what they cost to make.
+  int costedQuantity = 0;
+  Money costedSales = Money.zero;
+  Money cost = Money.zero;
+
+  /// What is left of [costedSales] after ingredients.
+  Money get margin => costedSales - cost;
+
+  Money get marginEach =>
+      costedQuantity == 0 ? Money.zero : margin.scale(1, costedQuantity);
+}
+
+/// How an item does on the menu, compared with the others.
+enum MenuPlace {
+  star('Stars', 'Sell well and earn well. Keep them the same.'),
+  steady(
+    'Busy but low-earning',
+    'Sell well, earn little. Check the recipe or price.',
+  ),
+  hidden('Hidden gems', 'Earn well but sell little. Suggest them more.'),
+  rethink('Think again', 'Sell little and earn little.');
+
+  const MenuPlace(this.label, this.advice);
+  final String label;
+  final String advice;
+}
+
+/// Sorts [items] with a known cost by how much they sell and earn. Empty
+/// until there is enough to compare. An item sells well at 70% of an even
+/// share or more, the usual rule in menu engineering, and earns well at
+/// the average margin or more.
+Map<MenuPlace, List<ItemSales>> menuPlaces(
+  Iterable<ItemSales> items, {
+  int leastItems = 4,
+  int leastSold = 50,
+}) {
+  final costed = [
+    for (final i in items)
+      if (i.costedQuantity > 0) i,
+  ];
+  final sold = costed.fold(0, (n, i) => n + i.costedQuantity);
+  if (costed.length < leastItems || sold < leastSold) return const {};
+  final margin = Money.sum(costed.map((i) => i.margin)).centavos;
+  final places = <MenuPlace, List<ItemSales>>{};
+  for (final i in costed..sort((a, b) => b.margin.compareTo(a.margin))) {
+    // Whole numbers on both sides, so nothing depends on rounding.
+    final popular = i.costedQuantity * costed.length * 10 >= sold * 7;
+    final earns = i.margin.centavos * sold >= margin * i.costedQuantity;
+    final place = switch ((popular, earns)) {
+      (true, true) => MenuPlace.star,
+      (true, false) => MenuPlace.steady,
+      (false, true) => MenuPlace.hidden,
+      (false, false) => MenuPlace.rethink,
+    };
+    places.putIfAbsent(place, () => []).add(i);
+  }
+  return places;
 }
 
 /// One senior/PWD (or other statutory) sale, for the bookkeeper's list.
@@ -99,7 +159,36 @@ final class SalesReport {
   /// Sales less refunds.
   Money get netSales => sales - refunded;
 
-  /// Net sales less expenses. Cost of goods comes with stock (Phase 4).
+  /// What the ingredients in this period's orders cost, where known.
+  Money costOfGoods = Money.zero;
+
+  /// Sales of items whose cost is not known yet.
+  Money salesWithoutCost = Money.zero;
+
+  /// What was thrown away, at cost.
+  Money wasted = Money.zero;
+
+  /// Expenses that paid for deliveries: a cost only once used.
+  Money stockBought = Money.zero;
+
+  /// VAT on what was kept: money handed back carries its share of it.
+  Money get vatOnNetSales =>
+      sales.isZero
+          ? Money.zero
+          : vatAmount.scale(netSales.centavos, sales.centavos);
+
+  bool get hasCosts => !costOfGoods.isZero;
+
+  /// Net sales less VAT, ingredients used, waste and other expenses. Only
+  /// as complete as the recipes: see [salesWithoutCost].
+  Money get estimatedProfit =>
+      netSales -
+      vatOnNetSales -
+      costOfGoods -
+      wasted -
+      (expensesTotal - stockBought);
+
+  /// Net sales less expenses, before looking at ingredients.
   Money get profitBeforeCostOfGoods => netSales - expensesTotal;
 
   List<ItemSales> get topItems =>
@@ -114,6 +203,7 @@ final class SalesReport {
     required Iterable<Order> orders,
     Iterable<Refund> refunds = const [],
     Iterable<Expense> expenses = const [],
+    Iterable<StockMovement> stock = const [],
     BusinessDay businessDay = const BusinessDay(),
   }) {
     bool inRange(DateTime t) => !t.isBefore(start) && t.isBefore(end);
@@ -154,6 +244,23 @@ final class SalesReport {
         );
         it.quantity += l.quantity;
         it.sales += o.netOf(l);
+        if (l.cost case final cost?) {
+          it
+            ..costedQuantity += l.quantity
+            ..costedSales +=
+                o.total.isZero
+                    ? Money.zero
+                    : o
+                        .netOf(l)
+                        .scale(
+                          (o.total - bill.vatAmount).centavos,
+                          o.total.centavos,
+                        )
+            ..cost += cost;
+          r.costOfGoods += cost;
+        } else {
+          r.salesWithoutCost += o.netOf(l);
+        }
         r.byCategory[l.item.categoryId] =
             (r.byCategory[l.item.categoryId] ?? Money.zero) + o.netOf(l);
         if (l.item.station == Station.bar) r.barItems += l.quantity;
@@ -177,6 +284,9 @@ final class SalesReport {
       r.refunded += f.amount;
     }
     expenses.where((e) => inRange(e.at)).forEach(r.addExpense);
+    for (final m in stock.where((m) => inRange(m.at))) {
+      if (m.kind == StockMovementKind.waste) r.wasted -= m.value;
+    }
     return r;
   }
 
@@ -220,6 +330,7 @@ final class SalesReport {
 
   void addExpense(Expense e) {
     expensesTotal += e.amount;
+    if (e.forStock) stockBought += e.amount;
     expensesByCategory[e.category] =
         (expensesByCategory[e.category] ?? Money.zero) + e.amount;
   }

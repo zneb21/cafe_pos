@@ -461,6 +461,17 @@ Branches: `feat/ingredients`, `feat/recipes`, `feat/costing`.
 
 **Passes when:** a simulated week's usage report matches hand calculation exactly.
 
+**Done.** A simulated week (sales, an oat-milk swap, a delivery at a new price, a spill, voids made and not made, a short count) matches the sums done by hand to the gram and the centavo. How it works:
+- **Stock never blocks a sale.** With no recipe, no price or nothing left on record, the sale goes through and the shelf goes below zero until it is counted.
+- **Each sold line remembers what it used and cost.** A later price, recipe or payment changes nothing already sold; adding to a saved order moves only the difference.
+- A delivery is one form: items, amounts and what was paid. It adds the stock, updates the average price and records the expense once.
+- Estimated profit counts ingredients when they are used, not when they are bought, and says how much of the sales has no cost yet.
+- Stars, steady sellers, hidden gems and items to rethink show only with at least 4 costed items and 50 sold, so a quiet week draws no conclusions.
+- Baristas and supervisors can count, throw away and make batches. Only the owner sees prices, recipes and deliveries.
+- With a year of history, a sale that uses stock saves in about 15 ms.
+
+Two limits to know: the VAT on refunds is estimated from the period's average, and combining table orders gives the kept order today's ingredient prices.
+
 ### Stage D: Customers and café extras
 Branches: `feat/customers`, `feat/accounts`, `feat/loyalty`, `feat/cakes-books`, `feat/time-clock`.
 - Customers with consent, usual order, allergies, and export or delete on request. "The usual" adds in one tap.

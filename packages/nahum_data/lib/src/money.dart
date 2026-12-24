@@ -52,6 +52,13 @@ extension MoneyRecords on PosDatabase {
                 (e) => OrderingTerm(expression: e.at, mode: OrderingMode.desc),
               ]))
             .get();
+    final stocked =
+        await (selectOnly(deliveries)
+              ..addColumns([deliveries.expenseId])
+              ..where(deliveries.expenseId.isNotNull()))
+            .map((r) => r.read(deliveries.expenseId)!)
+            .get();
+    final forStock = stocked.toSet();
     return [
       for (final r in rows)
         Expense(
@@ -62,6 +69,7 @@ extension MoneyRecords on PosDatabase {
           amount: Money(r.amount),
           fromDrawer: r.fromDrawer,
           staffId: r.staffId,
+          forStock: forStock.contains(r.id),
         ),
     ];
   }
@@ -193,7 +201,14 @@ extension MoneyRecords on PosDatabase {
     for (final row in await sum(
       'SELECT l.item_id AS id, l.item_name AS name, l.category_id AS cat, '
       'l.station AS station, MAX(l.id), SUM(l.quantity) AS n, '
-      'SUM(l.net) AS net FROM orders o JOIN order_lines l '
+      'SUM(l.net) AS net, SUM(l.cost) AS cost, '
+      'SUM(CASE WHEN l.cost IS NULL THEN 0 ELSE l.quantity END) AS costed, '
+      // Without its share of the VAT, rounded half up like Money.scale.
+      'SUM(CASE WHEN l.cost IS NULL OR o.total = 0 THEN 0 ELSE '
+      '(2 * l.net * (o.total - o.vat) + o.total) / (2 * o.total) END) '
+      'AS costed_net, '
+      'SUM(CASE WHEN l.cost IS NULL THEN l.net ELSE 0 END) AS unknown '
+      'FROM orders o JOIN order_lines l '
       'ON l.order_id = o.id WHERE $sold '
       'GROUP BY l.item_id, l.category_id, l.station',
     )) {
@@ -206,9 +221,21 @@ extension MoneyRecords on PosDatabase {
           () => ItemSales(id, row.read<String>('name'), category),
         )
         ..quantity += n
-        ..sales += net;
+        ..sales += net
+        ..costedQuantity += row.read<int>('costed')
+        ..costedSales += money(row, 'costed_net')
+        ..cost += money(row, 'cost');
+      r
+        ..costOfGoods += money(row, 'cost')
+        ..salesWithoutCost += money(row, 'unknown');
       r.byCategory[category] = (r.byCategory[category] ?? Money.zero) + net;
       if (row.read<String>('station') == Station.bar.name) r.barItems += n;
+    }
+    for (final row in await sum(
+      'SELECT SUM(value) AS value FROM stock_movements '
+      "WHERE business_date BETWEEN ?1 AND ?2 AND kind = 'waste'",
+    )) {
+      r.wasted = -money(row, 'value');
     }
     for (final row in await sum(
       'SELECT m.name AS name, SUM(l.quantity) AS n FROM orders o '

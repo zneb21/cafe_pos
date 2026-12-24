@@ -8,6 +8,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 
 import '../../data/providers.dart';
 import '../audit/audit.dart';
+import '../stock/stock_providers.dart';
 
 /// The menu: as edited in the app, or the bundled Café Nahum menu until
 /// it is first changed.
@@ -45,7 +46,10 @@ class MenuEditor {
     await _ref
         .read(databaseProvider)
         .saveMenuJson(jsonEncode(next.toJson()), _ref.read(clockProvider)());
-    _ref.invalidate(menuProvider);
+    await _ref.read(databaseProvider).keepRecipesOf(next);
+    _ref
+      ..invalidate(menuProvider)
+      ..invalidate(recipeBookProvider);
     if (log) {
       for (final what in menuChanges(current, next)) {
         await _ref.read(auditProvider).record(AuditAction.menuChanged, what);
@@ -58,7 +62,12 @@ class MenuEditor {
       update((m) => m.withSoldOut(itemId, soldOut));
 
   Future<void> setFavourite(MenuItem item, bool favourite) =>
-      update((m) => m.withItem(item.copyWith(favourite: favourite)));
+      // The saved item, not the register's copy with stock worked in.
+      update(
+        (m) => m.withItem(
+          (m.item(item.id) ?? item).copyWith(favourite: favourite),
+        ),
+      );
 
   /// A new day starts with everything back on sale.
   Future<void> clearSoldOut() async {

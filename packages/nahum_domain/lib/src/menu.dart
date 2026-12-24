@@ -5,11 +5,19 @@ enum Station { bar, kitchen, pastry }
 
 /// A size or style an item can be ordered in, e.g. "Iced 16oz".
 final class Variant {
-  const Variant({required this.id, required this.name, required this.price});
+  const Variant({
+    required this.id,
+    required this.name,
+    required this.price,
+    this.soldOut = false,
+  });
 
   final String id;
   final String name;
   final Money price;
+
+  /// Something it needs ran out. Worked out from stock, never saved.
+  final bool soldOut;
 
   bool get isHot => name.toLowerCase().startsWith('hot');
 }
@@ -20,11 +28,15 @@ final class Modifier {
     required this.id,
     required this.name,
     this.price = Money.zero,
+    this.soldOut = false,
   });
 
   final String id;
   final String name;
   final Money price;
+
+  /// Something it needs ran out. Worked out from stock, never saved.
+  final bool soldOut;
 }
 
 /// A set of choices with selection rules, e.g. "Milk substitute: pick 0 or 1".
@@ -88,7 +100,8 @@ final class MenuItem {
   /// coffee. Never blocks the sale.
   final String? upsellItemId;
 
-  bool get canSell => !comingSoon && !soldOut;
+  bool get canSell =>
+      !comingSoon && !soldOut && !variants.every((v) => v.soldOut);
 
   MenuItem copyWith({
     String? name,

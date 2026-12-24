@@ -210,9 +210,20 @@ void main() {
       for (final c in ['gross', 'total', 'vat']) {
         raw.execute('ALTER TABLE orders DROP COLUMN $c');
       }
-      raw
-        ..execute('ALTER TABLE order_lines DROP COLUMN net')
-        ..execute('PRAGMA user_version = 11');
+      for (final table in [
+        'deliveries',
+        'stock_movements',
+        'add_on_parts',
+        'recipe_lines',
+        'ingredients',
+        'suppliers',
+      ]) {
+        raw.execute('DROP TABLE $table');
+      }
+      for (final c in ['net', 'used', 'cost']) {
+        raw.execute('ALTER TABLE order_lines DROP COLUMN $c');
+      }
+      raw.execute('PRAGMA user_version = 11');
       raw.close();
       final store = await openStore(
         temp,

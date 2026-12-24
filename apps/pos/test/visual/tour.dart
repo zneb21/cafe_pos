@@ -10,6 +10,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 
 import 'package:nahum_pos/features/register/menu_provider.dart';
 
+import '../stock_data.dart';
 import '../support.dart';
 import 'camera.dart';
 
@@ -25,7 +26,8 @@ Future<void> _menu(WidgetTester tester, String entry) async {
   await tester.pumpAndSettle();
   final item = find.descendant(
     of: find.byType(MenuItemButton),
-    matching: find.text(entry),
+    // "Stock" may say how many things are low.
+    matching: find.textContaining(RegExp('^$entry(  ·  .*)?\$')),
   );
   await tester.ensureVisible(item);
   await tester.pumpAndSettle();
@@ -33,9 +35,19 @@ Future<void> _menu(WidgetTester tester, String entry) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _recipes(WidgetTester tester) async {
+  await _menu(tester, 'Stock');
+  final words = find.text('Recipes and costs');
+  await tester.tap(
+    words.evaluate().isEmpty ? find.byTooltip('Recipes and costs') : words,
+  );
+  await tester.pumpAndSettle();
+}
+
 /// A shift with some life in it.
 Future<void> _shift(TestPos pos) async {
   final at = pos.now;
+  await fillStock(pos);
   final menu = MenuCatalog.fromJson(
     jsonDecode(await bundledMenuJson()) as Map<String, Object?>,
   ).items.toList();
@@ -115,6 +127,59 @@ void main() {
       'Lock',
     ])
       m.toLowerCase().replaceAll(' ', '_'): (t, p) => _menu(t, m),
+    'stock': (t, p) => _menu(t, 'Stock'),
+    for (final (name, tooltip, entry) in const [
+      ('stock_use', 'More', 'Where it went'),
+      ('suppliers', 'More', 'Suppliers'),
+    ])
+      name: (t, p) async {
+        await _menu(t, 'Stock');
+        await t.tap(find.byTooltip(tooltip));
+        await t.pumpAndSettle();
+        await t.tap(find.text(entry));
+        await t.pumpAndSettle();
+      },
+    for (final (name, button) in const [
+      ('receive', 'Receive a delivery'),
+      ('count', 'Count'),
+      ('throw_away', 'Throw away'),
+      ('batch', 'Make a batch'),
+      ('shopping', 'Shopping list'),
+      ('ingredient', 'Coffee beans'),
+    ])
+      name: (t, p) async {
+        await _menu(t, 'Stock');
+        await t.scrollUntilVisible(
+          find.text(button),
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await t.tap(find.text(button).first);
+        await t.pumpAndSettle();
+      },
+    'recipes': (t, p) => _recipes(t),
+    'recipe': (t, p) async {
+      await _recipes(t);
+      await t.scrollUntilVisible(
+        find.text('Nahum Latte'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await t.tap(find.text('Nahum Latte'));
+      await t.pumpAndSettle();
+    },
+    'addon_recipe': (t, p) async {
+      await _recipes(t);
+      await t.tap(find.text('Add-ons'));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(
+        find.text('Oat milk'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await t.tap(find.text('Oat milk'));
+      await t.pumpAndSettle();
+    },
     'queue': (t, p) async {
       await t.tap(find.byIcon(Icons.coffee_maker_outlined));
       await t.pumpAndSettle();

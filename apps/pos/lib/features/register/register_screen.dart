@@ -19,6 +19,8 @@ import '../queue/queue_screen.dart';
 import '../reports/reports_screen.dart';
 import '../staff/staff_gate.dart';
 import '../tables/tables_screen.dart';
+import '../stock/stock_providers.dart';
+import '../stock/stock_screen.dart';
 import '../staff/staff_providers.dart';
 import '../settings/settings_screen.dart';
 import '../setup/setup_wizard.dart';
@@ -47,13 +49,16 @@ class RegisterScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final menu = ref.watch(menuProvider);
+    // Selling never waits for stock, nor stops if it cannot be read.
+    final book = ref.watch(recipeBookProvider).value ?? const RecipeBook();
     return Scaffold(
       body: SafeArea(
         child: StaffGate(
           child: SetupGate(
             child: DayGate(
               child: menu.when(
-                data: (catalog) => _RegisterLayout(catalog: catalog),
+                data: (catalog) =>
+                    _RegisterLayout(catalog: book.asSold(catalog)),
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, s) => LoadProblem(
                   'Could not load the menu.',
@@ -99,9 +104,15 @@ class _RegisterLayout extends ConsumerWidget {
   Future<void> _customize(
     BuildContext context,
     WidgetRef ref,
-    MenuItem item, {
+    MenuItem offered, {
     Variant? variant,
   }) async {
+    final item = offered.copyWith(
+      variants: [
+        for (final v in offered.variants)
+          if (!v.soldOut) v,
+      ],
+    );
     final groups = catalog.groupsFor(item);
     // Nothing to change: one tap is enough.
     if (item.variants.length == 1 && groups.isEmpty) {
@@ -191,11 +202,21 @@ class _RegisterLayout extends ConsumerWidget {
     MenuItem item,
   ) async {
     final editor = ref.read(menuEditorProvider);
+    final outOfStock = !item.soldOut && item.variants.every((v) => v.soldOut);
     final change = await showDialog<Future<void> Function()>(
       context: context,
       builder: (context) => SimpleDialog(
         title: Text(item.name),
         children: [
+          if (outOfStock)
+            const ListTile(
+              contentPadding: EdgeInsets.symmetric(horizontal: NahumSpace.lg),
+              leading: Icon(Icons.inventory_2_outlined),
+              title: Text('An ingredient ran out'),
+              subtitle: Text(
+                'It is back on sale after a delivery or a count under Stock',
+              ),
+            ),
           ListTile(
             contentPadding: const EdgeInsets.symmetric(
               horizontal: NahumSpace.lg,
@@ -657,6 +678,12 @@ class _MenuButton extends ConsumerWidget {
             onPressed: () => _open(context, const PaymentPhotosScreen()),
             child: const Text('Payment photos'),
           ),
+          if (role?.canUseStock ?? false)
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.inventory_2_outlined),
+              onPressed: () => _open(context, const StockScreen()),
+              child: const _StockLabel(),
+            ),
           if (role?.canSeeReports ?? false) ...[
             MenuItemButton(
               leadingIcon: const Icon(Icons.insights_outlined),
@@ -714,6 +741,21 @@ class _MenuButton extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// "Stock", with how many things are running low.
+class _StockLabel extends ConsumerWidget {
+  const _StockLabel();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final low = ref.watch(
+      recipeBookProvider.select(
+        (b) => b.value?.ingredients.values.where((i) => i.isLow).length ?? 0,
+      ),
+    );
+    return Text(low == 0 ? 'Stock' : 'Stock  ·  $low low');
   }
 }
 

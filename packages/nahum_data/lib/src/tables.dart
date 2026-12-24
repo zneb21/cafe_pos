@@ -73,6 +73,11 @@ class OrderLines extends Table {
 
   /// The line's share of the order's total (added in schema 12).
   IntColumn get net => integer().withDefault(const Constant(0))();
+
+  /// What the line used, as {ingredient: [amount, value]}, and what it
+  /// cost to make when that was fully known (added in schema 13).
+  TextColumn get used => text().nullable()();
+  IntColumn get cost => integer().nullable()();
   TextColumn get note => text().nullable()();
 }
 
@@ -330,4 +335,109 @@ class BusinessDays extends Table {
 
   @override
   Set<Column> get primaryKey => {date};
+}
+
+/// Who the café buys from (added in schema 13).
+@DataClassName('SupplierRow')
+class Suppliers extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get contact => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// What orders use up. Amounts everywhere are thousandths of the unit
+/// (added in schema 13).
+@DataClassName('IngredientRow')
+class Ingredients extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get unit => text()();
+  TextColumn get packName => text().withDefault(const Constant(''))();
+  IntColumn get packSize => integer().nullable()();
+  TextColumn get supplierId => text().nullable()();
+  IntColumn get lowAt => integer().nullable()();
+  IntColumn get target => integer().nullable()();
+  BoolColumn get autoSoldOut => boolean().withDefault(const Constant(false))();
+
+  /// Always the sum of its movements; kept here so a sale reads one row.
+  IntColumn get onHand => integer().withDefault(const Constant(0))();
+
+  /// Average price of a thousand units, once known.
+  IntColumn get cost => integer().nullable()();
+
+  /// How much one batch makes, when it is made here.
+  IntColumn get batchMakes => integer().nullable()();
+  DateTimeColumn get countedAt => dateTime().nullable()();
+  BoolColumn get active => boolean().withDefault(const Constant(true))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// What goes into each size of an item, or into a batch: then [itemId]
+/// is empty and [variantId] is the ingredient being made.
+@DataClassName('RecipeLineRow')
+class RecipeLines extends Table {
+  TextColumn get itemId => text()();
+  TextColumn get variantId => text()();
+  TextColumn get ingredientId => text().references(Ingredients, #id)();
+  IntColumn get amount => integer()();
+
+  @override
+  Set<Column> get primaryKey => {itemId, variantId, ingredientId};
+}
+
+/// What an add-on uses: [amount] more of the ingredient or, when it
+/// [replaces] another, [percent] as much of it instead.
+@DataClassName('AddOnPartRow')
+class AddOnParts extends Table {
+  TextColumn get modifierId => text()();
+  IntColumn get position => integer()();
+  TextColumn get ingredientId => text().references(Ingredients, #id)();
+  IntColumn get amount => integer().nullable()();
+  @ReferenceName('replacedBy')
+  TextColumn get replaces => text().nullable().references(Ingredients, #id)();
+  IntColumn get percent => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {modifierId, position};
+}
+
+/// Every change to stock. What orders use is added up into one row per
+/// ingredient and business day, so years of sales stay small; each order
+/// line keeps its own share in [OrderLines.used].
+@TableIndex(name: 'stock_by_date', columns: {#businessDate, #kind})
+@TableIndex(name: 'stock_by_ingredient', columns: {#ingredientId, #at})
+@DataClassName('StockMovementRow')
+class StockMovements extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get at => dateTime()();
+  TextColumn get businessDate => text()();
+  TextColumn get ingredientId => text().references(Ingredients, #id)();
+  TextColumn get kind => text()();
+  IntColumn get amount => integer()();
+  IntColumn get value => integer()();
+  TextColumn get reason => text().nullable()();
+  TextColumn get deliveryId => text().nullable()();
+  TextColumn get orderId => text().nullable()();
+  TextColumn get staffId => text().nullable()();
+}
+
+/// A delivery that was received, and the expense it was paid with.
+@DataClassName('DeliveryRow')
+class Deliveries extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get at => dateTime()();
+
+  /// Copied, so removing a supplier keeps the history readable.
+  TextColumn get supplierName => text().nullable()();
+  IntColumn get total => integer()();
+  TextColumn get expenseId => text().nullable()();
+  TextColumn get staffId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }
