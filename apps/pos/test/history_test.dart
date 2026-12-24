@@ -73,11 +73,11 @@ void main() {
 
     await tester.enterText(find.byType(SearchBar), 'zzz');
     await tester.pumpAndSettle();
-    expect(find.text('No orders match "zzz".'), findsOneWidget);
+    expect(find.text('No orders match “zzz”'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Day before'));
     await tester.pumpAndSettle();
-    expect(find.text('No orders on this day.'), findsOneWidget);
+    expect(find.text('No orders on this day'), findsOneWidget);
   });
 
   testWidgets('an unpaid order can be paid from its page', (tester) async {

@@ -30,11 +30,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add  ·  ₱175.00'), findsOneWidget);
 
-    // Extras stay folded until asked for.
-    expect(find.text('Oat milk  +₱50.00'), findsNothing);
-    await tester.tap(find.text('Customize (milk, add-ons, extra shot)'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Oat milk  +₱50.00'));
+    await tester.tap(find.text('Oat milk  +₱50'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add  ·  ₱225.00'));
     await tester.pumpAndSettle();
