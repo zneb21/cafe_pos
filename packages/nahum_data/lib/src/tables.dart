@@ -141,6 +141,10 @@ class OrderDiscounts extends Table {
   IntColumn get diners => integer().nullable()();
   TextColumn get lineIndexes => text().nullable()();
 
+  /// Which version of the discount rules it was worked out with (added in
+  /// schema 11; everything before then used version 1).
+  IntColumn get ruleVersion => integer().withDefault(const Constant(1))();
+
   /// Manual: promo/employeeMeal/other, the reason, and percent or amount.
   TextColumn get manualKind => text().nullable()();
   TextColumn get reason => text().nullable()();
@@ -215,6 +219,18 @@ class TableSessions extends Table {
 /// Café details and other settings, as text.
 @DataClassName('SettingRow')
 class Settings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+/// Small things the app remembers between runs, such as the order being
+/// built. Keys starting with "device." belong to this device and are not
+/// replaced when a backup is restored.
+@DataClassName('AppStateRow')
+class AppState extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();
 

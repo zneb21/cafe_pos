@@ -703,6 +703,7 @@ void main() {
         at: t(11, 11),
       ),
     );
+    await old.customStatement('DROP TABLE app_state');
     await old.customStatement('DROP TABLE expenses');
     await old.customStatement('DROP TABLE payment_qrs');
     await old.customStatement('DROP TABLE menu_documents');
@@ -735,5 +736,94 @@ void main() {
     expect((await upgraded.order('o1'))!.staffId, isNull);
     expect(await upgraded.staff(), isEmpty);
     expect((await upgraded.order('o1'))!.prepStage, PrepStage.done);
+  });
+
+  test('schema 10 discounts keep the rule they were charged with', () async {
+    final dir = await Directory.systemTemp.createTemp('nahum_db_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/pos.sqlite');
+    Order athlete(String id) => Order(
+      id: id,
+      number: 1,
+      createdAt: DateTime(2026, 12, 11, 10),
+      lines: [
+        OrderLine(
+          item: const MenuItem(
+            id: 'x',
+            name: 'Party tray',
+            categoryId: 'c',
+            variants: [Variant(id: 'v', name: 'One', price: Money.pesos(1120))],
+          ),
+          variant: const Variant(
+            id: 'v',
+            name: 'One',
+            price: Money.pesos(1120),
+          ),
+        ),
+      ],
+      discount: StatutoryDiscount(
+        holders: [
+          DiscountHolder(
+            type: SpecialDiscountType.naac,
+            idNumber: 'N-1',
+            name: 'Hidilyn',
+          ),
+        ],
+      ),
+    );
+
+    final old = PosDatabase(NativeDatabase(file));
+    await old.saveOrder(athlete('before'));
+    await old.customStatement('DROP TABLE app_state');
+    await old.customStatement(
+      'ALTER TABLE order_discounts DROP COLUMN rule_version',
+    );
+    await old.customStatement('PRAGMA user_version = 10');
+    await old.close();
+
+    final db = PosDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+    expect((await db.order('before'))!.total, const Money.pesos(800));
+    await db.saveOrder(athlete('after'));
+    expect((await db.order('after'))!.total, const Money.pesos(896));
+  });
+
+  test(
+    'unclosed earlier days and the last time the register was used',
+    () async {
+      final db = PosDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      expect(await db.lastActivity(), isNull);
+      for (final d in [8, 9, 10, 11]) {
+        await db.openDay(
+          DateTime(2026, 12, d),
+          const Money.pesos(500),
+          at: DateTime(2026, 12, d, 9),
+        );
+      }
+      await db.closeDay(DateTime(2026, 12, 9), counted: Money.zero);
+      expect(await db.unclosedDaysBefore(DateTime(2026, 12, 11)), [
+        DateTime(2026, 12, 8),
+        DateTime(2026, 12, 10),
+      ]);
+      expect(await db.lastActivity(), DateTime(2026, 12, 11, 9));
+    },
+  );
+
+  test('restoring keeps this device\'s own state but not its draft', () async {
+    final here = PosDatabase(NativeDatabase.memory());
+    final backup = PosDatabase(NativeDatabase.memory());
+    addTearDown(here.close);
+    addTearDown(backup.close);
+    await here.setState('device.backupCopiedAt', 'mine');
+    await here.setState(PosDatabase.draftKey, 'half an order');
+    await backup.setState('device.backupCopiedAt', 'theirs');
+    await backup.setState('shared', 'theirs');
+    await here.replaceWith(backup, photosPending: true);
+    expect(await here.state('device.backupCopiedAt'), 'mine');
+    expect(await here.state('shared'), 'theirs');
+    expect(await here.state(PosDatabase.draftKey), isNull);
+    expect(await here.state(PosDatabase.photosPendingKey), 'true');
+    expect(await here.isSound(), isTrue);
   });
 }

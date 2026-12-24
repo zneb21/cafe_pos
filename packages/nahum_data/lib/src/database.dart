@@ -27,6 +27,7 @@ part 'database.g.dart';
     CashMovements,
     Refunds,
     BusinessDays,
+    AppState,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -35,7 +36,7 @@ class PosDatabase extends _$PosDatabase {
   final BusinessDay businessDay;
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -73,6 +74,13 @@ class PosDatabase extends _$PosDatabase {
         await m.createTable(menuDocuments);
         await m.createTable(paymentQrs);
         await m.createTable(expenses);
+      }
+      if (from < 11) {
+        // Databases older than 5 got the table above, already complete.
+        if (from >= 5) {
+          await m.addColumn(orderDiscounts, orderDiscounts.ruleVersion);
+        }
+        await m.createTable(appState);
       }
     },
     beforeOpen: (details) async {
@@ -132,6 +140,35 @@ class PosDatabase extends _$PosDatabase {
         ),
       );
 
+  /// Days before [date] that were opened but never closed, oldest first.
+  Future<List<DateTime>> unclosedDaysBefore(DateTime date) async {
+    final rows =
+        await (select(businessDays)
+              ..where(
+                (d) =>
+                    d.closedAt.isNull() &
+                    d.date.isSmallerThanValue(dateKey(date)),
+              )
+              ..orderBy([(d) => OrderingTerm(expression: d.date)]))
+            .get();
+    return [for (final r in rows) DateTime.parse(r.date)];
+  }
+
+  /// When the register was last used (an order made or a day opened), to
+  /// notice a device clock that is wrong.
+  Future<DateTime?> lastActivity() async {
+    final made = orders.createdAt.max();
+    final opened = businessDays.openedAt.max();
+    final a =
+        await (selectOnly(orders)
+          ..addColumns([made])).map((r) => r.read(made)).getSingle();
+    final b =
+        await (selectOnly(businessDays)
+          ..addColumns([opened])).map((r) => r.read(opened)).getSingle();
+    if (a == null || b == null) return (a ?? b)?.toLocal();
+    return (a.isAfter(b) ? a : b).toLocal();
+  }
+
   /// The starting cash of the most recent day opened, to suggest next time.
   Future<Money?> lastFloat() async {
     final row =
@@ -189,125 +226,131 @@ class PosDatabase extends _$PosDatabase {
   }
 
   /// Saves the whole order (lines, modifiers and payments) in one
-  /// transaction, replacing what was stored before.
-  Future<void> saveOrder(Order order) => transaction(() async {
-    await into(orders).insertOnConflictUpdate(
-      OrdersCompanion.insert(
-        id: order.id,
-        number: order.number,
-        businessDate: dateKey(businessDay.dateOf(order.createdAt)),
-        createdAt: order.createdAt,
-        customerName: Value(order.customerName),
-        customerId: Value(order.customerId),
-        payLater: Value(order.payLater?.name),
-        voidReason: Value(order.voidReason),
-        staffId: Value(order.staffId),
-        orderType: Value(order.type.name),
-        tableId: Value(order.tableId),
-        vatStatus: Value(order.vatStatus.name),
-      ),
-    );
-
-    await (delete(orderLines)..where((l) => l.orderId.equals(order.id))).go();
-    for (final (i, line) in order.lines.indexed) {
-      final lineId = await into(orderLines).insert(
-        OrderLinesCompanion.insert(
-          orderId: order.id,
-          position: i,
-          itemId: line.item.id,
-          itemName: line.item.name,
-          categoryId: line.item.categoryId,
-          station: line.item.station.name,
-          variantId: line.variant.id,
-          variantName: line.variant.name,
-          variantPrice: line.variant.price.centavos,
-          quantity: line.quantity,
-          note: Value(line.note),
-        ),
-      );
-      for (final (j, m) in line.modifiers.indexed) {
-        await into(lineModifiers).insert(
-          LineModifiersCompanion.insert(
-            lineId: lineId,
-            position: j,
-            modifierId: m.id,
-            name: m.name,
-            price: m.price.centavos,
+  /// transaction, replacing what was stored before. [finishesDraft] also
+  /// forgets the order being built, so a crash right after a sale can
+  /// never bring the same order back to be sold twice.
+  Future<void> saveOrder(Order order, {bool finishesDraft = false}) =>
+      transaction(() async {
+        if (finishesDraft) await setState(draftKey, null);
+        await into(orders).insertOnConflictUpdate(
+          OrdersCompanion.insert(
+            id: order.id,
+            number: order.number,
+            businessDate: dateKey(businessDay.dateOf(order.createdAt)),
+            createdAt: order.createdAt,
+            customerName: Value(order.customerName),
+            customerId: Value(order.customerId),
+            payLater: Value(order.payLater?.name),
+            voidReason: Value(order.voidReason),
+            staffId: Value(order.staffId),
+            orderType: Value(order.type.name),
+            tableId: Value(order.tableId),
+            vatStatus: Value(order.vatStatus.name),
           ),
         );
-      }
-    }
 
-    await (delete(orderDiscounts)
-      ..where((d) => d.orderId.equals(order.id))).go();
-    await (delete(discountHolders)
-      ..where((d) => d.orderId.equals(order.id))).go();
-    switch (order.discount) {
-      case null:
-        break;
-      case final StatutoryDiscount d:
-        await into(orderDiscounts).insert(
-          OrderDiscountsCompanion.insert(
-            orderId: order.id,
-            kind: 'statutory',
-            diners: Value(d.diners),
-            lineIndexes: Value(d.lineIndexes?.join(',')),
-          ),
-        );
-        for (final (i, h) in d.holders.indexed) {
-          await into(discountHolders).insert(
-            DiscountHoldersCompanion.insert(
+        await (delete(orderLines)
+          ..where((l) => l.orderId.equals(order.id))).go();
+        for (final (i, line) in order.lines.indexed) {
+          final lineId = await into(orderLines).insert(
+            OrderLinesCompanion.insert(
               orderId: order.id,
               position: i,
-              type: h.type.name,
-              idNumber: h.idNumber,
-              name: h.name,
+              itemId: line.item.id,
+              itemName: line.item.name,
+              categoryId: line.item.categoryId,
+              station: line.item.station.name,
+              variantId: line.variant.id,
+              variantName: line.variant.name,
+              variantPrice: line.variant.price.centavos,
+              quantity: line.quantity,
+              note: Value(line.note),
+            ),
+          );
+          for (final (j, m) in line.modifiers.indexed) {
+            await into(lineModifiers).insert(
+              LineModifiersCompanion.insert(
+                lineId: lineId,
+                position: j,
+                modifierId: m.id,
+                name: m.name,
+                price: m.price.centavos,
+              ),
+            );
+          }
+        }
+
+        await (delete(orderDiscounts)
+          ..where((d) => d.orderId.equals(order.id))).go();
+        await (delete(discountHolders)
+          ..where((d) => d.orderId.equals(order.id))).go();
+        switch (order.discount) {
+          case null:
+            break;
+          case final StatutoryDiscount d:
+            await into(orderDiscounts).insert(
+              OrderDiscountsCompanion.insert(
+                orderId: order.id,
+                kind: 'statutory',
+                diners: Value(d.diners),
+                lineIndexes: Value(d.lineIndexes?.join(',')),
+                ruleVersion: Value(d.ruleVersion),
+              ),
+            );
+            for (final (i, h) in d.holders.indexed) {
+              await into(discountHolders).insert(
+                DiscountHoldersCompanion.insert(
+                  orderId: order.id,
+                  position: i,
+                  type: h.type.name,
+                  idNumber: h.idNumber,
+                  name: h.name,
+                ),
+              );
+            }
+          case final ManualDiscount d:
+            await into(orderDiscounts).insert(
+              OrderDiscountsCompanion.insert(
+                orderId: order.id,
+                kind: 'manual',
+                manualKind: Value(d.kind.name),
+                reason: Value(d.reason),
+                percentBasisPoints: Value(d.percentBasisPoints),
+                amount: Value(d.amount?.centavos),
+              ),
+            );
+        }
+
+        // Refunds are never taken back: only the new ones are added.
+        final savedRefunds =
+            await (selectOnly(refunds)
+                  ..addColumns([refunds.id.count()])
+                  ..where(refunds.orderId.equals(order.id)))
+                .map((r) => r.read(refunds.id.count())!)
+                .getSingle();
+        for (final r in order.refunds.skip(savedRefunds)) {
+          await addRefund(r);
+        }
+
+        for (final p in order.payments) {
+          await into(payments).insertOnConflictUpdate(
+            PaymentsCompanion.insert(
+              id: p.id,
+              orderId: order.id,
+              methodId: p.method.id,
+              methodName: p.method.name,
+              methodKind: p.method.kind.name,
+              feeBasisPoints: Value(p.method.feeBasisPoints),
+              amount: p.amount.centavos,
+              tendered: p.tendered.centavos,
+              at: p.at,
+              reference: Value(p.reference),
+              staffId: Value(p.staffId),
+              verified: Value(p.verified),
             ),
           );
         }
-      case final ManualDiscount d:
-        await into(orderDiscounts).insert(
-          OrderDiscountsCompanion.insert(
-            orderId: order.id,
-            kind: 'manual',
-            manualKind: Value(d.kind.name),
-            reason: Value(d.reason),
-            percentBasisPoints: Value(d.percentBasisPoints),
-            amount: Value(d.amount?.centavos),
-          ),
-        );
-    }
-
-    // Refunds are never taken back: only the new ones are added.
-    final savedRefunds =
-        await (selectOnly(refunds)
-              ..addColumns([refunds.id.count()])
-              ..where(refunds.orderId.equals(order.id)))
-            .map((r) => r.read(refunds.id.count())!)
-            .getSingle();
-    for (final r in order.refunds.skip(savedRefunds)) {
-      await addRefund(r);
-    }
-
-    for (final p in order.payments) {
-      await into(payments).insertOnConflictUpdate(
-        PaymentsCompanion.insert(
-          id: p.id,
-          orderId: order.id,
-          methodId: p.method.id,
-          methodName: p.method.name,
-          methodKind: p.method.kind.name,
-          feeBasisPoints: Value(p.method.feeBasisPoints),
-          amount: p.amount.centavos,
-          tendered: p.tendered.centavos,
-          at: p.at,
-          reference: Value(p.reference),
-          staffId: Value(p.staffId),
-          verified: Value(p.verified),
-        ),
-      );
-    }
-  });
+      });
 
   /// Ticks a payment's reference as checked in the wallet or bank app.
   /// Moves an order on the making queue. Kept apart from [saveOrder] so a
@@ -555,6 +598,27 @@ class PosDatabase extends _$PosDatabase {
     ),
   );
 
+  // ------------------------------------------------------------- app state
+
+  /// Where the order being built is kept.
+  static const draftKey = 'device.draft';
+
+  /// Set while restored photos still have to be put in place.
+  static const photosPendingKey = 'device.photosPending';
+
+  Future<String?> state(String key) async =>
+      (await (select(appState)
+            ..where((s) => s.key.equals(key))).getSingleOrNull())
+          ?.value;
+
+  /// Saves, or (with null) forgets, a value.
+  Future<void> setState(String key, String? value) =>
+      value == null
+          ? (delete(appState)..where((s) => s.key.equals(key))).go()
+          : into(appState).insertOnConflictUpdate(
+            AppStateCompanion.insert(key: key, value: value),
+          );
+
   // -------------------------------------------------------------- settings
 
   Future<CafeSettings> cafeSettings() async => CafeSettings.fromMap({
@@ -693,12 +757,26 @@ class PosDatabase extends _$PosDatabase {
         0;
   }
 
+  /// Whether SQLite finds the file sound.
+  Future<bool> isSound() async {
+    final rows = await customSelect('PRAGMA integrity_check').get();
+    return rows.length == 1 && rows.single.data.values.first == 'ok';
+  }
+
   /// Writes a consistent copy of the whole database to [path].
   Future<void> copyTo(String path) => customStatement('VACUUM INTO ?', [path]);
 
   /// Replaces everything in this database with what is in [source], a
-  /// backup opened (and so upgraded) as its own database.
-  Future<void> replaceWith(PosDatabase source) async {
+  /// backup opened (and so upgraded) as its own database. What belongs to
+  /// this device ("device." state) stays, except the order being built.
+  /// [photosPending] notes, in the same step, that the restored photos
+  /// still have to be put in place.
+  Future<void> replaceWith(
+    PosDatabase source, {
+    bool photosPending = false,
+  }) async {
+    final mine =
+        await (select(appState)..where((s) => s.key.like('device.%'))).get();
     // Foreign keys can only be switched off outside a transaction.
     await customStatement('PRAGMA foreign_keys = OFF');
     try {
@@ -716,6 +794,11 @@ class PosDatabase extends _$PosDatabase {
             );
           }
         }
+        await (delete(appState)..where((s) => s.key.like('device.%'))).go();
+        for (final s in mine) {
+          if (s.key != draftKey) await setState(s.key, s.value);
+        }
+        if (photosPending) await setState(photosPendingKey, 'true');
       });
     } finally {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -1049,6 +1132,7 @@ class PosDatabase extends _$PosDatabase {
                   diners: d.diners,
                   lineIndexes:
                       d.lineIndexes?.split(',').map(int.parse).toList(),
+                  ruleVersion: d.ruleVersion,
                 )
                 : ManualDiscount(
                   kind: ManualDiscountKind.values.byName(d.manualKind!),

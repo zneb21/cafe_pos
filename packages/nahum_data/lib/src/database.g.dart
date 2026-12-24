@@ -3770,6 +3770,18 @@ class $OrderDiscountsTable extends OrderDiscounts
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _ruleVersionMeta = const VerificationMeta(
+    'ruleVersion',
+  );
+  @override
+  late final GeneratedColumn<int> ruleVersion = GeneratedColumn<int>(
+    'rule_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
   static const VerificationMeta _manualKindMeta = const VerificationMeta(
     'manualKind',
   );
@@ -3815,6 +3827,7 @@ class $OrderDiscountsTable extends OrderDiscounts
     kind,
     diners,
     lineIndexes,
+    ruleVersion,
     manualKind,
     reason,
     percentBasisPoints,
@@ -3860,6 +3873,15 @@ class $OrderDiscountsTable extends OrderDiscounts
         lineIndexes.isAcceptableOrUnknown(
           data['line_indexes']!,
           _lineIndexesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('rule_version')) {
+      context.handle(
+        _ruleVersionMeta,
+        ruleVersion.isAcceptableOrUnknown(
+          data['rule_version']!,
+          _ruleVersionMeta,
         ),
       );
     }
@@ -3917,6 +3939,11 @@ class $OrderDiscountsTable extends OrderDiscounts
         DriftSqlType.string,
         data['${effectivePrefix}line_indexes'],
       ),
+      ruleVersion:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}rule_version'],
+          )!,
       manualKind: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}manual_kind'],
@@ -3952,6 +3979,10 @@ class OrderDiscountRow extends DataClass
   final int? diners;
   final String? lineIndexes;
 
+  /// Which version of the discount rules it was worked out with (added in
+  /// schema 11; everything before then used version 1).
+  final int ruleVersion;
+
   /// Manual: promo/employeeMeal/other, the reason, and percent or amount.
   final String? manualKind;
   final String? reason;
@@ -3962,6 +3993,7 @@ class OrderDiscountRow extends DataClass
     required this.kind,
     this.diners,
     this.lineIndexes,
+    required this.ruleVersion,
     this.manualKind,
     this.reason,
     this.percentBasisPoints,
@@ -3978,6 +4010,7 @@ class OrderDiscountRow extends DataClass
     if (!nullToAbsent || lineIndexes != null) {
       map['line_indexes'] = Variable<String>(lineIndexes);
     }
+    map['rule_version'] = Variable<int>(ruleVersion);
     if (!nullToAbsent || manualKind != null) {
       map['manual_kind'] = Variable<String>(manualKind);
     }
@@ -4003,6 +4036,7 @@ class OrderDiscountRow extends DataClass
           lineIndexes == null && nullToAbsent
               ? const Value.absent()
               : Value(lineIndexes),
+      ruleVersion: Value(ruleVersion),
       manualKind:
           manualKind == null && nullToAbsent
               ? const Value.absent()
@@ -4028,6 +4062,7 @@ class OrderDiscountRow extends DataClass
       kind: serializer.fromJson<String>(json['kind']),
       diners: serializer.fromJson<int?>(json['diners']),
       lineIndexes: serializer.fromJson<String?>(json['lineIndexes']),
+      ruleVersion: serializer.fromJson<int>(json['ruleVersion']),
       manualKind: serializer.fromJson<String?>(json['manualKind']),
       reason: serializer.fromJson<String?>(json['reason']),
       percentBasisPoints: serializer.fromJson<int?>(json['percentBasisPoints']),
@@ -4042,6 +4077,7 @@ class OrderDiscountRow extends DataClass
       'kind': serializer.toJson<String>(kind),
       'diners': serializer.toJson<int?>(diners),
       'lineIndexes': serializer.toJson<String?>(lineIndexes),
+      'ruleVersion': serializer.toJson<int>(ruleVersion),
       'manualKind': serializer.toJson<String?>(manualKind),
       'reason': serializer.toJson<String?>(reason),
       'percentBasisPoints': serializer.toJson<int?>(percentBasisPoints),
@@ -4054,6 +4090,7 @@ class OrderDiscountRow extends DataClass
     String? kind,
     Value<int?> diners = const Value.absent(),
     Value<String?> lineIndexes = const Value.absent(),
+    int? ruleVersion,
     Value<String?> manualKind = const Value.absent(),
     Value<String?> reason = const Value.absent(),
     Value<int?> percentBasisPoints = const Value.absent(),
@@ -4063,6 +4100,7 @@ class OrderDiscountRow extends DataClass
     kind: kind ?? this.kind,
     diners: diners.present ? diners.value : this.diners,
     lineIndexes: lineIndexes.present ? lineIndexes.value : this.lineIndexes,
+    ruleVersion: ruleVersion ?? this.ruleVersion,
     manualKind: manualKind.present ? manualKind.value : this.manualKind,
     reason: reason.present ? reason.value : this.reason,
     percentBasisPoints:
@@ -4078,6 +4116,8 @@ class OrderDiscountRow extends DataClass
       diners: data.diners.present ? data.diners.value : this.diners,
       lineIndexes:
           data.lineIndexes.present ? data.lineIndexes.value : this.lineIndexes,
+      ruleVersion:
+          data.ruleVersion.present ? data.ruleVersion.value : this.ruleVersion,
       manualKind:
           data.manualKind.present ? data.manualKind.value : this.manualKind,
       reason: data.reason.present ? data.reason.value : this.reason,
@@ -4096,6 +4136,7 @@ class OrderDiscountRow extends DataClass
           ..write('kind: $kind, ')
           ..write('diners: $diners, ')
           ..write('lineIndexes: $lineIndexes, ')
+          ..write('ruleVersion: $ruleVersion, ')
           ..write('manualKind: $manualKind, ')
           ..write('reason: $reason, ')
           ..write('percentBasisPoints: $percentBasisPoints, ')
@@ -4110,6 +4151,7 @@ class OrderDiscountRow extends DataClass
     kind,
     diners,
     lineIndexes,
+    ruleVersion,
     manualKind,
     reason,
     percentBasisPoints,
@@ -4123,6 +4165,7 @@ class OrderDiscountRow extends DataClass
           other.kind == this.kind &&
           other.diners == this.diners &&
           other.lineIndexes == this.lineIndexes &&
+          other.ruleVersion == this.ruleVersion &&
           other.manualKind == this.manualKind &&
           other.reason == this.reason &&
           other.percentBasisPoints == this.percentBasisPoints &&
@@ -4134,6 +4177,7 @@ class OrderDiscountsCompanion extends UpdateCompanion<OrderDiscountRow> {
   final Value<String> kind;
   final Value<int?> diners;
   final Value<String?> lineIndexes;
+  final Value<int> ruleVersion;
   final Value<String?> manualKind;
   final Value<String?> reason;
   final Value<int?> percentBasisPoints;
@@ -4144,6 +4188,7 @@ class OrderDiscountsCompanion extends UpdateCompanion<OrderDiscountRow> {
     this.kind = const Value.absent(),
     this.diners = const Value.absent(),
     this.lineIndexes = const Value.absent(),
+    this.ruleVersion = const Value.absent(),
     this.manualKind = const Value.absent(),
     this.reason = const Value.absent(),
     this.percentBasisPoints = const Value.absent(),
@@ -4155,6 +4200,7 @@ class OrderDiscountsCompanion extends UpdateCompanion<OrderDiscountRow> {
     required String kind,
     this.diners = const Value.absent(),
     this.lineIndexes = const Value.absent(),
+    this.ruleVersion = const Value.absent(),
     this.manualKind = const Value.absent(),
     this.reason = const Value.absent(),
     this.percentBasisPoints = const Value.absent(),
@@ -4167,6 +4213,7 @@ class OrderDiscountsCompanion extends UpdateCompanion<OrderDiscountRow> {
     Expression<String>? kind,
     Expression<int>? diners,
     Expression<String>? lineIndexes,
+    Expression<int>? ruleVersion,
     Expression<String>? manualKind,
     Expression<String>? reason,
     Expression<int>? percentBasisPoints,
@@ -4178,6 +4225,7 @@ class OrderDiscountsCompanion extends UpdateCompanion<OrderDiscountRow> {
       if (kind != null) 'kind': kind,
       if (diners != null) 'diners': diners,
       if (lineIndexes != null) 'line_indexes': lineIndexes,
+      if (ruleVersion != null) 'rule_version': ruleVersion,
       if (manualKind != null) 'manual_kind': manualKind,
       if (reason != null) 'reason': reason,
       if (percentBasisPoints != null)
@@ -4192,6 +4240,7 @@ class OrderDiscountsCompanion extends UpdateCompanion<OrderDiscountRow> {
     Value<String>? kind,
     Value<int?>? diners,
     Value<String?>? lineIndexes,
+    Value<int>? ruleVersion,
     Value<String?>? manualKind,
     Value<String?>? reason,
     Value<int?>? percentBasisPoints,
@@ -4203,6 +4252,7 @@ class OrderDiscountsCompanion extends UpdateCompanion<OrderDiscountRow> {
       kind: kind ?? this.kind,
       diners: diners ?? this.diners,
       lineIndexes: lineIndexes ?? this.lineIndexes,
+      ruleVersion: ruleVersion ?? this.ruleVersion,
       manualKind: manualKind ?? this.manualKind,
       reason: reason ?? this.reason,
       percentBasisPoints: percentBasisPoints ?? this.percentBasisPoints,
@@ -4225,6 +4275,9 @@ class OrderDiscountsCompanion extends UpdateCompanion<OrderDiscountRow> {
     }
     if (lineIndexes.present) {
       map['line_indexes'] = Variable<String>(lineIndexes.value);
+    }
+    if (ruleVersion.present) {
+      map['rule_version'] = Variable<int>(ruleVersion.value);
     }
     if (manualKind.present) {
       map['manual_kind'] = Variable<String>(manualKind.value);
@@ -4251,6 +4304,7 @@ class OrderDiscountsCompanion extends UpdateCompanion<OrderDiscountRow> {
           ..write('kind: $kind, ')
           ..write('diners: $diners, ')
           ..write('lineIndexes: $lineIndexes, ')
+          ..write('ruleVersion: $ruleVersion, ')
           ..write('manualKind: $manualKind, ')
           ..write('reason: $reason, ')
           ..write('percentBasisPoints: $percentBasisPoints, ')
@@ -8352,6 +8406,216 @@ class BusinessDaysCompanion extends UpdateCompanion<BusinessDayRow> {
   }
 }
 
+class $AppStateTable extends AppState
+    with TableInfo<$AppStateTable, AppStateRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AppStateTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'app_state';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AppStateRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  AppStateRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AppStateRow(
+      key:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}key'],
+          )!,
+      value:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}value'],
+          )!,
+    );
+  }
+
+  @override
+  $AppStateTable createAlias(String alias) {
+    return $AppStateTable(attachedDatabase, alias);
+  }
+}
+
+class AppStateRow extends DataClass implements Insertable<AppStateRow> {
+  final String key;
+  final String value;
+  const AppStateRow({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  AppStateCompanion toCompanion(bool nullToAbsent) {
+    return AppStateCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory AppStateRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AppStateRow(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  AppStateRow copyWith({String? key, String? value}) =>
+      AppStateRow(key: key ?? this.key, value: value ?? this.value);
+  AppStateRow copyWithCompanion(AppStateCompanion data) {
+    return AppStateRow(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppStateRow(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AppStateRow &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class AppStateCompanion extends UpdateCompanion<AppStateRow> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const AppStateCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AppStateCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<AppStateRow> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AppStateCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return AppStateCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppStateCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$PosDatabase extends GeneratedDatabase {
   _$PosDatabase(QueryExecutor e) : super(e);
   $PosDatabaseManager get managers => $PosDatabaseManager(this);
@@ -8376,6 +8640,7 @@ abstract class _$PosDatabase extends GeneratedDatabase {
   late final $CashMovementsTable cashMovements = $CashMovementsTable(this);
   late final $RefundsTable refunds = $RefundsTable(this);
   late final $BusinessDaysTable businessDays = $BusinessDaysTable(this);
+  late final $AppStateTable appState = $AppStateTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8400,6 +8665,7 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     cashMovements,
     refunds,
     businessDays,
+    appState,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -11708,6 +11974,7 @@ typedef $$OrderDiscountsTableCreateCompanionBuilder =
       required String kind,
       Value<int?> diners,
       Value<String?> lineIndexes,
+      Value<int> ruleVersion,
       Value<String?> manualKind,
       Value<String?> reason,
       Value<int?> percentBasisPoints,
@@ -11720,6 +11987,7 @@ typedef $$OrderDiscountsTableUpdateCompanionBuilder =
       Value<String> kind,
       Value<int?> diners,
       Value<String?> lineIndexes,
+      Value<int> ruleVersion,
       Value<String?> manualKind,
       Value<String?> reason,
       Value<int?> percentBasisPoints,
@@ -11775,6 +12043,11 @@ class $$OrderDiscountsTableFilterComposer
 
   ColumnFilters<String> get lineIndexes => $composableBuilder(
     column: $table.lineIndexes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ruleVersion => $composableBuilder(
+    column: $table.ruleVersion,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11846,6 +12119,11 @@ class $$OrderDiscountsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get ruleVersion => $composableBuilder(
+    column: $table.ruleVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get manualKind => $composableBuilder(
     column: $table.manualKind,
     builder: (column) => ColumnOrderings(column),
@@ -11907,6 +12185,11 @@ class $$OrderDiscountsTableAnnotationComposer
 
   GeneratedColumn<String> get lineIndexes => $composableBuilder(
     column: $table.lineIndexes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get ruleVersion => $composableBuilder(
+    column: $table.ruleVersion,
     builder: (column) => column,
   );
 
@@ -11988,6 +12271,7 @@ class $$OrderDiscountsTableTableManager
                 Value<String> kind = const Value.absent(),
                 Value<int?> diners = const Value.absent(),
                 Value<String?> lineIndexes = const Value.absent(),
+                Value<int> ruleVersion = const Value.absent(),
                 Value<String?> manualKind = const Value.absent(),
                 Value<String?> reason = const Value.absent(),
                 Value<int?> percentBasisPoints = const Value.absent(),
@@ -11998,6 +12282,7 @@ class $$OrderDiscountsTableTableManager
                 kind: kind,
                 diners: diners,
                 lineIndexes: lineIndexes,
+                ruleVersion: ruleVersion,
                 manualKind: manualKind,
                 reason: reason,
                 percentBasisPoints: percentBasisPoints,
@@ -12010,6 +12295,7 @@ class $$OrderDiscountsTableTableManager
                 required String kind,
                 Value<int?> diners = const Value.absent(),
                 Value<String?> lineIndexes = const Value.absent(),
+                Value<int> ruleVersion = const Value.absent(),
                 Value<String?> manualKind = const Value.absent(),
                 Value<String?> reason = const Value.absent(),
                 Value<int?> percentBasisPoints = const Value.absent(),
@@ -12020,6 +12306,7 @@ class $$OrderDiscountsTableTableManager
                 kind: kind,
                 diners: diners,
                 lineIndexes: lineIndexes,
+                ruleVersion: ruleVersion,
                 manualKind: manualKind,
                 reason: reason,
                 percentBasisPoints: percentBasisPoints,
@@ -14907,6 +15194,153 @@ typedef $$BusinessDaysTableProcessedTableManager =
       BusinessDayRow,
       PrefetchHooks Function()
     >;
+typedef $$AppStateTableCreateCompanionBuilder =
+    AppStateCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$AppStateTableUpdateCompanionBuilder =
+    AppStateCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$AppStateTableFilterComposer
+    extends Composer<_$PosDatabase, $AppStateTable> {
+  $$AppStateTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AppStateTableOrderingComposer
+    extends Composer<_$PosDatabase, $AppStateTable> {
+  $$AppStateTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AppStateTableAnnotationComposer
+    extends Composer<_$PosDatabase, $AppStateTable> {
+  $$AppStateTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$AppStateTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $AppStateTable,
+          AppStateRow,
+          $$AppStateTableFilterComposer,
+          $$AppStateTableOrderingComposer,
+          $$AppStateTableAnnotationComposer,
+          $$AppStateTableCreateCompanionBuilder,
+          $$AppStateTableUpdateCompanionBuilder,
+          (
+            AppStateRow,
+            BaseReferences<_$PosDatabase, $AppStateTable, AppStateRow>,
+          ),
+          AppStateRow,
+          PrefetchHooks Function()
+        > {
+  $$AppStateTableTableManager(_$PosDatabase db, $AppStateTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$AppStateTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$AppStateTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$AppStateTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AppStateCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => AppStateCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<$AppStateTable, AppStateRow>(table),
+                          BaseReferences<
+                            _$PosDatabase,
+                            $AppStateTable,
+                            AppStateRow
+                          >(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AppStateTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $AppStateTable,
+      AppStateRow,
+      $$AppStateTableFilterComposer,
+      $$AppStateTableOrderingComposer,
+      $$AppStateTableAnnotationComposer,
+      $$AppStateTableCreateCompanionBuilder,
+      $$AppStateTableUpdateCompanionBuilder,
+      (AppStateRow, BaseReferences<_$PosDatabase, $AppStateTable, AppStateRow>),
+      AppStateRow,
+      PrefetchHooks Function()
+    >;
 
 class $PosDatabaseManager {
   final _$PosDatabase _db;
@@ -14949,4 +15383,6 @@ class $PosDatabaseManager {
       $$RefundsTableTableManager(_db, _db.refunds);
   $$BusinessDaysTableTableManager get businessDays =>
       $$BusinessDaysTableTableManager(_db, _db.businessDays);
+  $$AppStateTableTableManager get appState =>
+      $$AppStateTableTableManager(_db, _db.appState);
 }
