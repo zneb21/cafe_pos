@@ -223,9 +223,10 @@ final class MenuCatalog {
   MenuCatalog withCategory(MenuCategory category) {
     final i = categories.indexWhere((c) => c.id == category.id);
     return MenuCatalog(
-      categories:
-          i < 0 ? [...categories, category] : [...categories]
-            ..[i] = category,
+      categories: [
+        for (final c in categories) c.id == category.id ? category : c,
+        if (i < 0) category,
+      ],
       modifierGroups: modifierGroups,
     );
   }
@@ -438,7 +439,9 @@ List<String> menuChanges(MenuCatalog before, MenuCatalog after) {
   for (final i in after.items) {
     final was = before.item(i.id);
     if (was == null) {
-      changes.add('Added ${i.name}');
+      changes.add(
+        'Added ${i.name}, ${[for (final v in i.variants) '${i.variants.length > 1 ? '${v.name} ' : ''}${v.price.format()}'].join(', ')}',
+      );
       continue;
     }
     if (was.name != i.name) changes.add('${was.name} is now ${i.name}');
@@ -482,8 +485,7 @@ List<String> menuChanges(MenuCatalog before, MenuCatalog after) {
       }
     } else if (i.planned == null &&
         (was.planned?.prices.entries.any(
-              (e) =>
-                  i.variants.every((v) => v.id != e.key || v.price != e.value),
+              (e) => i.variants.any((v) => v.id == e.key && v.price != e.value),
             ) ??
             false)) {
       changes.add('${i.name}: planned prices dropped');

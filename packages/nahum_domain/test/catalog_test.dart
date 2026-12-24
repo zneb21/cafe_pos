@@ -5,6 +5,18 @@ import 'package:nahum_domain/nahum_domain.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('a category can be added, then changed in place', () {
+    final m = MenuCatalog(categories: const [], modifierGroups: const {});
+    MenuCategory c(String id, String name) =>
+        MenuCategory(id: id, name: name, station: Station.bar, items: const []);
+    final two = m.withCategory(c('a', 'A')).withCategory(c('b', 'B'));
+    expect(two.categories.map((c) => c.name), ['A', 'B']);
+    expect(two.withCategory(c('a', 'Z')).categories.map((c) => c.name), [
+      'Z',
+      'B',
+    ]);
+  });
+
   late MenuCatalog catalog;
 
   setUpAll(() {
