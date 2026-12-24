@@ -11,7 +11,9 @@ import '../backup/backup_service.dart';
 import '../register/checkout.dart';
 import '../staff/staff_providers.dart';
 import '../unpaid/unpaid_screen.dart';
+import 'cash_counter.dart';
 import 'day_providers.dart';
+import '../story/story_screen.dart';
 import '../../data/problem_log.dart';
 
 /// Closing the day, one calm step at a time: open tabs, online payments,
@@ -37,6 +39,9 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
   final _note = TextEditingController();
   bool _saving = false;
 
+  /// Each bill and coin, if they were counted that way.
+  Map<Money, int> _pieces = const {};
+
   @override
   void initState() {
     super.initState();
@@ -60,6 +65,29 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
     final pesos = double.tryParse(_counted.text);
     if (pesos == null || pesos < 0) return null;
     return Money((pesos * 100).round());
+  }
+
+  Future<void> _countPieces() async {
+    final pieces = await countPieces(context, start: _pieces);
+    if (pieces == null || !mounted) return;
+    setState(() {
+      _pieces = pieces;
+      _counted.text = (piecesTotal(pieces).centavos / 100).toStringAsFixed(2);
+    });
+  }
+
+  /// What to put away so tomorrow starts with [float], in actual bills when
+  /// they were counted.
+  String _putAway(Money counted, Money float) {
+    final safe = piecesForSafe(_pieces, float);
+    if (safe.isEmpty) {
+      return 'Leave ${float.format()} for tomorrow and put '
+          '${(counted - float).format()} in the safe.';
+    }
+    final away = piecesTotal(safe);
+    return 'Put ${away.format()} in the safe: ${piecesWords(safe)}. '
+        'That leaves ${(counted - away).format()} for tomorrow, with the '
+        'small bills and coins for change.';
   }
 
   void _go(_Step step) => setState(() => _step = step);
@@ -293,7 +321,17 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
             labelText: 'Cash counted',
             prefixText: '₱ ',
           ),
-          onChanged: (_) => setState(() {}),
+          // A total typed over the count no longer matches the pieces.
+          onChanged: (_) => setState(() => _pieces = const {}),
+        ),
+        const SizedBox(height: NahumSpace.sm),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _countPieces,
+            icon: const Icon(Icons.payments_outlined),
+            label: const Text('Count bills and coins'),
+          ),
         ),
       ],
       action: FilledButton(
@@ -371,11 +409,7 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
         ),
         if (float != null && counted > float) ...[
           const SizedBox(height: NahumSpace.md),
-          Text(
-            'Leave ${float.format()} for tomorrow and put '
-            '${(counted - float).format()} in the safe.',
-            style: text.bodyLarge,
-          ),
+          Text(_putAway(counted, float), style: text.bodyLarge),
         ],
         const SizedBox(height: NahumSpace.md),
         TextField(
@@ -463,6 +497,18 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Done'),
         ),
+        if (ref.watch(currentStaffProvider)?.role.canSeeReports ?? false) ...[
+          const SizedBox(height: NahumSpace.sm),
+          TextButton(
+            onPressed: () {
+              ref.read(storyDayProvider.notifier).set(_day);
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute<void>(builder: (_) => const StoryScreen()),
+              );
+            },
+            child: const Text('Read how the day went'),
+          ),
+        ],
       ],
     );
   }

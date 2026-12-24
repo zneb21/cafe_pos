@@ -13,6 +13,7 @@ import '../money/money_screen.dart';
 import '../register/cart.dart';
 import '../staff/staff_providers.dart';
 import 'closing_screen.dart';
+import 'cash_counter.dart';
 import 'day_providers.dart';
 import '../../common/problem.dart';
 import '../../data/problem_log.dart';
@@ -200,6 +201,15 @@ class _OpenDayState extends ConsumerState<_OpenDay> {
     return Money((pesos * 100).round());
   }
 
+  Future<void> _countPieces() async {
+    final pieces = await countPieces(context);
+    if (pieces == null || !mounted) return;
+    setState(
+      () =>
+          _float.text = (piecesTotal(pieces).centavos / 100).toStringAsFixed(2),
+    );
+  }
+
   Future<void> _open() async {
     final float = _money;
     if (float == null || _saving) return;
@@ -269,6 +279,15 @@ class _OpenDayState extends ConsumerState<_OpenDay> {
           ),
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _open(),
+        ),
+        const SizedBox(height: NahumSpace.sm),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _countPieces,
+            icon: const Icon(Icons.payments_outlined),
+            label: const Text('Count bills and coins'),
+          ),
         ),
         const SizedBox(height: NahumSpace.lg),
         FilledButton(
