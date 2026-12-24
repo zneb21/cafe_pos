@@ -11,6 +11,7 @@ import '../../common/format.dart';
 import '../../data/providers.dart';
 import '../money/money_screen.dart';
 import '../register/cart.dart';
+import '../register/menu_provider.dart';
 import '../staff/staff_providers.dart';
 import 'closing_screen.dart';
 import 'cash_counter.dart';
@@ -43,6 +44,7 @@ class _DayGateState extends ConsumerState<DayGate> {
       final db = ref.read(databaseProvider);
       final time = ref.read(clockProvider)();
       final now = db.businessDay.dateOf(time);
+      ref.read(minuteProvider.notifier).tick();
       if (now == ref.read(businessTodayProvider)) return;
       // At the cutoff, let a sale in progress finish first, but not an
       // order forgotten on the register overnight.

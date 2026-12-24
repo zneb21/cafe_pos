@@ -14,6 +14,7 @@ import '../setup/setup_wizard.dart';
 import '../unpaid/unpaid_screen.dart';
 import 'cart.dart';
 import 'checkout.dart';
+import '../day/day_providers.dart';
 import 'menu_provider.dart';
 import 'more_panel.dart';
 import 'quick_picks.dart';
@@ -31,6 +32,7 @@ import 'split_bill_screen.dart';
 import '../../common/problem.dart';
 import '../../data/device_prefs.dart';
 import '../../data/problem_log.dart';
+import '../../data/providers.dart';
 
 /// The counter register. Three layouts from one screen:
 /// desktop (categories | menu | order), tablet (menu | order) and
@@ -52,7 +54,15 @@ class RegisterScreen extends ConsumerWidget {
             child: DayGate(
               child: menu.when(
                 data: (catalog) {
-                  final sold = withShelf(book.asSold(catalog), shelf);
+                  var today = catalog;
+                  if (catalog.items.any((i) => i.served != null)) {
+                    ref.watch(minuteProvider);
+                    today = catalog.servedAt(
+                      ref.watch(clockProvider)(),
+                      ref.watch(businessTodayProvider),
+                    );
+                  }
+                  final sold = withShelf(book.asSold(today), shelf);
                   return _RegisterLayout(
                     catalog: app == null ? sold : app.onMenu(sold),
                   );
@@ -209,6 +219,7 @@ class _RegisterLayout extends ConsumerWidget {
     // Beans and books are looked after on their own screen.
     if (item.categoryId == ShelfItem.categoryId) return;
     final editor = ref.read(menuEditorProvider);
+    final page = context;
     final outOfStock = !item.soldOut && item.variants.every((v) => v.soldOut);
     final change = await showDialog<Future<void> Function()>(
       context: context,
@@ -223,6 +234,17 @@ class _RegisterLayout extends ConsumerWidget {
               subtitle: Text(
                 'It is back on sale after a delivery or a count under Stock',
               ),
+            ),
+          if (item.notNow case final hours? when !item.soldOut && !outOfStock)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: NahumSpace.lg,
+              ),
+              leading: const Icon(Icons.schedule),
+              title: const Text('Add it anyway'),
+              subtitle: Text('Served $hours'),
+              onTap: () =>
+                  Navigator.pop(context, () => _customize(page, ref, item)),
             ),
           ListTile(
             contentPadding: const EdgeInsets.symmetric(

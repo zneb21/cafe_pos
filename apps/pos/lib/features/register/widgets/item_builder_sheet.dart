@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../menu_admin/menu_photo.dart';
 import '../quick_picks.dart';
 
 /// Opens the item builder and returns the configured line, or null if the
@@ -141,7 +142,27 @@ class _ItemBuilderState extends State<_ItemBuilder> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(widget.item.name, style: text.headlineMedium),
+          Row(
+            children: [
+              if (widget.item.photo case final photo?) ...[
+                MenuPhoto(photo),
+                const SizedBox(width: NahumSpace.md),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.item.name, style: text.headlineMedium),
+                    if (widget.item.allergens case final a? when a.isNotEmpty)
+                      Text(
+                        'Contains ${allergenWords(a)}',
+                        style: text.bodyMedium,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: NahumSpace.sm),
           // On a tall enough screen the cups stay in sight, since they show
           // each change below.

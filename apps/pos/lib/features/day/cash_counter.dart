@@ -51,9 +51,14 @@ class _CounterState extends State<_Counter> {
     super.dispose();
   }
 
+  static int? _count(String text) {
+    final n = int.tryParse(text) ?? 0;
+    return n > 0 ? n : null;
+  }
+
   Map<Money, int> get _pieces => {
     for (final MapEntry(:key, :value) in _fields.entries)
-      key: ?int.tryParse(value.text),
+      key: ?_count(value.text),
   };
 
   @override

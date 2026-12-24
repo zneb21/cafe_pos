@@ -2,19 +2,6 @@ import 'package:nahum_domain/nahum_domain.dart';
 
 import '../../common/format.dart';
 
-String _cell(Object? v) {
-  var s = '${v ?? ''}';
-  // Typed words that a spreadsheet would run as a formula stay words.
-  if (v is String &&
-      s.startsWith(RegExp('[=+@-]')) &&
-      num.tryParse(s) == null) {
-    s = "'$s";
-  }
-  return s.contains(RegExp(r'[",\n]')) ? '"${s.replaceAll('"', '""')}"' : s;
-}
-
-String csvRow(List<Object?> cells) => cells.map(_cell).join(',');
-
 /// Plain amounts with two decimals, so spreadsheets read them as numbers.
 String csvAmount(Money m) => (m.centavos / 100).toStringAsFixed(2);
 
