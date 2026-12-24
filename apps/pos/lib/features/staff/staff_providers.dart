@@ -24,22 +24,66 @@ final currentStaffProvider = NotifierProvider<CurrentStaff, StaffMember?>(
   CurrentStaff.new,
 );
 
+/// Why someone could not sign in.
+final class SignInFailure {
+  const SignInFailure({this.wait = Duration.zero});
+
+  /// How long until another try is allowed.
+  final Duration wait;
+}
+
 class CurrentStaff extends Notifier<StaffMember?> {
   @override
   StaffMember? build() => ref.read(initialStaffProvider);
 
-  /// Signs [member] in if [pin] is theirs.
-  Future<bool> signIn(StaffMember member, String pin) async {
-    final hash = await ref.read(databaseProvider).staffPin(member.id);
+  static String _triesKey(String staffId) => 'device.wrongPins.$staffId';
+
+  Future<({int wrong, DateTime? until})> _tries(StaffMember member) async {
+    final saved = await ref.read(databaseProvider).state(_triesKey(member.id));
+    if (saved == null) return (wrong: 0, until: null);
+    final [wrong, until] = saved.split('|');
+    return (wrong: int.parse(wrong), until: DateTime.tryParse(until));
+  }
+
+  /// How long [member] still has to wait after wrong PINs. Kept in the
+  /// database, so restarting the app does not end it.
+  Future<Duration> waitFor(StaffMember member) async {
+    final (:wrong, :until) = await _tries(member);
+    if (until == null) return Duration.zero;
+    final left = until.difference(ref.read(clockProvider)());
+    if (left <= Duration.zero) return Duration.zero;
+    // A clock moved back must not lock anyone out for days.
+    final most = pinWait(wrong);
+    return left > most ? most : left;
+  }
+
+  /// Signs [member] in if [pin] is theirs; null when it worked.
+  Future<SignInFailure?> signIn(StaffMember member, String pin) async {
+    final waiting = await waitFor(member);
+    if (waiting > Duration.zero) return SignInFailure(wait: waiting);
+    final db = ref.read(databaseProvider);
+    final hash = await db.staffPin(member.id);
     if (hash == null || !member.active || !hash.matches(pin)) {
       await ref
           .read(auditProvider)
           .record(AuditAction.wrongPin, '${member.name}, signing in');
-      return false;
+      final wrong = (await _tries(member)).wrong + 1;
+      final wait = pinWait(wrong);
+      final until = ref.read(clockProvider)().add(wait);
+      await db.setState(
+        _triesKey(member.id),
+        '$wrong|${until.toIso8601String()}',
+      );
+      return SignInFailure(wait: wait);
     }
+    await forgetTries(member);
     state = member;
-    return true;
+    return null;
   }
+
+  /// After the right PIN or a new one, counting starts over.
+  Future<void> forgetTries(StaffMember member) =>
+      ref.read(databaseProvider).setState(_triesKey(member.id), null);
 
   void lock() => state = null;
 
@@ -83,6 +127,9 @@ class StaffActions {
           active: active,
           pin: pin == null ? null : PinHash.create(pin),
         );
+    if (pin != null) {
+      await _ref.read(currentStaffProvider.notifier).forgetTries(member);
+    }
     final changes = [
       if (role != null && role != member.role) 'now ${role.label}',
       if (active == false && member.active) 'removed',

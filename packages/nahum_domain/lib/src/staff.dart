@@ -50,6 +50,17 @@ final class StaffMember {
 /// PINs are 4 to 6 digits.
 bool isValidPin(String pin) => RegExp(r'^\d{4,6}$').hasMatch(pin);
 
+/// How long to wait after the [wrong]th wrong PIN in a row. The first
+/// four are free: everyone mistypes.
+Duration pinWait(int wrong) => switch (wrong) {
+  < 5 => Duration.zero,
+  5 => const Duration(seconds: 30),
+  6 => const Duration(minutes: 1),
+  7 => const Duration(minutes: 2),
+  8 => const Duration(minutes: 5),
+  _ => const Duration(minutes: 15),
+};
+
 /// A PIN kept as a salted PBKDF2-HMAC-SHA256 hash, never as the digits.
 final class PinHash {
   const PinHash({required this.salt, required this.hash});
