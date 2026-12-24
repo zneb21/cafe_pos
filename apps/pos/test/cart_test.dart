@@ -1,6 +1,9 @@
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nahum_data/nahum_data.dart';
 import 'package:nahum_domain/nahum_domain.dart';
+import 'package:nahum_pos/data/providers.dart';
 import 'package:nahum_pos/features/register/cart.dart';
 import 'package:nahum_pos/features/register/payment.dart';
 
@@ -18,7 +21,13 @@ void main() {
   Cart cart() => container.read(cartProvider.notifier);
   CartState state() => container.read(cartProvider);
 
-  setUp(() => container = ProviderContainer());
+  setUp(() {
+    final db = PosDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    container = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
+  });
   tearDown(() => container.dispose());
 
   test('adding the same choice twice merges into one line', () {

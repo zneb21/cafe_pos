@@ -12,6 +12,10 @@ void main() {
   ) async {
     final pos = TestPos(openDay: false);
     await pos.db.openDay(DateTime(2026, 12, 10), const Money.pesos(800));
+    await pos.db.closeDay(
+      DateTime(2026, 12, 10),
+      counted: const Money.pesos(800),
+    );
     await pos.pump(tester, const Size(1440, 900));
 
     expect(find.text('Good afternoon!'), findsOneWidget);
@@ -80,10 +84,7 @@ void main() {
     expect(find.text('Order #2  ·  11:00 AM  ·  Ref 4410'), findsOneWidget);
     await tester.tap(find.text('Found it'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Every online payment today has been checked.'),
-      findsOneWidget,
-    );
+    expect(find.text('Every online payment has been checked.'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Next'));
     await tester.pumpAndSettle();
 

@@ -38,12 +38,22 @@ class MemoryPhotoStore extends PhotoStore {
   @override
   Future<Uint8List> read(String fileName) async => files[fileName]!;
 
+  Map<String, Uint8List>? _staged;
+
   @override
-  Future<void> replaceAll(Map<String, Uint8List> photos) async {
+  Future<void> stage(Map<String, Uint8List> photos) async => _staged = photos;
+
+  @override
+  Future<void> useStaged() async {
+    if (_staged == null) return;
     files
       ..clear()
-      ..addAll(photos);
+      ..addAll(_staged!);
+    _staged = null;
   }
+
+  @override
+  Future<void> discardStaged() async => _staged = null;
 }
 
 /// Files "saved" and the file the owner will "pick" next.
@@ -97,7 +107,8 @@ class TestPos {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   }
 
-  final DateTime now;
+  /// The register's clock; tests may move it.
+  DateTime now;
 
   /// Open today before the register shows, as on a normal shift.
   final bool openDay;
@@ -134,20 +145,22 @@ class TestPos {
     if (openDay && await db.day(db.businessDay.dateOf(now)) == null) {
       await db.openDay(db.businessDay.dateOf(now), const Money.pesos(1000));
     }
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(db),
-          photoStoreProvider.overrideWithValue(photos),
-          receiptCameraProvider.overrideWithValue(camera),
-          clockProvider.overrideWithValue(() => now),
-          initialStaffProvider.overrideWithValue(signedIn),
-          fileAccessProvider.overrideWithValue(files),
-          autoBackupFolderProvider.overrideWith((ref) async => backupFolder),
-        ],
-        child: NahumPosApp(now: now),
-      ),
-    );
+    await tester.pumpWidget(app());
     await tester.pumpAndSettle();
   }
+
+  /// The app on this register's data; a new one each time, like a restart.
+  Widget app() => ProviderScope(
+    key: UniqueKey(),
+    overrides: [
+      databaseProvider.overrideWithValue(db),
+      photoStoreProvider.overrideWithValue(photos),
+      receiptCameraProvider.overrideWithValue(camera),
+      clockProvider.overrideWithValue(() => now),
+      initialStaffProvider.overrideWithValue(signedIn),
+      fileAccessProvider.overrideWithValue(files),
+      autoBackupFolderProvider.overrideWith((ref) async => backupFolder),
+    ],
+    child: NahumPosApp(now: () => now),
+  );
 }
