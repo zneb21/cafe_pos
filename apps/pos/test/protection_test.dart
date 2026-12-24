@@ -207,10 +207,19 @@ void main() {
       )) {
         raw.execute('DROP INDEX ${r['name']}');
       }
-      for (final c in ['gross', 'total', 'vat']) {
+      for (final c in ['gross', 'total', 'vat', 'channel']) {
         raw.execute('ALTER TABLE orders DROP COLUMN $c');
       }
       for (final table in [
+        'shift_breaks',
+        'shifts',
+        'book_loans',
+        'shelf_items',
+        'cakes',
+        'held_moves',
+        'held_accounts',
+        'stamps',
+        'customers',
         'deliveries',
         'stock_movements',
         'add_on_parts',

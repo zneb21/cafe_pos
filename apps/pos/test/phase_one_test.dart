@@ -129,7 +129,7 @@ void main() {
           ),
         );
         orderIds.add(sale.order.id);
-        expect(sale.payment.change, tendered - total);
+        expect(sale.payment!.change, tendered - total);
         received(method, total);
       }
     }
