@@ -26,8 +26,26 @@ const oat = Modifier(id: 'oat-milk', name: 'Oat milk', price: Money.pesos(50));
 DateTime t(int day, int hour, [int minute = 0]) =>
     DateTime(2026, 12, day, hour, minute);
 
-/// Takes a database made by today's code back to schema 11.
+/// Takes a database made by today's code back to schema 12.
+Future<void> _backTo12(PosDatabase db) async {
+  for (final table in [
+    'deliveries',
+    'stock_movements',
+    'add_on_parts',
+    'recipe_lines',
+    'ingredients',
+    'suppliers',
+  ]) {
+    await db.customStatement('DROP TABLE $table');
+  }
+  for (final c in ['used', 'cost']) {
+    await db.customStatement('ALTER TABLE order_lines DROP COLUMN $c');
+  }
+}
+
+/// And back to schema 11.
 Future<void> _backTo11(PosDatabase db) async {
+  await _backTo12(db);
   final indexes =
       await db
           .customSelect(
@@ -756,6 +774,57 @@ void main() {
     expect(await upgraded.staff(), isEmpty);
     expect((await upgraded.order('o1'))!.prepStage, PrepStage.done);
   });
+
+  test(
+    'a schema 12 database gains stock, and old sales stay as sold',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('nahum_db_');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/pos.sqlite');
+      final old = PosDatabase(NativeDatabase(file));
+      await old.saveOrder(
+        latteOrder(
+          'o1',
+          1,
+          t(11, 10),
+        ).savePayLater(PayLater.tab, customerName: 'Ana'),
+      );
+      await _backTo12(old);
+      await old.customStatement('PRAGMA user_version = 12');
+      await old.close();
+
+      final db = PosDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+      const beans = Ingredient(
+        id: 'beans',
+        name: 'Beans',
+        unit: StockUnit.gram,
+        onHand: 1000000,
+        cost: Money.pesos(800),
+      );
+      await db.saveIngredient(beans, at: t(11, 11));
+      await db.saveRecipe('nahum-latte', 'i16', const [
+        RecipePart('beans', 18000),
+      ]);
+      // Paying an order made before stock existed uses nothing now.
+      final o = (await db.order('o1'))!;
+      await db.saveOrder(
+        o.pay(
+          paymentId: 'p1',
+          method: PaymentMethod.cash,
+          tendered: o.total,
+          at: t(11, 12),
+        ),
+      );
+      expect((await db.recipeBook()).ingredients['beans']!.onHand, 1000000);
+      final day = await db.report(
+        DateTime(2026, 12, 11),
+        DateTime(2026, 12, 11),
+      );
+      expect(day.hasCosts, isFalse);
+      expect(day.salesWithoutCost, day.sales);
+    },
+  );
 
   test('schema 10 discounts keep the rule they were charged with', () async {
     final dir = await Directory.systemTemp.createTemp('nahum_db_');

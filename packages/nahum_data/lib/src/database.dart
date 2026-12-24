@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:math' show min;
+
 import 'package:drift/drift.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 
@@ -12,6 +15,7 @@ part 'money.dart';
 part 'orders.dart';
 part 'settings.dart';
 part 'staff.dart';
+part 'stock.dart';
 
 /// The café's on-device database. Nothing here talks to a network.
 @DriftDatabase(
@@ -36,6 +40,12 @@ part 'staff.dart';
     Refunds,
     BusinessDays,
     AppState,
+    Suppliers,
+    Ingredients,
+    RecipeLines,
+    AddOnParts,
+    StockMovements,
+    Deliveries,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -43,7 +53,7 @@ class PosDatabase extends _$PosDatabase {
 
   final BusinessDay businessDay;
 
-  static const currentSchema = 12;
+  static const currentSchema = 13;
 
   @override
   int get schemaVersion => currentSchema;
@@ -119,8 +129,25 @@ class PosDatabase extends _$PosDatabase {
         ]) {
           await m.createIndex(index);
         }
-        await fillTotals();
       }
+      if (from < 13) {
+        await m.addColumn(orderLines, orderLines.used);
+        await m.addColumn(orderLines, orderLines.cost);
+        for (final table in <TableInfo<Table, Object?>>[
+          suppliers,
+          ingredients,
+          recipeLines,
+          addOnParts,
+          stockMovements,
+          deliveries,
+        ]) {
+          await m.createTable(table);
+        }
+        await m.createIndex(stockByDate);
+        await m.createIndex(stockByIngredient);
+      }
+      // Reads whole orders, so it needs every newer column in place.
+      if (from < 12) await fillTotals();
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

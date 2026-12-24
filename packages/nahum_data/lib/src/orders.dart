@@ -18,135 +18,142 @@ extension OrderRecords on PosDatabase {
   /// transaction, replacing what was stored before. [finishesDraft] also
   /// forgets the order being built, so a crash right after a sale can
   /// never bring the same order back to be sold twice.
-  Future<void> saveOrder(Order order, {bool finishesDraft = false}) =>
-      transaction(() async {
-        final bill = order.bill;
-        if (finishesDraft) await setState(PosDatabase.draftKey, null);
-        await into(orders).insertOnConflictUpdate(
-          OrdersCompanion.insert(
-            id: order.id,
-            number: order.number,
-            businessDate: PosDatabase.dateKey(
-              businessDay.dateOf(order.createdAt),
-            ),
-            createdAt: order.createdAt,
-            customerName: Value(order.customerName),
-            customerId: Value(order.customerId),
-            payLater: Value(order.payLater?.name),
-            voidReason: Value(order.voidReason),
-            staffId: Value(order.staffId),
-            orderType: Value(order.type.name),
-            tableId: Value(order.tableId),
-            vatStatus: Value(order.vatStatus.name),
-            gross: Value(order.subtotal.centavos),
-            total: Value(bill.amountDue.centavos),
-            vat: Value(bill.vatAmount.centavos),
+  ///
+  /// Stock moves in the same step. When this voids the order, [wasMade]
+  /// says its ingredients are gone, and [at] when that was.
+  Future<void> saveOrder(
+    Order order, {
+    bool finishesDraft = false,
+    bool wasMade = false,
+    DateTime? at,
+  }) => transaction(() async {
+    final bill = order.bill;
+    final stock = await _stockFor(order, wasMade: wasMade, at: at);
+    if (finishesDraft) await setState(PosDatabase.draftKey, null);
+    await into(orders).insertOnConflictUpdate(
+      OrdersCompanion.insert(
+        id: order.id,
+        number: order.number,
+        businessDate: PosDatabase.dateKey(businessDay.dateOf(order.createdAt)),
+        createdAt: order.createdAt,
+        customerName: Value(order.customerName),
+        customerId: Value(order.customerId),
+        payLater: Value(order.payLater?.name),
+        voidReason: Value(order.voidReason),
+        staffId: Value(order.staffId),
+        orderType: Value(order.type.name),
+        tableId: Value(order.tableId),
+        vatStatus: Value(order.vatStatus.name),
+        gross: Value(order.subtotal.centavos),
+        total: Value(bill.amountDue.centavos),
+        vat: Value(bill.vatAmount.centavos),
+      ),
+    );
+
+    await (delete(orderLines)..where((l) => l.orderId.equals(order.id))).go();
+    for (final (i, line) in order.lines.indexed) {
+      final lineId = await into(orderLines).insert(
+        OrderLinesCompanion.insert(
+          orderId: order.id,
+          position: i,
+          itemId: line.item.id,
+          itemName: line.item.name,
+          categoryId: line.item.categoryId,
+          station: line.item.station.name,
+          variantId: line.variant.id,
+          variantName: line.variant.name,
+          variantPrice: line.variant.price.centavos,
+          quantity: line.quantity,
+          net: Value(order.netOf(line).centavos),
+          used: Value(stock[i].used),
+          cost: Value(stock[i].cost),
+          note: Value(line.note),
+        ),
+      );
+      for (final (j, m) in line.modifiers.indexed) {
+        await into(lineModifiers).insert(
+          LineModifiersCompanion.insert(
+            lineId: lineId,
+            position: j,
+            modifierId: m.id,
+            name: m.name,
+            price: m.price.centavos,
           ),
         );
+      }
+    }
 
-        await (delete(orderLines)
-          ..where((l) => l.orderId.equals(order.id))).go();
-        for (final (i, line) in order.lines.indexed) {
-          final lineId = await into(orderLines).insert(
-            OrderLinesCompanion.insert(
+    await (delete(orderDiscounts)
+      ..where((d) => d.orderId.equals(order.id))).go();
+    await (delete(discountHolders)
+      ..where((d) => d.orderId.equals(order.id))).go();
+    switch (order.discount) {
+      case null:
+        break;
+      case final StatutoryDiscount d:
+        await into(orderDiscounts).insert(
+          OrderDiscountsCompanion.insert(
+            orderId: order.id,
+            kind: 'statutory',
+            diners: Value(d.diners),
+            lineIndexes: Value(d.lineIndexes?.join(',')),
+            ruleVersion: Value(d.ruleVersion),
+          ),
+        );
+        for (final (i, h) in d.holders.indexed) {
+          await into(discountHolders).insert(
+            DiscountHoldersCompanion.insert(
               orderId: order.id,
               position: i,
-              itemId: line.item.id,
-              itemName: line.item.name,
-              categoryId: line.item.categoryId,
-              station: line.item.station.name,
-              variantId: line.variant.id,
-              variantName: line.variant.name,
-              variantPrice: line.variant.price.centavos,
-              quantity: line.quantity,
-              net: Value(order.netOf(line).centavos),
-              note: Value(line.note),
-            ),
-          );
-          for (final (j, m) in line.modifiers.indexed) {
-            await into(lineModifiers).insert(
-              LineModifiersCompanion.insert(
-                lineId: lineId,
-                position: j,
-                modifierId: m.id,
-                name: m.name,
-                price: m.price.centavos,
-              ),
-            );
-          }
-        }
-
-        await (delete(orderDiscounts)
-          ..where((d) => d.orderId.equals(order.id))).go();
-        await (delete(discountHolders)
-          ..where((d) => d.orderId.equals(order.id))).go();
-        switch (order.discount) {
-          case null:
-            break;
-          case final StatutoryDiscount d:
-            await into(orderDiscounts).insert(
-              OrderDiscountsCompanion.insert(
-                orderId: order.id,
-                kind: 'statutory',
-                diners: Value(d.diners),
-                lineIndexes: Value(d.lineIndexes?.join(',')),
-                ruleVersion: Value(d.ruleVersion),
-              ),
-            );
-            for (final (i, h) in d.holders.indexed) {
-              await into(discountHolders).insert(
-                DiscountHoldersCompanion.insert(
-                  orderId: order.id,
-                  position: i,
-                  type: h.type.name,
-                  idNumber: h.idNumber,
-                  name: h.name,
-                ),
-              );
-            }
-          case final ManualDiscount d:
-            await into(orderDiscounts).insert(
-              OrderDiscountsCompanion.insert(
-                orderId: order.id,
-                kind: 'manual',
-                manualKind: Value(d.kind.name),
-                reason: Value(d.reason),
-                percentBasisPoints: Value(d.percentBasisPoints),
-                amount: Value(d.amount?.centavos),
-              ),
-            );
-        }
-
-        // Refunds are never taken back: only the new ones are added.
-        final savedRefunds =
-            await (selectOnly(refunds)
-                  ..addColumns([refunds.id.count()])
-                  ..where(refunds.orderId.equals(order.id)))
-                .map((r) => r.read(refunds.id.count())!)
-                .getSingle();
-        for (final r in order.refunds.skip(savedRefunds)) {
-          await addRefund(r);
-        }
-
-        for (final p in order.payments) {
-          await into(payments).insertOnConflictUpdate(
-            PaymentsCompanion.insert(
-              id: p.id,
-              orderId: order.id,
-              methodId: p.method.id,
-              methodName: p.method.name,
-              methodKind: p.method.kind.name,
-              feeBasisPoints: Value(p.method.feeBasisPoints),
-              amount: p.amount.centavos,
-              tendered: p.tendered.centavos,
-              at: p.at,
-              reference: Value(p.reference),
-              staffId: Value(p.staffId),
-              verified: Value(p.verified),
+              type: h.type.name,
+              idNumber: h.idNumber,
+              name: h.name,
             ),
           );
         }
-      });
+      case final ManualDiscount d:
+        await into(orderDiscounts).insert(
+          OrderDiscountsCompanion.insert(
+            orderId: order.id,
+            kind: 'manual',
+            manualKind: Value(d.kind.name),
+            reason: Value(d.reason),
+            percentBasisPoints: Value(d.percentBasisPoints),
+            amount: Value(d.amount?.centavos),
+          ),
+        );
+    }
+
+    // Refunds are never taken back: only the new ones are added.
+    final savedRefunds =
+        await (selectOnly(refunds)
+              ..addColumns([refunds.id.count()])
+              ..where(refunds.orderId.equals(order.id)))
+            .map((r) => r.read(refunds.id.count())!)
+            .getSingle();
+    for (final r in order.refunds.skip(savedRefunds)) {
+      await addRefund(r);
+    }
+
+    for (final p in order.payments) {
+      await into(payments).insertOnConflictUpdate(
+        PaymentsCompanion.insert(
+          id: p.id,
+          orderId: order.id,
+          methodId: p.method.id,
+          methodName: p.method.name,
+          methodKind: p.method.kind.name,
+          feeBasisPoints: Value(p.method.feeBasisPoints),
+          amount: p.amount.centavos,
+          tendered: p.tendered.centavos,
+          at: p.at,
+          reference: Value(p.reference),
+          staffId: Value(p.staffId),
+          verified: Value(p.verified),
+        ),
+      );
+    }
+  });
 
   /// Ticks a payment's reference as checked in the wallet or bank app.
   /// Moves an order on the making queue. Kept apart from [saveOrder] so a
@@ -536,6 +543,7 @@ extension OrderRecords on PosDatabase {
               modifiers: modsByLine[l.id] ?? const [],
               quantity: l.quantity,
               note: l.note,
+              cost: l.cost == null ? null : Money(l.cost!),
             ),
           );
     }
