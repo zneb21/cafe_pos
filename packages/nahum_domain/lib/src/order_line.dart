@@ -9,6 +9,7 @@ final class OrderLine {
     this.modifiers = const [],
     this.quantity = 1,
     this.note,
+    this.cost,
   }) {
     if (quantity < 1) {
       throw ArgumentError.value(quantity, 'quantity', 'must be at least 1');
@@ -27,6 +28,10 @@ final class OrderLine {
   final List<Modifier> modifiers;
   final int quantity;
   final String? note;
+
+  /// What the whole line cost to make when it was sold, if that was known.
+  /// Set on saved orders only.
+  final Money? cost;
 
   /// Price of one unit: the variant plus every modifier.
   Money get unitPrice =>

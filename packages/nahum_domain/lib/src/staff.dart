@@ -24,6 +24,9 @@ enum StaffRole {
   /// Changing the menu, prices and add-ons.
   bool get canEditMenu => this == owner || this == manager;
 
+  /// Waste, counts and batches; costs only with [canSeeMoney].
+  bool get canUseStock => this != cashier;
+
   /// Reports and expenses.
   bool get canSeeReports => this == owner || this == manager;
 

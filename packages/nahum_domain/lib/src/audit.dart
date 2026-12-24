@@ -13,6 +13,10 @@ enum AuditAction {
   expenseRemoved('Removed an expense'),
   menuChanged('Changed the menu'),
   settingsChanged('Changed settings'),
+  stockReceived('Received a delivery'),
+  stockWasted('Threw away stock'),
+  stockCounted('Counted stock'),
+  stockChanged('Changed stock or recipes'),
   dataRestored('Restored a backup');
 
   const AuditAction(this.label);
