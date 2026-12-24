@@ -40,12 +40,13 @@ Money piecesTotal(Map<Money, int> pieces) => Money.sum([
 ]);
 
 /// Which of [pieces] go to the safe so at least [float] stays for change.
-/// The largest go first, since small bills and coins are what change needs.
+/// The largest go first, and only bills of ₱50 and up: small bills and coins
+/// are what change needs.
 Map<Money, int> piecesForSafe(Map<Money, int> pieces, Money float) {
   var spare = piecesTotal(pieces).centavos - float.centavos;
   final safe = <Money, int>{};
   for (final p in pieces.keys.toList()..sort((a, b) => b.compareTo(a))) {
-    if (spare < p.centavos) continue;
+    if (p < const Money.pesos(50) || spare < p.centavos) continue;
     final fit = spare ~/ p.centavos;
     final n = fit < pieces[p]! ? fit : pieces[p]!;
     if (n == 0) continue;

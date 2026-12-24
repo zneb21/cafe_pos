@@ -546,22 +546,31 @@ class _Row extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final style = strong ? text.titleMedium! : text.bodyLarge!;
+    final more = Text(
+      detail,
+      style: text.bodyMedium!.copyWith(color: scheme.onSurfaceVariant),
+    );
+    // Large letters leave no room beside the name.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: NahumSpace.xs),
       child: Row(
         children: [
           Expanded(
-            child: Text(label, style: style, overflow: TextOverflow.ellipsis),
+            child: large
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: style),
+                      if (detail.isNotEmpty) more,
+                    ],
+                  )
+                : Text(label, style: style, overflow: TextOverflow.ellipsis),
           ),
-          if (detail.isNotEmpty)
+          if (detail.isNotEmpty && !large)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: NahumSpace.sm),
-              child: Text(
-                detail,
-                style: text.bodyMedium!.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
+              child: more,
             ),
           Text(value, style: style.tabular),
         ],

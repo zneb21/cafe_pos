@@ -209,6 +209,10 @@ class _Page extends StatelessWidget {
           children: [
             Text(
               title,
+              // Already a headline; any larger and "Wednesday" breaks.
+              textScaler: MediaQuery.textScalerOf(
+                context,
+              ).clamp(maxScaleFactor: 1.3),
               style: TextStyle(
                 fontFamily: 'packages/${NahumFonts.package}/${NahumFonts.hand}',
                 fontSize: 30,

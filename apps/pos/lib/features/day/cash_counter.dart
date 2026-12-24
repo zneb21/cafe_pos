@@ -89,9 +89,13 @@ class _CounterState extends State<_Counter> {
                         children: [
                           Expanded(
                             child: ExcludeSemantics(
-                              child: Text(
-                                pieceName(p),
-                                style: text.titleMedium!.tabular,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  pieceName(p),
+                                  style: text.titleMedium!.tabular,
+                                ),
                               ),
                             ),
                           ),

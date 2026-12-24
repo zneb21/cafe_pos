@@ -48,13 +48,12 @@ class HeatMap extends StatelessWidget {
     Widget square(int d, int h) {
       final amount = open.containsKey(d) ? each(d, h) : Money.zero;
       final share = amount.centavos / top.centavos;
-      // Eight steps from the card to the brand colour.
       final fill = amount.isZero
           ? scheme.surface
           : Color.lerp(
               scheme.surface,
               scheme.primary,
-              0.12 + 0.88 * (share * 8).ceil() / 8,
+              _steps[((share * 8).ceil() - 1).clamp(0, 7)],
             )!;
       final words =
           '${weekdayNames[d - 1]}, ${hourSpan(h)}: '
@@ -79,7 +78,9 @@ class HeatMap extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         _short(amount),
+                        textScaler: _square,
                         style: small.tabular.copyWith(
+                          fontWeight: FontWeight.w600,
                           color: _readable(
                             fill,
                             scheme.onSurface,
@@ -112,7 +113,11 @@ class HeatMap extends StatelessWidget {
                 Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(name.substring(0, 3), style: small),
+                    child: Text(
+                      name.substring(0, 3),
+                      style: small,
+                      textScaler: _square,
+                    ),
                   ),
                 ),
             ],
@@ -138,6 +143,13 @@ class HeatMap extends StatelessWidget {
       ],
     );
   }
+
+  /// Seven squares share the width, so their words stay one size.
+  static const _square = TextScaler.noScaling;
+
+  /// Eight steps from the card to the brand colour, leaving out the middle
+  /// tones that neither ink can be read on.
+  static const _steps = [0.12, 0.2, 0.28, 0.35, 0.42, 0.7, 0.85, 1.0];
 
   /// Whichever ink stands out more on [fill].
   static Color _readable(Color fill, Color a, Color b) {
