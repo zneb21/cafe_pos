@@ -1,9 +1,11 @@
+import 'cake.dart';
 import 'discount.dart';
 import 'money.dart';
 import 'order_line.dart';
 import 'payment.dart';
 import 'prep.dart';
 import 'refund.dart';
+import 'shelf.dart';
 import 'tax.dart';
 
 /// Why an order was saved without being paid.
@@ -57,6 +59,7 @@ final class Order {
     this.prepStage = PrepStage.queued,
     this.prepAt,
     this.type = OrderType.dineIn,
+    this.channel,
     this.tableId,
     this.vatStatus = VatStatus.vatRegistered,
   }) {
@@ -97,6 +100,21 @@ final class Order {
 
   final OrderType type;
 
+  /// The delivery app it came through, by name.
+  final String? channel;
+
+  /// "Take-out", or "Delivery, Foodpanda".
+  String get typeLabel =>
+      channel == null ? type.label : '${type.label}, $channel';
+
+  /// False for things handed over as they are: beans, books, and cakes
+  /// already made.
+  bool get needsMaking => lines.any(
+    (l) =>
+        l.item.categoryId != ShelfItem.categoryId &&
+        l.item.categoryId != CakeOrder.categoryId,
+  );
+
   /// The table it was ordered at, for dine-in.
   final String? tableId;
 
@@ -105,25 +123,8 @@ final class Order {
   final VatStatus vatStatus;
 
   /// Moves it on the making queue.
-  Order withPrep(PrepStage stage, DateTime at) => Order(
-    id: id,
-    number: number,
-    createdAt: createdAt,
-    lines: lines,
-    customerName: customerName,
-    customerId: customerId,
-    payLater: payLater,
-    payments: payments,
-    refunds: refunds,
-    voidReason: voidReason,
-    staffId: staffId,
-    discount: discount,
-    prepStage: stage,
-    prepAt: at,
-    type: type,
-    tableId: tableId,
-    vatStatus: vatStatus,
-  );
+  Order withPrep(PrepStage stage, DateTime at) =>
+      _copy(prepStage: stage, prepAt: at);
 
   /// The menu prices added up, before any discount.
   Money get subtotal => Money.sum(lines.map((l) => l.total));
@@ -220,9 +221,17 @@ final class Order {
 
   bool get isVoided => voidReason != null;
 
+  /// Nothing left to collect. A free order is settled from the start.
+  bool get isSettled => !isVoided && balance.isZero;
+
+  /// Part of it was given up on, so it was never fully paid.
+  bool get isWrittenOff =>
+      payments.any((p) => p.method.kind == PaymentKind.writtenOff);
+
   OrderStatus get status {
     if (isVoided) return OrderStatus.voided;
-    if (total > Money.zero && balance.isZero) return OrderStatus.paid;
+    // A free drink or a full discount leaves nothing to pay.
+    if (subtotal > Money.zero && balance.isZero) return OrderStatus.paid;
     if (paid > Money.zero) return OrderStatus.partlyPaid;
     if (payLater != null) return OrderStatus.unpaid;
     return OrderStatus.open;
@@ -272,6 +281,25 @@ final class Order {
     );
   }
 
+  /// Gives up on what is still owed. The order stays in sales, and the
+  /// amount shows as a loss.
+  Order writeOff({
+    required String paymentId,
+    required String reason,
+    required DateTime at,
+    String? staffId,
+  }) {
+    if (reason.trim().isEmpty) throw ArgumentError('A reason is required');
+    return pay(
+      paymentId: paymentId,
+      method: PaymentMethod.writtenOff,
+      tendered: balance,
+      at: at,
+      reference: reason.trim(),
+      staffId: staffId,
+    );
+  }
+
   /// Saves the order to be paid later.
   Order savePayLater(
     PayLater kind, {
@@ -289,23 +317,7 @@ final class Order {
     if (payments.isNotEmpty) {
       throw StateError('Order #$number already has payments');
     }
-    return Order(
-      id: id,
-      number: number,
-      createdAt: createdAt,
-      lines: lines,
-      customerName: customerName,
-      customerId: customerId,
-      payLater: payLater,
-      voidReason: voidReason,
-      staffId: staffId,
-      discount: discount,
-      prepStage: prepStage,
-      prepAt: prepAt,
-      type: type,
-      tableId: tableId,
-      vatStatus: vatStatus,
-    );
+    return _copy(discount: () => discount);
   }
 
   /// Replaces what was ordered, for adding items to a saved order. Only
@@ -315,45 +327,11 @@ final class Order {
       throw StateError('Order #$number already has payments');
     }
     if (lines.isEmpty) throw ArgumentError('An order needs at least one item');
-    return Order(
-      id: id,
-      number: number,
-      createdAt: createdAt,
-      lines: lines,
-      customerName: customerName,
-      customerId: customerId,
-      payLater: payLater,
-      voidReason: voidReason,
-      staffId: staffId,
-      discount: discount,
-      prepStage: prepStage,
-      prepAt: prepAt,
-      type: type ?? this.type,
-      tableId: tableId,
-      vatStatus: vatStatus,
-    );
+    return _copy(lines: lines, type: type);
   }
 
   /// Moves it to another table, or (with null) off any table.
-  Order atTable(String? tableId) => Order(
-    id: id,
-    number: number,
-    createdAt: createdAt,
-    lines: lines,
-    customerName: customerName,
-    customerId: customerId,
-    payLater: payLater,
-    payments: payments,
-    refunds: refunds,
-    voidReason: voidReason,
-    staffId: staffId,
-    discount: discount,
-    prepStage: prepStage,
-    prepAt: prepAt,
-    type: type,
-    tableId: tableId,
-    vatStatus: vatStatus,
-  );
+  Order atTable(String? tableId) => _copy(tableId: () => tableId);
 
   /// Takes in [other]'s items, for combining two unpaid orders at a
   /// table into one bill. Neither may have payments yet. The caller voids
@@ -383,17 +361,23 @@ final class Order {
   }
 
   Order _copy({
+    List<OrderLine>? lines,
     List<Payment>? payments,
     List<Refund>? refunds,
     PayLater? payLater,
     String? customerName,
     String? customerId,
     String? voidReason,
+    OrderDiscount? Function()? discount,
+    PrepStage? prepStage,
+    DateTime? prepAt,
+    OrderType? type,
+    String? Function()? tableId,
   }) => Order(
     id: id,
     number: number,
     createdAt: createdAt,
-    lines: lines,
+    lines: lines ?? this.lines,
     customerName: customerName ?? this.customerName,
     customerId: customerId ?? this.customerId,
     payLater: payLater ?? this.payLater,
@@ -401,11 +385,12 @@ final class Order {
     refunds: refunds ?? this.refunds,
     voidReason: voidReason ?? this.voidReason,
     staffId: staffId,
-    discount: discount,
-    prepStage: prepStage,
-    prepAt: prepAt,
-    type: type,
-    tableId: tableId,
+    discount: discount == null ? this.discount : discount(),
+    prepStage: prepStage ?? this.prepStage,
+    prepAt: prepAt ?? this.prepAt,
+    type: type ?? this.type,
+    channel: channel,
+    tableId: tableId == null ? this.tableId : tableId(),
     vatStatus: vatStatus,
   );
 }
@@ -426,6 +411,42 @@ Map<String, Money> allocateOldestFirst(Iterable<Order> orders, Money amount) {
     left -= part;
   }
   return result;
+}
+
+/// Pays several orders with one payment of [amount], oldest first. Returns
+/// only the orders that got some of it. Cash handed over beyond [amount]
+/// is change, noted on the last payment.
+List<Order> settleOldestFirst(
+  Iterable<Order> orders, {
+  required Money amount,
+  required Money tendered,
+  required PaymentMethod method,
+  required DateTime at,
+  required String Function() newId,
+  String? reference,
+  String? staffId,
+}) {
+  final shares = allocateOldestFirst(orders, amount);
+  if (Money.sum(shares.values) != amount) {
+    throw ArgumentError.value(amount, 'amount', 'is more than is owed');
+  }
+  final change = tendered - amount;
+  if (change.isNegative) {
+    throw ArgumentError.value(tendered, 'tendered', 'must cover the amount');
+  }
+  final byId = {for (final o in orders) o.id: o};
+  return [
+    for (final (i, MapEntry(:key, :value)) in shares.entries.indexed)
+      byId[key]!.pay(
+        paymentId: newId(),
+        method: method,
+        tendered: i == shares.length - 1 ? value + change : value,
+        portion: value,
+        at: at,
+        reference: reference,
+        staffId: staffId,
+      ),
+  ];
 }
 
 /// How old unpaid balances are.

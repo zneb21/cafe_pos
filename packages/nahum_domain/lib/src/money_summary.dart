@@ -1,4 +1,5 @@
 import 'expense.dart';
+import 'held.dart';
 import 'money.dart';
 import 'order.dart';
 import 'payment.dart';
@@ -70,6 +71,7 @@ final class CashOnHand {
     required this.payOuts,
     required this.safeDrops,
     required this.cashRefunds,
+    this.cashForLater = Money.zero,
   });
 
   /// The starting cash.
@@ -82,9 +84,18 @@ final class CashOnHand {
   final Money safeDrops;
   final Money cashRefunds;
 
+  /// Cash taken for deposits, vouchers and store credit.
+  final Money cashForLater;
+
   /// What should be in the drawer right now.
   Money get expected =>
-      float + cashSales + cashIn - payOuts - safeDrops - cashRefunds;
+      float +
+      cashSales +
+      cashForLater +
+      cashIn -
+      payOuts -
+      safeDrops -
+      cashRefunds;
 
   /// Counted minus expected: positive is over, negative is short.
   Money difference(Money counted) => counted - expected;
@@ -100,12 +111,18 @@ final class MoneySummary {
     required this.outstanding,
     required this.byMethod,
     required this.cash,
+    this.forLater = Money.zero,
+    this.forLaterReturned = Money.zero,
+    this.paidFromHeld = Money.zero,
+    this.writtenOff = Money.zero,
+    this.held = Money.zero,
   });
 
   /// Everything ordered in the period (not voided), paid or not.
   final Money sales;
 
-  /// All money received in the period, whatever day the order was from.
+  /// All money received for orders in the period, whatever day the order
+  /// was from.
   final Money collected;
 
   /// The part of [collected] that paid off orders from before the period.
@@ -119,6 +136,20 @@ final class MoneySummary {
 
   /// Per payment method, in the order the methods were first used.
   final List<MethodTotal> byMethod;
+
+  /// Deposits, vouchers and store credit paid in, and given back. Money in
+  /// hand, but not sales.
+  final Money forLater;
+  final Money forLaterReturned;
+
+  /// Orders paid with money that was already held.
+  final Money paidFromHeld;
+
+  /// Given up on in the period.
+  final Money writtenOff;
+
+  /// Everything held at the end of the period.
+  final Money held;
   final CashOnHand cash;
 
   int get uncheckedReferences => byMethod.fold(0, (n, m) => n + m.unchecked);
@@ -132,6 +163,8 @@ final class MoneySummary {
     Iterable<CashMovement> movements = const [],
     Iterable<Refund> refunds = const [],
     Iterable<Expense> expenses = const [],
+    Iterable<HeldMove> heldMoves = const [],
+    Money held = Money.zero,
   }) {
     bool inRange(DateTime t) => !t.isBefore(start) && t.isBefore(end);
     Money balanceAt(Order o, DateTime when) =>
@@ -154,6 +187,8 @@ final class MoneySummary {
     final unchecked = <String, int>{};
     final methods = <String, PaymentMethod>{};
     var cashSales = Money.zero;
+    var paidFromHeld = Money.zero;
+    var writtenOff = Money.zero;
 
     for (final order in orders) {
       final made = order.createdAt;
@@ -165,6 +200,13 @@ final class MoneySummary {
         newUnpaid += balanceAt(order, end);
       }
       for (final p in order.payments.where((p) => inRange(p.at))) {
+        if (!p.method.kind.isMoney) {
+          // A voided order gives this back at once, with no money moving.
+          if (order.isVoided) continue;
+          if (p.method.kind == PaymentKind.prepaid) paidFromHeld += p.amount;
+          if (p.method.kind == PaymentKind.writtenOff) writtenOff += p.amount;
+          continue;
+        }
         collected += p.amount;
         if (made.isBefore(start)) fromEarlier += p.amount;
         final id = p.method.id;
@@ -180,10 +222,36 @@ final class MoneySummary {
 
     final refunded = <String, Money>{};
     var cashRefunds = Money.zero;
-    for (final r in refunds.where((r) => inRange(r.at))) {
+    for (final r in refunds.where(
+      (r) => inRange(r.at) && r.method.kind.isMoney,
+    )) {
       methods.putIfAbsent(r.method.id, () => r.method);
       refunded[r.method.id] = (refunded[r.method.id] ?? Money.zero) + r.amount;
       if (r.method.kind == PaymentKind.cash) cashRefunds += r.amount;
+    }
+
+    var forLater = Money.zero;
+    var forLaterReturned = Money.zero;
+    var cashForLater = Money.zero;
+    for (final m in heldMoves.where(
+      (m) => inRange(m.at) && m.method.kind.isMoney,
+    )) {
+      final id = m.method.id;
+      final isCash = m.method.kind == PaymentKind.cash;
+      methods.putIfAbsent(id, () => m.method);
+      if (m.amount.isNegative) {
+        forLaterReturned -= m.amount;
+        refunded[id] = (refunded[id] ?? Money.zero) - m.amount;
+        if (isCash) cashRefunds -= m.amount;
+      } else {
+        forLater += m.amount;
+        counts[id] = (counts[id] ?? 0) + 1;
+        amounts[id] = (amounts[id] ?? Money.zero) + m.amount;
+        if (m.method.kind.hasReference && !m.verified) {
+          unchecked[id] = (unchecked[id] ?? 0) + 1;
+        }
+        if (isCash) cashForLater += m.amount;
+      }
     }
 
     Money moved(CashMovementKind kind) => Money.sum(
@@ -221,7 +289,13 @@ final class MoneySummary {
             ),
         safeDrops: moved(CashMovementKind.safeDrop),
         cashRefunds: cashRefunds,
+        cashForLater: cashForLater,
       ),
+      forLater: forLater,
+      forLaterReturned: forLaterReturned,
+      paidFromHeld: paidFromHeld,
+      writtenOff: writtenOff,
+      held: held,
     );
   }
 }

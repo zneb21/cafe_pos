@@ -27,6 +27,10 @@ enum StaffRole {
   /// Waste, counts and batches; costs only with [canSeeMoney].
   bool get canUseStock => this != cashier;
 
+  /// Letting a customer charge to an account, setting their limit, giving
+  /// up on a debt, and removing a customer.
+  bool get canManageAccounts => this == owner || this == manager;
+
   /// Reports and expenses.
   bool get canSeeReports => this == owner || this == manager;
 
