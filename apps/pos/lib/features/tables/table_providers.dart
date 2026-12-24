@@ -72,22 +72,25 @@ class TableActions {
     final earliest = sorted
         .map((o) => o.prepStage)
         .reduce((a, b) => a.index <= b.index ? a : b);
-    await _db.saveOrder(kept);
-    if (earliest != kept.prepStage) {
-      await _db.setPrepStage(kept.id, earliest, _now);
-    }
-    for (final o in sorted.skip(1)) {
-      final reason = 'Combined into #${kept.number}';
-      await _db.saveOrder(o.voided(reason));
-      await _ref
-          .read(auditProvider)
-          .record(
-            AuditAction.orderVoided,
-            'Order #${o.number}: $reason',
-            orderId: o.id,
-            amount: o.total,
-          );
-    }
+    // All of it or none: half a merge would bill the table twice.
+    await _db.transaction(() async {
+      await _db.saveOrder(kept);
+      if (earliest != kept.prepStage) {
+        await _db.setPrepStage(kept.id, earliest, _now);
+      }
+      for (final o in sorted.skip(1)) {
+        final reason = 'Combined into #${kept.number}';
+        await _db.saveOrder(o.voided(reason));
+        await _ref
+            .read(auditProvider)
+            .record(
+              AuditAction.orderVoided,
+              'Order #${o.number}: $reason',
+              orderId: o.id,
+              amount: o.total,
+            );
+      }
+    });
     refreshAfterOrderChange(_ref);
     return kept;
   }
