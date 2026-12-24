@@ -69,6 +69,8 @@ Future<void> fillYear(PosDatabase db) async {
               variantName: 'Iced',
               variantPrice: price,
               quantity: 1,
+              // Four in five items have a known cost.
+              cost: Value(line % 5 == 0 ? null : 4000),
             ),
           );
           if (l == 0) {
@@ -126,6 +128,47 @@ Future<void> fillYear(PosDatabase db) async {
   }
 }
 
+/// 40 ingredients that moved every day of the year, and a recipe of six for
+/// every item.
+Future<void> _fillStock(PosDatabase db) async {
+  for (var i = 0; i < 40; i++) {
+    await db.saveIngredient(
+      Ingredient(
+        id: 'g$i',
+        name: 'Ingredient $i',
+        unit: StockUnit.gram,
+        onHand: 1000000000,
+        cost: const Money.pesos(300),
+      ),
+      at: _firstDay,
+    );
+  }
+  for (var i = 0; i < 80; i++) {
+    await db.saveRecipe('item$i', 'v', [
+      for (var p = 0; p < 6; p++) RecipePart('g${(i + p) % 40}', 10000),
+    ]);
+  }
+  await db.saveAddOn('oat', const [AddsPart('g0', 30000)]);
+  await db.batch((Batch b) {
+    for (var d = 0; d < 365; d++) {
+      final at = _firstDay.add(Duration(days: d, hours: 12));
+      for (var i = 0; i < 40; i++) {
+        b.insert(
+          db.stockMovements,
+          StockMovementsCompanion.insert(
+            ingredientId: 'g$i',
+            businessDate: PosDatabase.dateKey(at),
+            at: at,
+            kind: StockMovementKind.sale.name,
+            amount: -200000,
+            value: 6000,
+          ),
+        );
+      }
+    }
+  });
+}
+
 /// The database's sums must match the careful calculation exactly.
 void _same(SalesReport a, SalesReport b) {
   expect(a.orderCount, b.orderCount);
@@ -141,6 +184,8 @@ void _same(SalesReport a, SalesReport b) {
   expect(a.addOns, b.addOns);
   expect(a.barItems, b.barItems);
   expect(a.discounts, b.discounts);
+  expect(a.costOfGoods, b.costOfGoods);
+  expect(a.salesWithoutCost, b.salesWithoutCost);
   expect(a.statutorySales.length, b.statutorySales.length);
   expect(
     {for (final i in a.items.values) i.itemId: (i.quantity, i.sales)},
@@ -158,6 +203,7 @@ void main() {
     db = PosDatabase(NativeDatabase.createInBackground(File('${dir.path}/y')));
     await fillYear(db);
     await db.fillTotals();
+    await _fillStock(db);
   });
   tearDownAll(() async {
     await db.close();
@@ -213,6 +259,27 @@ void main() {
     await within(300, 'next number', () => db.nextOrderNumber(busy));
 
     final sold = (await db.ordersOn(busy)).first;
-    await within(300, 'saving a sale', () => db.saveOrder(sold));
+    await within(300, 'saving a sale again', () => db.saveOrder(sold));
+    var n = 0;
+    await within(
+      300,
+      'a new sale that uses stock',
+      () => db.saveOrder(
+        Order(
+          id: 'new${n++}',
+          number: 900 + n,
+          createdAt: busy.add(const Duration(hours: 12)),
+          lines: sold.lines,
+        ),
+      ),
+    );
+    expect((await db.order('new0'))!.lines.first.cost, isNotNull);
+    await within(300, 'recipe book', db.recipeBook);
+    await within(300, 'stock history', () => db.stockHistory('g1'));
+    await within(
+      1000,
+      'a year of stock use',
+      () => db.stockUse(_firstDay, _lastDay),
+    );
   });
 }
