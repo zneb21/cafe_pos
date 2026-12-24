@@ -8,8 +8,11 @@ import 'package:path/path.dart' as p;
 
 import '../../common/format.dart';
 import '../../data/file_access.dart';
+import '../../data/problem_log.dart';
 import '../../data/providers.dart';
+import '../recovery/recovery.dart';
 import 'backup_service.dart';
+import 'restore_flow.dart';
 
 /// Backing up the café's records and putting them back, all on the
 /// device or a drive the owner chooses. Nothing goes online.
@@ -36,8 +39,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       await work();
     } on BackupFormatException catch (e) {
       _say(e.message);
-    } catch (e) {
-      _say('That did not work. Nothing was changed. ($e)');
+    } catch (e, s) {
+      ProblemLog.add(e, s);
+      _say('That did not work. Nothing was changed.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -61,7 +65,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final file = await ref
         .read(fileAccessProvider)
         .open(extensions: const ['zip']);
-    if (file != null) await _confirmAndRestore(file.bytes);
+    if (file != null && mounted) await _confirmAndRestore(file.bytes);
   }
 
   Future<void> _saveCopy(File f) => _run(() async {
@@ -78,43 +82,27 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     }
   });
 
-  /// Shows what the backup holds and asks first; only the restoring
-  /// itself shows as busy.
   Future<void> _confirmAndRestore(Uint8List bytes) async {
-    final service = ref.read(backupServiceProvider);
-    final BackupInfo info;
-    try {
-      info = service.inspect(bytes);
-    } on BackupFormatException catch (e) {
-      return _say(e.message);
-    }
-    if (!mounted) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Restore this backup?'),
-        content: Text(
-          'Made ${formatDay(info.createdAt)}, ${formatTime(info.createdAt)}: '
-          '${info.orders} orders and ${info.photos} receipt photos.\n\n'
-          'Everything on this device is replaced with the backup. What is '
-          'here now is kept first with the automatic backups, so it can be '
-          'brought back. Everyone signs in again afterwards.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Replace and restore'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
     // Restoring signs everyone out, which closes this screen.
-    await _run(() => service.restore(bytes));
+    await restoreBackup(
+      context,
+      ref,
+      bytes,
+      whileRestoring: (work) async {
+        setState(() => _busy = true);
+        try {
+          await work();
+        } finally {
+          if (mounted) setState(() => _busy = false);
+        }
+      },
+    );
+  }
+
+  Future<void> _chooseSecondFolder() async {
+    final path = await ref.read(fileAccessProvider).pickFolder();
+    if (path == null) return;
+    await _run(() => ref.read(backupServiceProvider).setSecondFolder(path));
   }
 
   @override
@@ -160,6 +148,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                     ),
                   ),
                 ],
+                const SizedBox(height: NahumSpace.sm),
+                Text(
+                  ref.watch(hasRecoveryCodeProvider)
+                      ? 'Backups are locked. To open one on another device you '
+                            'need the recovery code you wrote down.'
+                      : 'Backups are not locked: anyone with the file can read '
+                            'customer names and IDs. Make a recovery code in '
+                            'Settings to lock them.',
+                  style: muted,
+                ),
                 const SizedBox(height: NahumSpace.md),
                 Wrap(
                   spacing: NahumSpace.sm,
@@ -195,6 +193,44 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                       style: text.bodyMedium!.copyWith(color: scheme.error),
                     ),
                   ),
+                if (ref.watch(fileAccessProvider).canPickFolder) ...[
+                  const SizedBox(height: NahumSpace.sm),
+                  Text(
+                    status?.secondFolder == null
+                        ? 'You can also keep each one in a second folder, '
+                              'such as a USB drive that stays plugged in.'
+                        : 'Also kept in ${status!.secondFolder}',
+                    style: muted,
+                  ),
+                  if (status?.secondFailed ?? false)
+                    Text(
+                      'The latest one did not reach that folder. Check that '
+                      'the drive is plugged in.',
+                      style: text.bodyMedium!.copyWith(color: scheme.error),
+                    ),
+                  Wrap(
+                    spacing: NahumSpace.xs,
+                    children: [
+                      TextButton(
+                        onPressed: _chooseSecondFolder,
+                        child: Text(
+                          status?.secondFolder == null
+                              ? 'Choose a second folder'
+                              : 'Change folder',
+                        ),
+                      ),
+                      if (status?.secondFolder != null)
+                        TextButton(
+                          onPressed: () => _run(
+                            () => ref
+                                .read(backupServiceProvider)
+                                .setSecondFolder(null),
+                          ),
+                          child: const Text('Stop'),
+                        ),
+                    ],
+                  ),
+                ],
                 if (automatic.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: NahumSpace.md),

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -11,10 +12,23 @@ abstract class FileAccess {
 
   /// Lets the owner pick a file; null if cancelled.
   Future<({String name, Uint8List bytes})?> open({List<String>? extensions});
+
+  /// Whether this device lets the app keep writing to a chosen folder.
+  bool get canPickFolder;
+
+  Future<String?> pickFolder();
 }
 
 class DeviceFileAccess implements FileAccess {
   const DeviceFileAccess();
+
+  @override
+  bool get canPickFolder => Platform.isWindows || Platform.isLinux;
+
+  @override
+  Future<String?> pickFolder() async => (await FilePicker.pickDirectory(
+    dialogTitle: 'Choose a folder',
+  ))?.toFilePath();
 
   @override
   Future<bool> save(
