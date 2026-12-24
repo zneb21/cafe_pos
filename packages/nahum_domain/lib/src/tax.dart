@@ -6,18 +6,22 @@ enum VatStatus { vatRegistered, nonVat }
 /// Philippine VAT rate in basis points (12%).
 const int vatRateBasisPoints = 1200;
 
-/// Kinds of statutory discount that remove VAT and take 20% off
-/// (senior citizen, person with disability, and similar).
+/// Kinds of statutory 20% discount (senior citizen, person with disability,
+/// and similar).
 enum SpecialDiscountType {
   seniorCitizen('Senior Citizen', 'SC'),
   pwd('Person with Disability', 'PWD'),
-  naac('National Athletes and Coaches', 'NAAC'),
+  naac('National Athletes and Coaches', 'NAAC', vatExempt: false),
   soloParent('Solo Parent', 'SP'),
   medalOfValor('Medal of Valor', 'MOV');
 
-  const SpecialDiscountType(this.label, this.code);
+  const SpecialDiscountType(this.label, this.code, {this.vatExempt = true});
   final String label;
   final String code;
+
+  /// Whether the VAT comes off too. National athletes and coaches get the
+  /// 20% only: VAT is still due on the discounted price (RR 13-2020).
+  final bool vatExempt;
 }
 
 /// Splits a VAT-inclusive amount into the sale before VAT and the VAT.
@@ -38,6 +42,7 @@ final class BillTotals {
     required this.specialDiscount,
     required this.amountDue,
     this.otherDiscount = Money.zero,
+    this.vatOnDiscount = Money.zero,
   });
 
   /// Sum of the menu prices (VAT included).
@@ -60,6 +65,11 @@ final class BillTotals {
   /// VAT is worked out ("Less: discount").
   final Money otherDiscount;
 
+  /// VAT no longer due because a 20% discount that keeps its VAT (NAAC)
+  /// lowered the price it is worked out on ("Less: VAT on the discount").
+  final Money vatOnDiscount;
+
+  /// Always gross sales less every "Less:" line above.
   final Money amountDue;
 }
 
@@ -70,9 +80,14 @@ final class BillTotals {
 /// For a VAT-registered café the eligible share has its VAT removed first,
 /// then 20% is taken off the VAT-exempt amount. For a non-VAT café the
 /// 20% is taken off the eligible share directly.
+///
+/// [eligibleWithVat] is the part of [eligibleGross] whose discount keeps
+/// its VAT: 20% comes off the price before VAT, and VAT is added back on
+/// the discounted price.
 BillTotals computeBill({
   required Money grossSales,
   Money eligibleGross = Money.zero,
+  Money eligibleWithVat = Money.zero,
   VatStatus vatStatus = VatStatus.vatRegistered,
   int discountBasisPoints = 2000,
   Money otherDiscount = Money.zero,
@@ -82,6 +97,13 @@ BillTotals computeBill({
       eligibleGross,
       'eligibleGross',
       'must be between zero and the gross sales',
+    );
+  }
+  if (eligibleWithVat.isNegative || eligibleWithVat > eligibleGross) {
+    throw ArgumentError.value(
+      eligibleWithVat,
+      'eligibleWithVat',
+      'must be between zero and the eligible sales',
     );
   }
   if (otherDiscount.isNegative || otherDiscount > grossSales - eligibleGross) {
@@ -108,18 +130,26 @@ BillTotals computeBill({
   }
 
   final regularSplit = splitVat(regular);
-  final eligibleSplit = splitVat(eligibleGross);
+  final eligibleSplit = splitVat(eligibleGross - eligibleWithVat);
   final discount = eligibleSplit.net.percent(discountBasisPoints);
+
+  // 20% off the price before VAT, then VAT on what is left.
+  final keptNet = splitVat(eligibleWithVat).net;
+  final keptDiscount = keptNet.percent(discountBasisPoints);
+  final keptBase = keptNet - keptDiscount;
+  final keptVat = keptBase.percent(vatRateBasisPoints);
+  final keptDue = keptBase + keptVat;
 
   return BillTotals(
     grossSales: grossSales,
-    vatableSales: regularSplit.net,
-    vatAmount: regularSplit.vat,
+    vatableSales: regularSplit.net + keptBase,
+    vatAmount: regularSplit.vat + keptVat,
     vatExemptSales: eligibleSplit.net,
     vatExemption: eligibleSplit.vat,
-    specialDiscount: discount,
+    specialDiscount: discount + keptDiscount,
     otherDiscount: otherDiscount,
-    amountDue: regular + eligibleSplit.net - discount,
+    vatOnDiscount: eligibleWithVat - keptDiscount - keptDue,
+    amountDue: regular + eligibleSplit.net - discount + keptDue,
   );
 }
 

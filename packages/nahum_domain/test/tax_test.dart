@@ -100,4 +100,79 @@ void main() {
     expect(SpecialDiscountType.seniorCitizen.code, 'SC');
     expect(SpecialDiscountType.pwd.code, 'PWD');
   });
+
+  group('a national athlete (NAAC)', () {
+    StatutoryDiscount naac({
+      int rule = StatutoryDiscount.currentRule,
+      List<SpecialDiscountType> also = const [],
+    }) => StatutoryDiscount(
+      ruleVersion: rule,
+      holders: [
+        for (final t in [SpecialDiscountType.naac, ...also])
+          DiscountHolder(type: t, idNumber: t.code, name: t.label),
+      ],
+    );
+    const tray = Variant(id: 'v', name: 'One', price: Money.pesos(1120));
+    final lines = [
+      OrderLine(
+        item: const MenuItem(
+          id: 'tray',
+          name: 'Party tray',
+          categoryId: 'c',
+          variants: [tray],
+        ),
+        variant: tray,
+      ),
+    ];
+
+    test('gets 20% off but still pays VAT on the discounted price', () {
+      final bill = billFor(lines, naac());
+      expect(bill.specialDiscount, const Money.pesos(200));
+      expect(bill.vatableSales, const Money.pesos(800));
+      expect(bill.vatAmount, const Money.pesos(96));
+      expect(bill.vatExemptSales, Money.zero);
+      expect(bill.vatOnDiscount, const Money.pesos(24));
+      expect(bill.amountDue, const Money.pesos(896));
+    });
+
+    test('orders from before the correction keep what was charged', () {
+      expect(billFor(lines, naac(rule: 1)).amountDue, const Money.pesos(800));
+    });
+
+    test('sharing with a senior: only the senior\'s half loses its VAT', () {
+      final bill = billFor(
+        lines,
+        naac(also: [SpecialDiscountType.seniorCitizen]),
+      );
+      expect(bill.vatExemptSales, const Money.pesos(500));
+      expect(bill.amountDue, const Money.pesos(448 + 400));
+    });
+
+    test('at a non-VAT café it is simply 20% off', () {
+      final bill = billFor(lines, naac(), vatStatus: VatStatus.nonVat);
+      expect(bill.amountDue, const Money.pesos(896));
+      expect(bill.vatOnDiscount, Money.zero);
+    });
+
+    test('every bill adds up, whatever the price', () {
+      for (var c = 1; c < 60000; c += 137) {
+        for (final kept in [0, c ~/ 3, c]) {
+          final b = computeBill(
+            grossSales: Money(c + 5000),
+            eligibleGross: Money(c),
+            eligibleWithVat: Money(kept),
+            otherDiscount: const Money(700),
+          );
+          expect(
+            b.grossSales -
+                b.vatExemption -
+                b.specialDiscount -
+                b.otherDiscount -
+                b.vatOnDiscount,
+            b.amountDue,
+          );
+        }
+      }
+    });
+  });
 }

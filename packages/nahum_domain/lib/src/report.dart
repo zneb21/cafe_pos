@@ -175,11 +175,16 @@ final class SalesReport {
           final off = bill.specialDiscount;
           final code = {for (final h in d.holders) h.type.code}.join(' + ');
           r.discounts[code] = (r.discounts[code] ?? Money.zero) + off;
-          // Shared equally among the holders on the order.
-          final n = d.holders.length;
+          // Shared equally among the holders on the order; VAT-exempt sales
+          // only among those who are VAT-exempt.
+          final offShares = off.split(d.holders.length);
+          final exempt = d.holders.where(d.isVatExempt).toList();
+          final exemptShares =
+              exempt.isEmpty
+                  ? const <Money>[]
+                  : bill.vatExemptSales.split(exempt.length);
           for (final (i, h) in d.holders.indexed) {
-            Money share(Money m) =>
-                Money(m.centavos ~/ n + (i < m.centavos % n ? 1 : 0));
+            final e = exempt.indexOf(h);
             r.statutorySales.add(
               StatutorySale(
                 at: o.createdAt,
@@ -187,8 +192,8 @@ final class SalesReport {
                 type: h.type,
                 idNumber: h.idNumber,
                 name: h.name,
-                vatExemptSales: share(bill.vatExemptSales),
-                discount: share(off),
+                vatExemptSales: e < 0 ? Money.zero : exemptShares[e],
+                discount: offShares[i],
               ),
             );
           }

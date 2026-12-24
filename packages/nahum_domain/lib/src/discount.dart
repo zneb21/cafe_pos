@@ -26,13 +26,19 @@ sealed class OrderDiscount {
   const OrderDiscount();
 }
 
-/// VAT removed, then 20% off the holders' share of the bill.
+/// 20% off the holders' share of the bill, with the VAT removed first for
+/// the IDs that are VAT-exempt.
 ///
 /// - Only [holders] (and no [diners]): the whole order is theirs.
 /// - [diners]: a shared bill; their share is holders ÷ diners.
 /// - [lineIndexes]: only those lines are theirs.
 final class StatutoryDiscount extends OrderDiscount {
-  StatutoryDiscount({required this.holders, this.diners, this.lineIndexes}) {
+  StatutoryDiscount({
+    required this.holders,
+    this.diners,
+    this.lineIndexes,
+    this.ruleVersion = currentRule,
+  }) {
     if (holders.isEmpty) throw ArgumentError('At least one ID is required');
     if (diners != null && diners! < holders.length) {
       throw ArgumentError('There are fewer diners than discount holders');
@@ -41,6 +47,14 @@ final class StatutoryDiscount extends OrderDiscount {
       throw ArgumentError('Choose at least one item');
     }
   }
+
+  /// How the discount is worked out, kept with the order so a later
+  /// correction never changes what past customers were charged.
+  ///
+  /// 1: VAT removed for every ID (before 26 Dec 2026).
+  /// 2: VAT stays for IDs that are not VAT-exempt (NAAC).
+  static const currentRule = 2;
+  final int ruleVersion;
 
   final List<DiscountHolder> holders;
   final int? diners;
@@ -63,6 +77,16 @@ final class StatutoryDiscount extends OrderDiscount {
       totalDiners: diners ?? holders.length,
     );
   }
+
+  /// Whether [holder]'s share has its VAT taken off.
+  bool isVatExempt(DiscountHolder holder) =>
+      ruleVersion < 2 || holder.type.vatExempt;
+
+  /// The part of [eligibleGross] that keeps its VAT; the holders share
+  /// equally.
+  Money eligibleWithVat(List<OrderLine> lines) => eligibleGross(
+    lines,
+  ).scale(holders.where((h) => !isVatExempt(h)).length, holders.length);
 }
 
 enum ManualDiscountKind {
@@ -121,6 +145,7 @@ BillTotals billFor(
     final StatutoryDiscount d => computeBill(
       grossSales: gross,
       eligibleGross: d.eligibleGross(lines),
+      eligibleWithVat: d.eligibleWithVat(lines),
       vatStatus: vatStatus,
     ),
     final ManualDiscount d => computeBill(
