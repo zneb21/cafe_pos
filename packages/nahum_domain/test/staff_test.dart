@@ -40,7 +40,9 @@ void main() {
   });
 
   test('waits grow after five wrong PINs, up to 15 minutes', () {
-    expect([for (var i = 0; i < 5; i++) pinWait(i)], everyElement(Duration.zero));
+    expect([
+      for (var i = 0; i < 5; i++) pinWait(i),
+    ], everyElement(Duration.zero));
     for (var i = 5; i < 9; i++) {
       expect(pinWait(i + 1), greaterThan(pinWait(i)));
     }
