@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,7 +27,27 @@ class _StaffGateState extends ConsumerState<StaffGate> {
   Timer? _idle;
 
   @override
+  void initState() {
+    super.initState();
+    // Listen to the whole app, not just the register: touches on a screen
+    // opened on top, and typing on a keyboard, also count as being used.
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  void _onPointer(PointerEvent event) {
+    if (event is PointerDownEvent || event is PointerScrollEvent) _touched();
+  }
+
+  bool _onKey(KeyEvent event) {
+    _touched();
+    return false;
+  }
+
+  @override
   void dispose() {
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _idle?.cancel();
     super.dispose();
   }
@@ -57,11 +78,7 @@ class _StaffGateState extends ConsumerState<StaffGate> {
         if (list.isEmpty) return const _OwnerSetup();
         if (current == null) return _LockScreen(staff: list);
         _idle ??= Timer(idleLock, ref.read(currentStaffProvider.notifier).lock);
-        return Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: (_) => _touched(),
-          child: widget.child,
-        );
+        return widget.child;
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Could not load the staff.\n$e')),
