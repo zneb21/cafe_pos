@@ -111,6 +111,10 @@ class ActivityScreen extends ConsumerWidget {
     AuditAction.expenseRemoved => Icons.receipt_outlined,
     AuditAction.menuChanged => Icons.restaurant_menu,
     AuditAction.settingsChanged => Icons.settings_outlined,
+    AuditAction.stockReceived => Icons.local_shipping_outlined,
+    AuditAction.stockWasted => Icons.delete_outline,
+    AuditAction.stockCounted => Icons.fact_check_outlined,
+    AuditAction.stockChanged => Icons.inventory_2_outlined,
     AuditAction.dataRestored => Icons.settings_backup_restore,
   };
 }

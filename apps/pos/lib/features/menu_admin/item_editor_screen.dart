@@ -161,10 +161,7 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
               onPressed: _remove,
               icon: const Icon(Icons.delete_outline),
             ),
-          Padding(
-            padding: const EdgeInsets.only(right: NahumSpace.md),
-            child: FilledButton(onPressed: _save, child: const Text('Save')),
-          ),
+          BarSave(onPressed: _save),
         ],
       ),
       body: Center(
