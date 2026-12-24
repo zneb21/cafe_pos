@@ -5,14 +5,21 @@ import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../common/format.dart';
+import '../../data/providers.dart';
+import '../backup/backup_screen.dart';
+import '../backup/backup_service.dart';
 import '../register/checkout.dart';
+import '../staff/staff_providers.dart';
 import '../unpaid/unpaid_screen.dart';
 import 'day_providers.dart';
 
 /// Closing the day, one calm step at a time: open tabs, online payments,
 /// a blind cash count, then the result.
 class ClosingScreen extends ConsumerStatefulWidget {
-  const ClosingScreen({super.key});
+  const ClosingScreen({super.key, this.day});
+
+  /// An earlier day that was never closed; null closes today.
+  final DateTime? day;
 
   @override
   ConsumerState<ClosingScreen> createState() => _ClosingScreenState();
@@ -23,6 +30,8 @@ enum _Step { unpaid, online, count, result, done }
 class _ClosingScreenState extends ConsumerState<ClosingScreen> {
   _Step _step = _Step.unpaid;
   bool _keepUnpaid = false;
+  bool _backedUp = true;
+  late final DateTime _day = widget.day ?? ref.read(businessTodayProvider);
   final _counted = TextEditingController();
   final _note = TextEditingController();
   bool _saving = false;
@@ -35,7 +44,7 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
       if (!mounted) return;
       ref.invalidate(unpaidOrdersProvider);
       ref.invalidate(uncheckedPaymentsProvider);
-      ref.invalidate(todayMoneyProvider);
+      ref.invalidate(dayMoneyProvider);
     });
   }
 
@@ -58,9 +67,13 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
     setState(() => _saving = true);
     try {
       final note = _note.text.trim();
-      await ref
+      _backedUp = await ref
           .read(dayActionsProvider)
-          .close(counted: _countedMoney!, note: note.isEmpty ? null : note);
+          .close(
+            day: _day,
+            counted: _countedMoney!,
+            note: note.isEmpty ? null : note,
+          );
       _go(_Step.done);
     } catch (e) {
       if (!mounted) return;
@@ -80,7 +93,9 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
         title: Text(
           _step == _Step.done
               ? 'Day closed'
-              : 'Close the day  ·  $stepNumber of 4',
+              : widget.day == null
+              ? 'Close the day  ·  $stepNumber of 4'
+              : 'Close ${formatDay(_day)}  ·  $stepNumber of 4',
         ),
         automaticallyImplyLeading: _step != _Step.done,
       ),
@@ -186,11 +201,12 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
 
   Widget _onlineStep(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final unchecked = ref.watch(uncheckedPaymentsProvider).value ?? const [];
+    final unchecked =
+        ref.watch(uncheckedPaymentsProvider(_day)).value ?? const [];
     return _layout(
       title: 'Online payments',
       intro: unchecked.isEmpty
-          ? 'Every online payment today has been checked.'
+          ? 'Every online payment has been checked.'
           : 'Open the GCash, Maya or bank app and find each of these. '
                 'You can also check them later from Money.',
       children: [
@@ -271,7 +287,7 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
   Widget _resultStep(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final summary = ref.watch(todayMoneyProvider).value;
+    final summary = ref.watch(dayMoneyProvider(_day)).value;
     final float = ref.watch(lastFloatProvider).value;
     if (summary == null) {
       return const Center(child: CircularProgressIndicator());
@@ -361,6 +377,43 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
     );
   }
 
+  /// Says so when the backup failed, or when it is time to keep a copy
+  /// somewhere other than this device.
+  List<Widget> _backupNote(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final canBackUp =
+        ref.watch(currentStaffProvider)?.role.canChangeSettings ?? false;
+    final due =
+        ref
+            .watch(backupStatusProvider)
+            .value
+            ?.copyIsDue(ref.watch(clockProvider)()) ??
+        false;
+    if (_backedUp && !(due && canBackUp)) return const [];
+    return [
+      Text(
+        _backedUp
+            ? 'It is time to save a copy of the records somewhere other than '
+                  'this device, like a USB drive.'
+            : 'The day is closed, but its automatic backup failed. '
+                  '${canBackUp ? 'Save a copy now.' : 'Please tell the owner.'}',
+        style: text.bodyLarge!.copyWith(color: _backedUp ? null : scheme.error),
+        textAlign: TextAlign.center,
+      ),
+      if (canBackUp) ...[
+        const SizedBox(height: NahumSpace.sm),
+        OutlinedButton(
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const BackupScreen())),
+          child: const Text('Save a copy'),
+        ),
+      ],
+      const SizedBox(height: NahumSpace.md),
+    ];
+  }
+
   Widget _doneStep(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
@@ -386,6 +439,7 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
         const SizedBox(height: NahumSpace.xs),
         Text('Nahum 1:7', style: text.bodyMedium, textAlign: TextAlign.center),
         const SizedBox(height: NahumSpace.xl),
+        ..._backupNote(context),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Done'),

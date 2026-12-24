@@ -51,7 +51,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final saved = await ref
         .read(fileAccessProvider)
         .save(name, bytes, mimeType: 'application/zip');
-    if (saved) _say('Backup saved as $name.');
+    if (saved) {
+      await ref.read(backupServiceProvider).copied();
+      _say('Backup saved as $name.');
+    }
   });
 
   Future<void> _restoreFromFile() async {
@@ -69,7 +72,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           await f.readAsBytes(),
           mimeType: 'application/zip',
         );
-    if (saved) _say('Copy saved.');
+    if (saved) {
+      await ref.read(backupServiceProvider).copied();
+      _say('Copy saved.');
+    }
   });
 
   /// Shows what the backup holds and asks first; only the restoring
@@ -115,6 +121,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final status = ref.watch(backupStatusProvider).value;
     final automatic = ref.watch(automaticBackupsProvider).value ?? const [];
     final muted = text.bodyMedium!.copyWith(color: scheme.onSurfaceVariant);
     return Scaffold(
@@ -138,6 +145,21 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   'this file.',
                   style: muted,
                 ),
+                if (status != null) ...[
+                  const SizedBox(height: NahumSpace.sm),
+                  Text(
+                    status.copiedAt == null
+                        ? 'No copy has been saved off this device yet.'
+                        : 'Last copy saved '
+                              '${formatDay(status.copiedAt!)}, '
+                              '${formatTime(status.copiedAt!)}.',
+                    style: text.bodyMedium!.copyWith(
+                      color: status.copyIsDue(ref.watch(clockProvider)())
+                          ? scheme.error
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: NahumSpace.md),
                 Wrap(
                   spacing: NahumSpace.sm,
@@ -164,6 +186,15 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   'the device is, so save a copy elsewhere too.',
                   style: muted,
                 ),
+                if (status?.error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: NahumSpace.sm),
+                    child: Text(
+                      'The latest automatic backup failed. Check that the '
+                      'device has free space, then use "Back up now".',
+                      style: text.bodyMedium!.copyWith(color: scheme.error),
+                    ),
+                  ),
                 if (automatic.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: NahumSpace.md),

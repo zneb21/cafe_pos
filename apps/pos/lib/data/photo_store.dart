@@ -44,14 +44,29 @@ class PhotoStore {
 
   Future<Uint8List> read(String fileName) => fileFor(fileName).readAsBytes();
 
-  /// Replaces every photo with [photos], when restoring a backup.
-  Future<void> replaceAll(Map<String, Uint8List> photos) async {
-    for (final name in await names()) {
-      await delete(name);
-    }
-    await directory.create(recursive: true);
+  Directory get _staged => Directory('${directory.path}.restored');
+
+  /// Writes [photos] beside the current ones without touching them, so a
+  /// restore that fails half-way loses nothing.
+  Future<void> stage(Map<String, Uint8List> photos) async {
+    await discardStaged();
+    await _staged.create(recursive: true);
     for (final MapEntry(:key, :value) in photos.entries) {
-      await fileFor(p.basename(key)).writeAsBytes(value, flush: true);
+      await File(
+        p.join(_staged.path, p.basename(key)),
+      ).writeAsBytes(value, flush: true);
     }
+  }
+
+  /// Puts the staged photos in place of the current ones. Safe to run
+  /// again if the app stopped part-way.
+  Future<void> useStaged() async {
+    if (!await _staged.exists()) return;
+    if (await directory.exists()) await directory.delete(recursive: true);
+    await _staged.rename(directory.path);
+  }
+
+  Future<void> discardStaged() async {
+    if (await _staged.exists()) await _staged.delete(recursive: true);
   }
 }

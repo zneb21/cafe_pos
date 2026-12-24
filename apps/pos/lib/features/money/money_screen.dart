@@ -252,7 +252,7 @@ class _CashCard extends ConsumerWidget {
     if (movement == null) return;
     await ref.read(databaseProvider).addCashMovement(movement);
     ref.invalidate(moneySummaryProvider);
-    ref.invalidate(todayMoneyProvider);
+    ref.invalidate(dayMoneyProvider);
   }
 }
 

@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'app.dart';
 import 'data/photo_store.dart';
 import 'data/providers.dart';
+import 'features/backup/backup_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +22,7 @@ Future<void> main() async {
     ),
   );
   final photos = await PhotoStore.open();
+  await finishRestoringPhotos(db, photos);
 
   runApp(
     ProviderScope(

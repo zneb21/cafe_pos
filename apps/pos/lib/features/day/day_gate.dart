@@ -10,7 +10,9 @@ import 'package:nahum_ui/nahum_ui.dart';
 import '../../common/format.dart';
 import '../../data/providers.dart';
 import '../money/money_screen.dart';
+import '../register/cart.dart';
 import '../staff/staff_providers.dart';
+import 'closing_screen.dart';
 import 'day_providers.dart';
 
 /// Shows [child] (the register) only while today is open. Otherwise it
@@ -28,15 +30,25 @@ class DayGate extends ConsumerStatefulWidget {
 class _DayGateState extends ConsumerState<DayGate> {
   Timer? _timer;
 
+  /// The day someone chose to open without closing the earlier ones.
+  DateTime? _skippedOn;
+
   @override
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(minutes: 1), (_) {
       final db = ref.read(databaseProvider);
-      final now = db.businessDay.dateOf(ref.read(clockProvider)());
-      if (now != ref.read(businessTodayProvider)) {
-        ref.invalidate(businessTodayProvider);
-      }
+      final time = ref.read(clockProvider)();
+      final now = db.businessDay.dateOf(time);
+      if (now == ref.read(businessTodayProvider)) return;
+      // At the cutoff, let a sale in progress finish first, but not an
+      // order forgotten on the register overnight.
+      final cart = ref.read(cartProvider);
+      final busy =
+          !cart.isEmpty || !(ModalRoute.of(context)?.isCurrent ?? true);
+      final waited = time.difference(db.businessDay.startOf(now));
+      if (busy && waited < const Duration(hours: 1)) return;
+      ref.invalidate(businessTodayProvider);
     });
   }
 
@@ -51,7 +63,21 @@ class _DayGateState extends ConsumerState<DayGate> {
     final today = ref.watch(todayRowProvider);
     return today.when(
       data: (row) {
-        if (row == null) return const _OpenDay();
+        if (row == null) {
+          final unclosed = ref.watch(unclosedDaysProvider);
+          if (unclosed.isLoading && !unclosed.hasValue) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final today = ref.watch(businessTodayProvider);
+          final days = unclosed.value ?? const [];
+          if (days.isNotEmpty && _skippedOn != today) {
+            return _UnclosedDay(
+              day: days.first,
+              onSkip: () => setState(() => _skippedOn = today),
+            );
+          }
+          return const _OpenDay();
+        }
         if (row.closedAt != null) return _ClosedDay(row: row);
         return widget.child;
       },
@@ -89,6 +115,55 @@ class _Centered extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// An earlier day was left open: count and close it before today starts,
+/// or carry on and be reminded next time.
+class _UnclosedDay extends ConsumerWidget {
+  const _UnclosedDay({required this.day, required this.onSkip});
+
+  final DateTime day;
+  final VoidCallback onSkip;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final canClose = ref.watch(currentStaffProvider)?.role.canCloseDay ?? false;
+    return _Centered(
+      children: [
+        Text(
+          '${formatDay(day)} was not closed',
+          style: text.headlineMedium,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: NahumSpace.sm),
+        Text(
+          canClose
+              ? 'Count the drawer and close it now, before any of today\'s '
+                    'cash goes in.'
+              : 'Ask the owner or a manager to close it. You can open today '
+                    'in the meantime, but count the drawer first.',
+          style: text.bodyLarge,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: NahumSpace.lg),
+        if (canClose) ...[
+          FilledButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => ClosingScreen(day: day)),
+            ),
+            child: Text('Close ${formatDay(day)}'),
+          ),
+          const SizedBox(height: NahumSpace.sm),
+          TextButton(onPressed: onSkip, child: const Text('Do it later')),
+        ] else
+          OutlinedButton(
+            onPressed: onSkip,
+            child: const Text('Open today first'),
+          ),
+      ],
     );
   }
 }
@@ -163,6 +238,16 @@ class _OpenDayState extends ConsumerState<_OpenDay> {
           style: text.bodyLarge,
           textAlign: TextAlign.center,
         ),
+        if (ref.watch(clockWarningProvider).value case final warning?) ...[
+          const SizedBox(height: NahumSpace.md),
+          Text(
+            warning,
+            style: text.bodyLarge!.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
         const SizedBox(height: NahumSpace.lg),
         TextField(
           controller: _float,

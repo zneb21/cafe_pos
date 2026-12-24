@@ -23,22 +23,45 @@ final todayRowProvider = FutureProvider<BusinessDayRow?>(
   (ref) => ref.watch(databaseProvider).day(ref.watch(businessTodayProvider)),
 );
 
-/// Today's money, whatever day the Money screen is showing.
-final todayMoneyProvider = FutureProvider<MoneySummary>(
+/// The money of the day being closed, whatever the Money screen shows.
+final dayMoneyProvider = FutureProvider.family<MoneySummary, DateTime>(
+  (ref, day) => ref.watch(databaseProvider).moneySummary(day),
+);
+
+/// Earlier days that were opened but never closed, oldest first.
+final unclosedDaysProvider = FutureProvider<List<DateTime>>(
   (ref) => ref
       .watch(databaseProvider)
-      .moneySummary(ref.watch(businessTodayProvider)),
+      .unclosedDaysBefore(ref.watch(businessTodayProvider)),
 );
+
+/// What looks wrong with the device's clock, or null when it looks fine.
+final clockWarningProvider = FutureProvider<String?>((ref) async {
+  final now = ref.watch(clockProvider)();
+  final last = await ref.watch(databaseProvider).lastActivity();
+  if (last == null) return null;
+  if (last.difference(now) > const Duration(minutes: 5)) {
+    return 'This device says it is ${formatDay(now)}, ${formatTime(now)}, '
+        'but the register was last used ${formatDay(last)}, '
+        '${formatTime(last)}. Check the date and time before opening.';
+  }
+  final days = now.difference(last).inDays;
+  if (days >= 30) {
+    return 'The register was last used $days days ago, on '
+        '${formatDay(last)}, ${last.year}. If that is not right, check the '
+        'date on this device.';
+  }
+  return null;
+});
 
 final lastFloatProvider = FutureProvider<Money?>(
   (ref) => ref.watch(databaseProvider).lastFloat(),
 );
 
-final uncheckedPaymentsProvider = FutureProvider<List<UncheckedPayment>>(
-  (ref) => ref
-      .watch(databaseProvider)
-      .uncheckedPayments(ref.watch(businessTodayProvider)),
-);
+final uncheckedPaymentsProvider =
+    FutureProvider.family<List<UncheckedPayment>, DateTime>(
+      (ref, day) => ref.watch(databaseProvider).uncheckedPayments(day),
+    );
 
 /// Opening, closing and reopening today.
 final dayActionsProvider = Provider<DayActions>(DayActions.new);
@@ -57,16 +80,21 @@ class DayActions {
     _refresh();
   }
 
-  Future<void> close({required Money counted, String? note}) async {
-    final expected = (await _db.moneySummary(_today)).cash.expected;
+  /// Closes [day] (today when null) and returns whether the automatic
+  /// backup was saved.
+  Future<bool> close({
+    required Money counted,
+    String? note,
+    DateTime? day,
+  }) async {
+    final date = day ?? _today;
+    final expected = (await _db.moneySummary(date)).cash.expected;
     await _db.closeDay(
-      _today,
+      date,
       counted: counted,
       note: note,
       at: _ref.read(clockProvider)(),
     );
-    // A copy of the day's records stays on the device.
-    await _ref.read(backupServiceProvider).saveAutomatic();
     final diff = counted - expected;
     final result = diff.isZero
         ? 'Exactly right'
@@ -78,12 +106,17 @@ class DayActions {
         .record(
           AuditAction.dayClosed,
           [
+            if (date != _today) formatDay(date),
             'Counted ${counted.format()}. $result',
             if (note != null && note.trim().isNotEmpty) note.trim(),
           ].join('. '),
           amount: counted,
         );
+    // A copy of the day's records, this entry included, stays on the device.
+    await _ref.read(backupServiceProvider).saveAutomatic();
     _refresh();
+    final status = await _ref.read(backupStatusProvider.future);
+    return status.error == null;
   }
 
   Future<void> reopen() async {
@@ -98,13 +131,14 @@ class DayActions {
     await _db.markPaymentVerified(paymentId);
     _ref.invalidate(uncheckedPaymentsProvider);
     _ref.invalidate(moneySummaryProvider);
-    _ref.invalidate(todayMoneyProvider);
+    _ref.invalidate(dayMoneyProvider);
   }
 
   void _refresh() {
     _ref.invalidate(todayRowProvider);
     _ref.invalidate(lastFloatProvider);
     _ref.invalidate(moneySummaryProvider);
-    _ref.invalidate(todayMoneyProvider);
+    _ref.invalidate(dayMoneyProvider);
+    _ref.invalidate(unclosedDaysProvider);
   }
 }

@@ -289,7 +289,7 @@ class _PaymentPhotoViewerState extends ConsumerState<PaymentPhotoViewer> {
         .markPaymentVerified(widget.entry.paymentId);
     ref.invalidate(paymentPhotosProvider);
     ref.invalidate(uncheckedPaymentsProvider);
-    ref.invalidate(todayMoneyProvider);
+    ref.invalidate(dayMoneyProvider);
     if (mounted) setState(() => _verified = true);
   }
 

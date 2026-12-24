@@ -1,15 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_data/nahum_data.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../data/photo_store.dart';
 import '../../data/providers.dart';
 import '../audit/audit.dart';
 import '../day/day_providers.dart';
@@ -27,6 +28,46 @@ const backupKind = 'cafe-nahum-backup';
 
 /// How many automatic daily backups are kept on the device.
 const keepAutomaticBackups = 14;
+
+/// Finishes a restore that was stopped after the records were replaced
+/// but before the photos were.
+Future<void> finishRestoringPhotos(PosDatabase db, PhotoStore photos) async {
+  if (await db.state(PosDatabase.photosPendingKey) == null) return;
+  await photos.useStaged();
+  await db.setState(PosDatabase.photosPendingKey, null);
+}
+
+/// How the last backups went, for Settings and the end of the day.
+final class BackupStatus {
+  const BackupStatus({this.savedAt, this.error, this.copiedAt});
+
+  /// The last automatic backup on this device.
+  final DateTime? savedAt;
+
+  /// Why the latest automatic backup failed; null if it worked.
+  final String? error;
+
+  /// The last time a copy was saved somewhere the owner chose.
+  final DateTime? copiedAt;
+
+  static const savedKey = 'device.backupSavedAt';
+  static const errorKey = 'device.backupError';
+  static const copiedKey = 'device.backupCopiedAt';
+
+  /// Whether it is time to keep a copy off this device again.
+  bool copyIsDue(DateTime now) =>
+      copiedAt == null || now.difference(copiedAt!).inDays >= 7;
+}
+
+final backupStatusProvider = FutureProvider<BackupStatus>((ref) async {
+  final db = ref.watch(databaseProvider);
+  DateTime? at(String? s) => s == null ? null : DateTime.tryParse(s);
+  return BackupStatus(
+    savedAt: at(await db.state(BackupStatus.savedKey)),
+    error: await db.state(BackupStatus.errorKey),
+    copiedAt: at(await db.state(BackupStatus.copiedKey)),
+  );
+});
 
 /// Where automatic backups are kept; null turns them off (tests).
 final autoBackupFolderProvider = FutureProvider<Directory?>((ref) async {
@@ -141,11 +182,23 @@ class BackupService {
     return (info: info, archive: archive);
   }
 
-  /// Replaces everything on this device with the backup. A copy of what
-  /// was here is kept with the automatic backups first, just in case.
+  /// Replaces everything on this device with the backup. The backup is
+  /// checked and a copy of what is here is kept before anything changes;
+  /// if either fails, nothing is touched.
   Future<void> restore(Uint8List bytes) async {
     final (:info, :archive) = _open(bytes);
-    await saveAutomatic(note: 'before-restore');
+    final photos = {
+      for (final f in archive.files)
+        if (f.isFile && f.name.startsWith(_photosFolder))
+          f.name.substring(_photosFolder.length): f.content,
+    };
+    if (photos.length != (info['photos'] as int? ?? photos.length)) {
+      throw BackupFormatException(
+        'Some receipt photos are missing from this backup. '
+        'Nothing was changed.',
+      );
+    }
+    final store = _ref.read(photoStoreProvider);
 
     final temp = await Directory.systemTemp.createTemp('nahum-restore');
     try {
@@ -154,19 +207,37 @@ class BackupService {
       // Opening it brings an older backup up to this app's version.
       final source = PosDatabase(NativeDatabase(file));
       try {
-        await _db.replaceWith(source);
+        final bool sound;
+        try {
+          sound =
+              await source.isSound() &&
+              await source.orderCount() == (info['orders'] as int? ?? 0);
+        } catch (_) {
+          throw BackupFormatException(
+            'This backup is damaged. Nothing was changed.',
+          );
+        }
+        if (!sound) {
+          throw BackupFormatException(
+            'This backup is damaged. Nothing was changed.',
+          );
+        }
+        await _keepSafetyCopy();
+        await store.stage(photos);
+        await _db.replaceWith(source, photosPending: true);
       } finally {
         await source.close();
       }
+    } catch (_) {
+      if (await _db.state(PosDatabase.photosPendingKey) == null) {
+        await store.discardStaged();
+      }
+      rethrow;
     } finally {
       await temp.delete(recursive: true);
     }
 
-    await _ref.read(photoStoreProvider).replaceAll({
-      for (final f in archive.files)
-        if (f.isFile && f.name.startsWith(_photosFolder))
-          f.name.substring(_photosFolder.length): f.content,
-    });
+    await finishRestoringPhotos(_db, store);
 
     _reloadEverything();
     await _ref
@@ -174,6 +245,26 @@ class BackupService {
         .record(AuditAction.dataRestored, 'Backup from ${info['createdAt']}');
     // Whoever restored signs in again, against the restored staff list.
     _ref.read(currentStaffProvider.notifier).lock();
+  }
+
+  Future<void> _keepSafetyCopy() async {
+    final folder = await _ref.read(autoBackupFolderProvider.future);
+    if (folder == null) return;
+    if (await saveAutomatic(note: 'before-restore') == null) {
+      throw BackupFormatException(
+        'A copy of what is on this device could not be kept first, so '
+        'nothing was changed. Free up some space and try again.',
+      );
+    }
+  }
+
+  /// Notes that a copy was saved off this device.
+  Future<void> copied() async {
+    await _db.setState(
+      BackupStatus.copiedKey,
+      _ref.read(clockProvider)().toIso8601String(),
+    );
+    _ref.invalidate(backupStatusProvider);
   }
 
   void _reloadEverything() {
@@ -186,13 +277,16 @@ class BackupService {
       ..invalidate(allStaffProvider)
       ..invalidate(todayRowProvider)
       ..invalidate(lastFloatProvider)
+      ..invalidate(unclosedDaysProvider)
       ..invalidate(expensesProvider)
       ..invalidate(activityLogProvider)
       ..invalidate(automaticBackupsProvider);
   }
 
   /// Saves a backup in the app's own folder and keeps the latest
-  /// [keepAutomaticBackups]. Never stops what triggered it.
+  /// [keepAutomaticBackups] of its kind, so copies made before a restore
+  /// never push out the daily ones. Never stops what triggered it; a
+  /// failure is remembered and shown.
   Future<File?> saveAutomatic({String note = 'daily'}) async {
     try {
       final folder = await _ref.read(autoBackupFolderProvider.future);
@@ -204,14 +298,28 @@ class BackupService {
           '${_two(now.hour)}${_two(now.minute)}${_two(now.second)}';
       final file = File(p.join(folder.path, 'cafe-nahum-$stamp-$note.zip'));
       await file.writeAsBytes(await create(), flush: true);
-      final all = await _automatic(folder);
-      for (final old in all.skip(keepAutomaticBackups)) {
+      final sameKind = [
+        for (final f in await _automatic(folder))
+          if (f.path.endsWith('-$note.zip')) f,
+      ];
+      for (final old in sameKind.skip(keepAutomaticBackups)) {
         await old.delete();
       }
-      _ref.invalidate(automaticBackupsProvider);
+      await _db.setState(BackupStatus.savedKey, now.toIso8601String());
+      await _db.setState(BackupStatus.errorKey, null);
       return file;
-    } catch (_) {
+    } catch (e, s) {
+      debugPrint('The automatic backup failed: $e\n$s');
+      try {
+        await _db.setState(BackupStatus.errorKey, '$e');
+      } catch (_) {
+        // The database itself is in trouble; the caller still hears null.
+      }
       return null;
+    } finally {
+      _ref
+        ..invalidate(automaticBackupsProvider)
+        ..invalidate(backupStatusProvider);
     }
   }
 

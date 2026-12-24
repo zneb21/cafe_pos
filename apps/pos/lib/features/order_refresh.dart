@@ -16,7 +16,7 @@ void refreshAfterOrderChange(Ref ref) {
   ref.invalidate(unpaidOrdersProvider);
   ref.invalidate(paymentPhotosProvider);
   ref.invalidate(moneySummaryProvider);
-  ref.invalidate(todayMoneyProvider);
+  ref.invalidate(dayMoneyProvider);
   ref.invalidate(uncheckedPaymentsProvider);
   ref.invalidate(historyOrdersProvider);
   ref.invalidate(orderDetailProvider);
