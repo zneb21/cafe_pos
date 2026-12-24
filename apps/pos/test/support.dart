@@ -13,6 +13,7 @@ import 'package:nahum_pos/data/file_access.dart';
 import 'package:nahum_pos/data/photo_store.dart';
 import 'package:nahum_pos/data/providers.dart';
 import 'package:nahum_pos/data/receipt_camera.dart';
+import 'package:nahum_pos/data/store/protection.dart';
 import 'package:nahum_pos/features/backup/backup_service.dart';
 import 'package:nahum_pos/features/staff/staff_providers.dart';
 
@@ -61,6 +62,14 @@ class FakeFileAccess implements FileAccess {
   final saved = <String, Uint8List>{};
   ({String name, Uint8List bytes})? next;
 
+  String? folder;
+
+  @override
+  bool get canPickFolder => true;
+
+  @override
+  Future<String?> pickFolder() async => folder;
+
   @override
   Future<bool> save(
     String fileName,
@@ -103,6 +112,7 @@ class TestPos {
     ),
     this.addStaff = true,
     this.setupDone = true,
+    this.hasCode = true,
   }) : now = now ?? DateTime(2026, 12, 11, 14) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   }
@@ -122,7 +132,15 @@ class TestPos {
   /// First-run setup already finished, as on a café's normal day.
   final bool setupDone;
 
+  /// The owner has made a recovery code. False for an older register.
+  final bool hasCode;
+
   static const pin = '1234';
+
+  /// The recovery code of a register that is set up.
+  static const code = 'ABCD-EFGH-JKMN-PQRS-TVWX';
+
+  Protection protection = Protection.inMemory();
   final db = PosDatabase(NativeDatabase.memory());
   final photos = MemoryPhotoStore();
   final camera = FakeCamera();
@@ -139,6 +157,7 @@ class TestPos {
     if (addStaff && signedIn != null) {
       await db.addStaff(signedIn!, PinHash.create(pin));
     }
+    if (setupDone && hasCode) await protection.useCode(code);
     if (setupDone) {
       await db.saveCafeSettings(const CafeSettings(setupDone: true));
     }
@@ -150,14 +169,15 @@ class TestPos {
   }
 
   /// The app on this register's data; a new one each time, like a restart.
-  Widget app() => ProviderScope(
+  Widget app({bool locked = false}) => ProviderScope(
     key: UniqueKey(),
     overrides: [
       databaseProvider.overrideWithValue(db),
+      protectionProvider.overrideWithValue(protection),
       photoStoreProvider.overrideWithValue(photos),
       receiptCameraProvider.overrideWithValue(camera),
       clockProvider.overrideWithValue(() => now),
-      initialStaffProvider.overrideWithValue(signedIn),
+      initialStaffProvider.overrideWithValue(locked ? null : signedIn),
       fileAccessProvider.overrideWithValue(files),
       autoBackupFolderProvider.overrideWith((ref) async => backupFolder),
     ],

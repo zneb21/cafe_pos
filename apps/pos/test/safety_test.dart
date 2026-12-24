@@ -10,6 +10,7 @@ import 'package:nahum_data/nahum_data.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_pos/data/photo_store.dart';
 import 'package:nahum_pos/data/providers.dart';
+import 'package:nahum_pos/data/store/protection.dart';
 import 'package:nahum_pos/features/backup/backup_service.dart';
 import 'package:nahum_pos/features/register/cart.dart';
 import 'package:nahum_pos/features/register/cart_draft.dart';
@@ -219,6 +220,7 @@ void main() {
       container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          protectionProvider.overrideWithValue(Protection.inMemory()),
           photoStoreProvider.overrideWithValue(photos),
           autoBackupFolderProvider.overrideWith(
             (ref) async => Directory('${temp.path}/auto'),
@@ -255,7 +257,7 @@ void main() {
       );
       await db.openDay(DateTime(2026, 12, 11), const Money.pesos(2));
       await expectLater(
-        service().restore(bad),
+        service().open(bad).then(service().restore),
         throwsA(isA<BackupFormatException>()),
       );
       expect(await db.day(DateTime(2026, 12, 11)), isNotNull);
@@ -268,7 +270,7 @@ void main() {
       // A file where the folder should be makes saving fail.
       await File('${temp.path}/auto').writeAsString('in the way');
       await expectLater(
-        service().restore(good),
+        service().open(good).then(service().restore),
         throwsA(isA<BackupFormatException>()),
       );
       expect(await db.day(DateTime(2026, 12, 11)), isNotNull);

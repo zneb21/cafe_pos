@@ -287,7 +287,7 @@ void main() {
     await tester.tap(find.text('Start using Café Nahum'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Setting up  ·  step 1 of 4'), findsOneWidget);
+    expect(find.text('Setting up  ·  step 1 of 5'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'Café name'), findsOneWidget);
     await tester.enterText(
       find.widgetWithText(TextField, 'TIN (optional)'),
@@ -297,6 +297,25 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save and continue'));
     await tester.pumpAndSettle();
+
+    // The recovery code only counts once it has been written down.
+    final code = tester
+        .widget<SelectableText>(find.byKey(const ValueKey('recovery-code')))
+        .data!;
+    final last4 = find.widgetWithText(
+      TextField,
+      'Last 4 characters, from your paper',
+    );
+    await tester.enterText(last4, '----');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I wrote it down'));
+    await tester.pumpAndSettle();
+    expect(pos.protection.hasCode, isFalse);
+    await tester.enterText(last4, code.split('-').last.toLowerCase());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I wrote it down'));
+    await tester.pumpAndSettle();
+    expect(await pos.protection.isCode(code), isTrue);
 
     expect(find.text('Payment QR codes'), findsWidgets);
     pos.files.next = (name: 'gcash.png', bytes: png);
