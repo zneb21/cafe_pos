@@ -21,6 +21,7 @@ import '../staff/hours_screen.dart';
 import '../staff/staff_providers.dart';
 import '../staff/staff_screen.dart';
 import '../stock/stock_providers.dart';
+import '../story/story_screen.dart';
 import '../stock/stock_screen.dart';
 import '../tables/tables_screen.dart';
 import '../unpaid/unpaid_screen.dart';
@@ -83,6 +84,7 @@ class _MorePanel extends ConsumerWidget {
           const _Place('Money', Icons.payments_outlined, MoneyScreen()),
         if (reports) ...[
           const _Place('Reports', Icons.insights_outlined, ReportsScreen()),
+          const _Place('Story', Icons.auto_stories_outlined, StoryScreen()),
           const _Place('Expenses', Icons.receipt_outlined, ExpensesScreen()),
         ],
         const _Place(
