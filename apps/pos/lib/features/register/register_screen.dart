@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
@@ -13,6 +14,7 @@ import '../menu_admin/menu_admin_screen.dart';
 import '../money/money_screen.dart';
 import '../payments/payment_photos_screen.dart';
 import '../queue/queue_providers.dart';
+import '../queue/queue_dock.dart';
 import '../queue/queue_screen.dart';
 import '../reports/reports_screen.dart';
 import '../staff/staff_gate.dart';
@@ -25,6 +27,7 @@ import '../unpaid/unpaid_screen.dart';
 import 'cart.dart';
 import 'checkout.dart';
 import 'menu_provider.dart';
+import 'quick_picks.dart';
 import 'widgets/cart_panel.dart';
 import 'widgets/item_builder_sheet.dart';
 import 'widgets/menu_browser.dart';
@@ -32,6 +35,7 @@ import 'widgets/pay_sheet.dart';
 import 'widgets/sale_done_dialog.dart';
 import 'split_bill_screen.dart';
 import '../../common/problem.dart';
+import '../../data/device_prefs.dart';
 import '../../data/problem_log.dart';
 
 /// The counter register. Three layouts from one screen:
@@ -71,17 +75,94 @@ class _RegisterLayout extends ConsumerWidget {
 
   final MenuCatalog catalog;
 
-  Future<void> _pick(BuildContext context, WidgetRef ref, MenuItem item) async {
-    final groups = catalog.groupsFor(item);
-    final OrderLine? line;
-    if (item.variants.length == 1 && groups.isEmpty) {
-      line = OrderLine(item: item, variant: item.variants.first);
-    } else {
-      line = await showItemBuilder(context, item: item, groups: groups);
+  /// Adds one at the tapped price. Opens the builder only when the item
+  /// has something that must be chosen.
+  void _add(
+    BuildContext context,
+    WidgetRef ref,
+    MenuItem item,
+    Variant variant,
+  ) {
+    final mustChoose = catalog
+        .groupsFor(item)
+        .any((g) => g.isRequired && g.fits(variant));
+    if (mustChoose) {
+      _customize(context, ref, item, variant: variant);
+      return;
     }
+    ref
+        .read(cartProvider.notifier)
+        .add(OrderLine(item: item, variant: variant));
+    _suggest(context, ref, item);
+  }
+
+  Future<void> _customize(
+    BuildContext context,
+    WidgetRef ref,
+    MenuItem item, {
+    Variant? variant,
+  }) async {
+    final groups = catalog.groupsFor(item);
+    // Nothing to change: one tap is enough.
+    if (item.variants.length == 1 && groups.isEmpty) {
+      ref
+          .read(cartProvider.notifier)
+          .add(OrderLine(item: item, variant: item.variants.first));
+      _suggest(context, ref, item);
+      return;
+    }
+    final line = await showItemBuilder(
+      context,
+      item: item,
+      groups: groups,
+      variant: variant,
+    );
     if (line == null) return;
     ref.read(cartProvider.notifier).add(line);
     if (context.mounted) _suggest(context, ref, item);
+  }
+
+  /// Changes a line on the order. An item since taken off the menu can
+  /// still get a note.
+  Future<void> _edit(BuildContext context, WidgetRef ref, int index) async {
+    final line = ref.read(cartProvider).lines[index];
+    final item = catalog.item(line.item.id) ?? line.item;
+    final sold = item.variants.any((v) => v.id == line.variant.id)
+        ? item
+        : line.item;
+    final changed = await showItemBuilder(
+      context,
+      item: sold,
+      groups: catalog.item(line.item.id) == null
+          ? const []
+          : catalog.groupsFor(item),
+      line: line,
+    );
+    if (changed == null) return;
+    // The order may have changed while the sheet was open.
+    final now = ref.read(cartProvider).lines;
+    if (index < now.length && now[index].choiceKey == line.choiceKey) {
+      ref.read(cartProvider.notifier).replaceAt(index, changed);
+    }
+  }
+
+  void _sameAgain(BuildContext context, WidgetRef ref, Order last) {
+    final lines = sameAgain(last, catalog);
+    for (final l in lines) {
+      ref.read(cartProvider.notifier).add(l);
+    }
+    if (lines.length == last.lines.length) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            lines.isEmpty
+                ? 'Nothing from order #${last.number} is on sale now.'
+                : 'Some items from order #${last.number} are not on sale now.',
+          ),
+        ),
+      );
   }
 
   /// The owner's suggestion for this item, e.g. a biscuit with coffee.
@@ -97,42 +178,58 @@ class _RegisterLayout extends ConsumerWidget {
         content: Text('Add ${extra.name}, ${prices.first.format()}?'),
         action: SnackBarAction(
           label: 'Add',
-          onPressed: () => _pick(context, ref, extra),
+          onPressed: () => _customize(context, ref, extra),
         ),
       ),
     );
   }
 
-  Future<void> _toggleSoldOut(
+  /// What can be done to an item from the register itself.
+  Future<void> _options(
     BuildContext context,
     WidgetRef ref,
     MenuItem item,
   ) async {
-    final soldOut = !item.soldOut;
-    final ok = await showDialog<bool>(
+    final editor = ref.read(menuEditorProvider);
+    final change = await showDialog<Future<void> Function()>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => SimpleDialog(
         title: Text(item.name),
-        content: Text(
-          soldOut
-              ? 'Mark it sold out for the rest of today? It comes back on '
-                    'sale when the next day is opened.'
-              : 'Put it back on sale?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+        children: [
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: NahumSpace.lg,
+            ),
+            leading: Icon(
+              item.soldOut ? Icons.check_circle_outline : Icons.block,
+            ),
+            title: Text(item.soldOut ? 'Back on sale' : 'Sold out today'),
+            subtitle: item.soldOut
+                ? null
+                : const Text('Comes back when the next day is opened'),
+            onTap: () => Navigator.pop(
+              context,
+              () => editor.setSoldOut(item.id, !item.soldOut),
+            ),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(soldOut ? 'Sold out' : 'Back on sale'),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: NahumSpace.lg,
+            ),
+            leading: Icon(item.favourite ? Icons.star : Icons.star_border),
+            title: Text(
+              item.favourite ? 'Remove from favourites' : 'Add to favourites',
+            ),
+            subtitle: const Text('Favourites are on the Quick picks page'),
+            onTap: () => Navigator.pop(
+              context,
+              () => editor.setFavourite(item, !item.favourite),
+            ),
           ),
         ],
       ),
     );
-    if (ok != true) return;
-    await ref.read(menuEditorProvider).setSoldOut(item.id, soldOut);
+    await change?.call();
   }
 
   Future<void> _pay(BuildContext context, WidgetRef ref) async {
@@ -243,78 +340,117 @@ class _RegisterLayout extends ConsumerWidget {
             Navigator.pop(sheet);
             _split(context, ref);
           },
+          onEdit: (i) => _edit(context, ref, i),
+          onSameAgain: (o) => _sameAgain(context, ref, o),
         ),
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => _Keys(
+    onSearch: () => ref.read(searchFocusProvider).requestFocus(),
+    onEscape: () {
+      ref.read(searchQueryProvider.notifier).clear();
+      ref.read(searchFocusProvider).unfocus();
+    },
+    onEnter: () {
+      if (!ref.read(cartProvider).isEmpty) _pay(context, ref);
+    },
+    child: _layout(context, ref),
+  );
+
+  Widget _layout(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.sizeOf(context).width;
-    final scheme = Theme.of(context).colorScheme;
-    final grid = ItemGrid(
-      catalog: catalog,
-      onPick: (item) => _pick(context, ref, item),
-      onSoldOut: (item) => _toggleSoldOut(context, ref, item),
+    final board = Padding(
+      padding: EdgeInsets.fromLTRB(
+        width < 700 ? NahumSpace.sm : NahumSpace.md,
+        NahumSpace.sm,
+        width < 700 ? NahumSpace.sm : NahumSpace.md,
+        width < 700 ? NahumSpace.sm : NahumSpace.md,
+      ),
+      child: MenuPage(
+        catalog: catalog,
+        onAdd: (item, v) => _add(context, ref, item, v),
+        onCustomize: (item) => _customize(context, ref, item),
+        onOptions: (item) => _options(context, ref, item),
+      ),
     );
     final cartPanel = Material(
-      color: scheme.surface,
+      type: MaterialType.transparency,
       child: CartPanel(
         onPay: () => _pay(context, ref),
         onPayLater: () => _payLater(context, ref),
         onSplit: () => _split(context, ref),
+        onEdit: (i) => _edit(context, ref, i),
+        onSameAgain: (o) => _sameAgain(context, ref, o),
       ),
     );
 
-    if (width >= 1100) {
+    const buttons = [_QueueButton(), _UnpaidButton(), _MenuButton()];
+    final search = _SearchBar(
+      // Enter picks the first match, so a typed order needs no mouse.
+      onSubmitted: (q) {
+        final found = catalog.search(q).where((i) => i.canSell).firstOrNull;
+        if (found != null) _customize(context, ref, found);
+      },
+    );
+    final docked = width >= queueDockWidth && ref.watch(queueDockedProvider);
+
+    if (width >= queueDockWidth) {
       return Row(
         children: [
           SizedBox(
-            width: 240,
+            width: docked ? 300 : 232,
             child: Column(
               children: [
                 const _Brand(),
-                Expanded(child: CategoryRail(catalog: catalog)),
+                Expanded(
+                  child: docked
+                      ? const QueueDock()
+                      : CategoryRail(catalog: catalog),
+                ),
               ],
             ),
           ),
           Expanded(
             child: Column(
               children: [
-                const Row(
+                Row(
                   children: [
-                    Expanded(child: _SearchBar()),
-                    _QueueButton(),
-                    _UnpaidButton(),
-                    _MenuButton(),
+                    Expanded(child: search),
+                    ...buttons,
                   ],
                 ),
-                Expanded(child: grid),
+                // The queue takes the rail's place, so the categories move
+                // above the board.
+                if (docked) CategoryChips(catalog: catalog),
+                Expanded(child: board),
               ],
             ),
           ),
-          SizedBox(width: 400, child: cartPanel),
+          SizedBox(width: width >= 1400 ? 400 : 360, child: cartPanel),
         ],
       );
     }
 
     if (width >= 700) {
+      final roomy = width >= 960;
       return Row(
         children: [
           Expanded(
             child: Column(
               children: [
-                const Row(
+                Row(
                   children: [
-                    _Brand(compact: true),
-                    Expanded(child: _SearchBar()),
-                    _QueueButton(),
-                    _UnpaidButton(),
-                    _MenuButton(),
+                    const _Brand(compact: true),
+                    if (roomy) Expanded(child: search) else const Spacer(),
+                    ...buttons,
                   ],
                 ),
+                if (!roomy) search,
                 CategoryChips(catalog: catalog),
-                Expanded(child: grid),
+                Expanded(child: board),
               ],
             ),
           ),
@@ -326,22 +462,76 @@ class _RegisterLayout extends ConsumerWidget {
     // Phones: the search gets its own row so the buttons never squeeze it.
     return Column(
       children: [
-        const Row(
-          children: [
-            _Brand(compact: true),
-            Spacer(),
-            _QueueButton(),
-            _UnpaidButton(),
-            _MenuButton(),
-          ],
-        ),
-        const _SearchBar(),
+        const Row(children: [_Brand(compact: true), Spacer(), ...buttons]),
+        search,
         CategoryChips(catalog: catalog),
-        Expanded(child: grid),
+        Expanded(child: board),
         CartBar(onOpen: () => _openCart(context, ref)),
       ],
     );
   }
+}
+
+/// For counters with a keyboard: `/` searches, Enter pays, Escape leaves
+/// the search. Listens to the keyboard itself, because after a tap nothing
+/// in particular has the focus. Typing in a field, a focused button and
+/// other screens on top are never taken over.
+class _Keys extends StatefulWidget {
+  const _Keys({
+    required this.onSearch,
+    required this.onEscape,
+    required this.onEnter,
+    required this.child,
+  });
+
+  final VoidCallback onSearch;
+  final VoidCallback onEscape;
+  final VoidCallback onEnter;
+  final Widget child;
+
+  @override
+  State<_Keys> createState() => _KeysState();
+}
+
+class _KeysState extends State<_Keys> {
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    super.dispose();
+  }
+
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    final focus = FocusManager.instance.primaryFocus;
+    final typing =
+        focus?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
+    final key = event.logicalKey;
+    if (typing) {
+      if (key != LogicalKeyboardKey.escape) return false;
+      widget.onEscape();
+      return true;
+    }
+    if (key == LogicalKeyboardKey.slash) {
+      widget.onSearch();
+      return true;
+    }
+    final onNothing = focus == null || focus is FocusScopeNode;
+    if (key == LogicalKeyboardKey.enter && onNothing) {
+      widget.onEnter();
+      return true;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _Brand extends StatelessWidget {
@@ -352,18 +542,15 @@ class _Brand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(NahumSpace.md),
-      child: Image.asset(
-        'assets/images/nahumlogo.webp',
-        package: NahumFonts.package,
-        height: compact ? 40 : 56,
-        semanticLabel: 'Café Nahum',
+      padding: EdgeInsets.symmetric(
+        horizontal: NahumSpace.md,
+        vertical: compact ? NahumSpace.sm : NahumSpace.md,
       ),
+      child: NahumLogo(height: compact ? 40 : 56),
     );
   }
 }
 
-/// Shows how much is still owed; hidden when everyone has paid.
 /// Opens the making queue; the badge counts orders not ready yet.
 class _QueueButton extends ConsumerWidget {
   const _QueueButton();
@@ -387,6 +574,7 @@ class _QueueButton extends ConsumerWidget {
   }
 }
 
+/// Shows how much is still owed; hidden when everyone has paid.
 class _UnpaidButton extends ConsumerWidget {
   const _UnpaidButton();
 
@@ -530,7 +718,9 @@ class _MenuButton extends ConsumerWidget {
 }
 
 class _SearchBar extends ConsumerStatefulWidget {
-  const _SearchBar();
+  const _SearchBar({this.onSubmitted});
+
+  final ValueChanged<String>? onSubmitted;
 
   @override
   ConsumerState<_SearchBar> createState() => _SearchBarState();
@@ -558,13 +748,22 @@ class _SearchBarState extends ConsumerState<_SearchBar> {
         NahumSpace.md,
         NahumSpace.sm,
       ),
-      child: SearchBar(
-        controller: _controller,
-        hintText: 'Search the menu',
-        leading: const Icon(Icons.search),
-        elevation: const WidgetStatePropertyAll(0),
-        constraints: const BoxConstraints(minHeight: NahumTargets.min),
-        trailing: [
+      child: Stack(
+        alignment: Alignment.centerRight,
+        children: [
+          // One thing to a screen reader, not a box inside a button.
+          MergeSemantics(
+            child: SearchBar(
+              controller: _controller,
+              focusNode: ref.watch(searchFocusProvider),
+              onSubmitted: widget.onSubmitted,
+              hintText: 'Search the menu',
+              leading: const Icon(Icons.search),
+              elevation: const WidgetStatePropertyAll(0),
+              constraints: const BoxConstraints(minHeight: NahumTargets.min),
+              onChanged: (v) => ref.read(searchQueryProvider.notifier).set(v),
+            ),
+          ),
           if (query.isNotEmpty)
             IconButton(
               tooltip: 'Clear search',
@@ -572,7 +771,6 @@ class _SearchBarState extends ConsumerState<_SearchBar> {
               icon: const Icon(Icons.close),
             ),
         ],
-        onChanged: (v) => ref.read(searchQueryProvider.notifier).set(v),
       ),
     );
   }

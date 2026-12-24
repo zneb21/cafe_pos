@@ -5,9 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../data/device_prefs.dart';
 import '../../data/providers.dart';
 import 'queue_providers.dart';
 import '../../common/problem.dart';
+
+/// Screens at least this wide can keep the queue beside the menu.
+const double queueDockWidth = 1100;
 
 /// The making queue: New → Making → Ready, with how long each has waited.
 class QueueScreen extends ConsumerStatefulWidget {
@@ -43,7 +47,20 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
     final now = ref.watch(clockProvider)();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Orders queue')),
+      appBar: AppBar(
+        title: const Text('Orders queue'),
+        actions: [
+          if (MediaQuery.sizeOf(context).width >= queueDockWidth)
+            BarAction(
+              onPressed: () {
+                ref.read(queueDockedProvider.notifier).set(true);
+                Navigator.pop(context);
+              },
+              icon: Icons.push_pin_outlined,
+              label: 'Keep beside the menu',
+            ),
+        ],
+      ),
       body: queue.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, s) => LoadProblem(
@@ -184,7 +201,7 @@ class _ToMake extends StatelessWidget {
       ),
       padding: const EdgeInsets.all(NahumSpace.md),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        color: scheme.tertiaryContainer,
         borderRadius: const BorderRadius.all(NahumRadius.small),
       ),
       child: Column(
@@ -280,7 +297,7 @@ class _StageColumn extends StatelessWidget {
                   padding: const EdgeInsets.all(NahumSpace.sm),
                   children: [
                     for (final o in orders)
-                      _OrderCard(order: o, now: now, atStation: atStation),
+                      QueueCard(order: o, now: now, atStation: atStation),
                   ],
                 ),
         ),
@@ -289,8 +306,10 @@ class _StageColumn extends StatelessWidget {
   }
 }
 
-class _OrderCard extends ConsumerWidget {
-  const _OrderCard({
+/// One order on the queue with the button that moves it on.
+class QueueCard extends ConsumerWidget {
+  const QueueCard({
+    super.key,
     required this.order,
     required this.now,
     required this.atStation,
@@ -340,7 +359,7 @@ class _OrderCard extends ConsumerWidget {
                     color: late
                         ? scheme.error
                         : slow
-                        ? NahumColors.orangeText
+                        ? scheme.tertiary
                         : scheme.onSurfaceVariant,
                   ),
                 ),
@@ -378,6 +397,13 @@ class _OrderCard extends ConsumerWidget {
                           style: text.bodyLarge!.copyWith(
                             color: scheme.primary,
                             fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      if (l.note != null)
+                        TextSpan(
+                          text: '\n  “${l.note}”',
+                          style: text.bodyLarge!.copyWith(
+                            fontStyle: FontStyle.italic,
                           ),
                         ),
                     ],

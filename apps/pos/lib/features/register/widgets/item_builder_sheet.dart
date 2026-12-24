@@ -2,50 +2,84 @@ import 'package:flutter/material.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../quick_picks.dart';
+
 /// Opens the item builder and returns the configured line, or null if the
-/// cashier closed it.
-///
-/// Kept simple on purpose: the most common size is preselected so a plain
-/// drink is one more tap ("Add"); extras stay folded under "Customize".
+/// cashier closed it. [line] is an order line being changed.
 Future<OrderLine?> showItemBuilder(
   BuildContext context, {
   required MenuItem item,
   required List<ModifierGroup> groups,
+  OrderLine? line,
+  Variant? variant,
 }) {
   return showModalBottomSheet<OrderLine>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    constraints: const BoxConstraints(maxWidth: 560),
-    builder: (_) => _ItemBuilder(item: item, groups: groups),
+    constraints: const BoxConstraints(maxWidth: 720),
+    builder: (_) =>
+        _ItemBuilder(item: item, groups: groups, line: line, variant: variant),
   );
 }
 
 class _ItemBuilder extends StatefulWidget {
-  const _ItemBuilder({required this.item, required this.groups});
+  const _ItemBuilder({
+    required this.item,
+    required this.groups,
+    this.line,
+    this.variant,
+  });
 
   final MenuItem item;
   final List<ModifierGroup> groups;
+  final OrderLine? line;
+  final Variant? variant;
 
   @override
   State<_ItemBuilder> createState() => _ItemBuilderState();
 }
 
 class _ItemBuilderState extends State<_ItemBuilder> {
-  late Variant _variant = widget.item.variants.first;
-  final _chosen = <Modifier>[];
-  int _quantity = 1;
-  bool _showExtras = false;
+  late Variant _variant =
+      widget.variant ??
+      widget.item.variants
+          .where((v) => v.id == widget.line?.variant.id)
+          .firstOrNull ??
+      widget.item.variants.first;
+  late final List<Modifier> _chosen = widget.line == null
+      ? []
+      : todaysModifiers(widget.line!, widget.groups);
+  late int _quantity = widget.line?.quantity ?? 1;
+  late final _note = TextEditingController(text: widget.line?.note);
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  List<ModifierGroup> get _groups => [
+    for (final g in widget.groups)
+      if (g.fits(_variant)) g,
+  ];
+
+  /// What was chosen that still fits: no "less ice" on a hot drink.
+  List<Modifier> get _fitting => [
+    for (final m in _chosen)
+      if (_groups.any((g) => g.modifiers.contains(m))) m,
+  ];
 
   OrderLine get _line => OrderLine(
     item: widget.item,
     variant: _variant,
-    modifiers: List.unmodifiable(_chosen),
+    modifiers: List.unmodifiable(_fitting),
     quantity: _quantity,
+    note: _note.text.trim().isEmpty ? null : _note.text.trim(),
   );
 
   String? get _problem {
-    for (final g in widget.groups) {
+    for (final g in _groups) {
       final issue = validateSelection(g, _chosen);
       if (issue != null) return issue;
     }
@@ -69,10 +103,33 @@ class _ItemBuilderState extends State<_ItemBuilder> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    final hasSizes = widget.item.variants.length > 1;
-    final hasExtras = widget.groups.isNotEmpty;
     final problem = _problem;
+    final media = MediaQuery.of(context);
+    final pinCups =
+        media.size.height - media.viewInsets.bottom >= 640 &&
+        media.textScaler.scale(1) <= 1.3;
+    final Widget sizes = widget.item.station == Station.bar
+        ? _Cups(
+            item: widget.item,
+            chosen: _variant,
+            extras: _fitting,
+            onChanged: (v) => setState(() => _variant = v),
+          )
+        : widget.item.variants.length > 1
+        ? Wrap(
+            spacing: NahumSpace.sm,
+            runSpacing: NahumSpace.sm,
+            children: [
+              for (final v in widget.item.variants)
+                ChoiceChip(
+                  label: Text('${v.name}  ${v.price.format()}'),
+                  selected: v == _variant,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => _variant = v),
+                ),
+            ],
+          )
+        : const SizedBox.shrink();
 
     return Padding(
       padding: EdgeInsets.only(
@@ -85,77 +142,55 @@ class _ItemBuilderState extends State<_ItemBuilder> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(widget.item.name, style: text.headlineMedium),
-          const SizedBox(height: NahumSpace.lg),
+          const SizedBox(height: NahumSpace.sm),
+          // On a tall enough screen the cups stay in sight, since they show
+          // each change below.
+          if (pinCups) ...[sizes, const SizedBox(height: NahumSpace.sm)],
           Flexible(
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (hasSizes) ...[
-                    Text('Size', style: text.titleMedium),
-                    const SizedBox(height: NahumSpace.sm),
-                    Wrap(
-                      spacing: NahumSpace.sm,
-                      runSpacing: NahumSpace.sm,
-                      children: [
-                        for (final v in widget.item.variants)
-                          ChoiceChip(
-                            label: Text('${v.name}  ${v.price.format()}'),
-                            selected: v == _variant,
-                            showCheckmark: false,
-                            onSelected: (_) => setState(() => _variant = v),
-                          ),
-                      ],
+                  if (!pinCups) sizes,
+                  LayoutBuilder(
+                    builder: (context, box) {
+                      const gap = NahumSpace.lg;
+                      final width = box.maxWidth >= 560
+                          ? (box.maxWidth - gap) / 2
+                          : box.maxWidth;
+                      return Wrap(
+                        spacing: gap,
+                        children: [
+                          for (final g in _groups)
+                            SizedBox(
+                              width: width,
+                              child: _Choices(
+                                group: g,
+                                chosen: _chosen,
+                                onTap: (m) => _toggle(g, m),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: NahumSpace.md),
+                  TextField(
+                    controller: _note,
+                    maxLength: 80,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Note (optional)',
+                      hintText: 'e.g. separate the sauce',
+                      counterText: '',
+                      border: OutlineInputBorder(),
                     ),
-                    const SizedBox(height: NahumSpace.lg),
-                  ],
-                  if (hasExtras)
-                    _ExtrasToggle(
-                      open: _showExtras,
-                      count: _chosen.length,
-                      onTap: () => setState(() => _showExtras = !_showExtras),
-                    ),
-                  AnimatedSize(
-                    duration: NahumMotion.medium,
-                    curve: NahumMotion.easeOut,
-                    alignment: Alignment.topCenter,
-                    child: !_showExtras
-                        ? const SizedBox(width: double.infinity)
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final g in widget.groups) ...[
-                                const SizedBox(height: NahumSpace.md),
-                                Text(
-                                  g.maxSelected > 1
-                                      ? '${g.name} (up to ${g.maxSelected})'
-                                      : g.name,
-                                  style: text.titleSmall,
-                                ),
-                                const SizedBox(height: NahumSpace.sm),
-                                Wrap(
-                                  spacing: NahumSpace.sm,
-                                  runSpacing: NahumSpace.sm,
-                                  children: [
-                                    for (final m in g.modifiers)
-                                      FilterChip(
-                                        label: Text(
-                                          '${m.name}  +${m.price.format()}',
-                                        ),
-                                        selected: _chosen.contains(m),
-                                        onSelected: (_) => _toggle(g, m),
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: NahumSpace.lg),
+          const SizedBox(height: NahumSpace.md),
           Row(
             children: [
               _QuantityStepper(
@@ -168,69 +203,159 @@ class _ItemBuilderState extends State<_ItemBuilder> {
                   onPressed: problem == null
                       ? () => Navigator.pop(context, _line)
                       : null,
-                  child: Text(problem ?? 'Add  ·  ${_line.total.format()}'),
+                  child: Text(
+                    problem ??
+                        '${widget.line == null ? 'Add' : 'Save'}  ·  '
+                            '${_line.total.format()}',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
             ],
           ),
-          if (problem != null)
-            Padding(
-              padding: const EdgeInsets.only(top: NahumSpace.sm),
-              child: Text(
-                problem,
-                style: text.bodySmall?.copyWith(color: scheme.error),
-              ),
-            ),
         ],
       ),
     );
   }
 }
 
-class _ExtrasToggle extends StatelessWidget {
-  const _ExtrasToggle({
-    required this.open,
-    required this.count,
+/// One group of extras.
+class _Choices extends StatelessWidget {
+  const _Choices({
+    required this.group,
+    required this.chosen,
     required this.onTap,
   });
 
-  final bool open;
-  final int count;
-  final VoidCallback onTap;
+  final ModifierGroup group;
+  final List<Modifier> chosen;
+  final void Function(Modifier) onTap;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Pressable(
-      onTap: onTap,
-      semanticLabel: open ? 'Hide extras' : 'Customize',
-      borderRadius: const BorderRadius.all(NahumRadius.small),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: NahumTargets.min),
-        padding: const EdgeInsets.symmetric(horizontal: NahumSpace.md),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainer,
-          borderRadius: const BorderRadius.all(NahumRadius.small),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: NahumSpace.sm),
+        Text(
+          group.isRequired
+              ? '${group.name} (choose)'
+              : group.maxSelected > 1
+              ? '${group.name} (up to ${group.maxSelected})'
+              : group.name,
+          style: text.titleSmall,
         ),
-        child: Row(
+        Wrap(
+          spacing: 6,
           children: [
-            Expanded(
-              child: Text(
-                count == 0
-                    ? 'Customize (milk, add-ons, extra shot)'
-                    : 'Customize · $count added',
-                style: text.labelLarge,
+            for (final m in group.modifiers)
+              FilterChip(
+                label: Text(
+                  m.price.isZero
+                      ? m.name
+                      : '${m.name}  +₱${m.price.formatShort()}',
+                ),
+                labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                showCheckmark: false,
+                selected: chosen.contains(m),
+                onSelected: (_) => onTap(m),
               ),
-            ),
-            AnimatedRotation(
-              turns: open ? 0.5 : 0,
-              duration: NahumMotion.medium,
-              child: Icon(Icons.expand_more, color: scheme.primary),
-            ),
           ],
         ),
-      ),
+      ],
+    );
+  }
+}
+
+/// The sizes as cups, drawn as the drink will be made.
+class _Cups extends StatelessWidget {
+  const _Cups({
+    required this.item,
+    required this.chosen,
+    required this.extras,
+    required this.onChanged,
+  });
+
+  final MenuItem item;
+  final Variant chosen;
+  final List<Modifier> extras;
+  final ValueChanged<Variant> onChanged;
+
+  static int _oz(Variant v) =>
+      int.tryParse(RegExp(r'(\d+)').firstMatch(v.name)?.group(1) ?? '') ?? 16;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final has = {for (final m in extras) m.id};
+    final biggest = item.variants.map(_oz).reduce((a, b) => a > b ? a : b);
+    return Wrap(
+      spacing: NahumSpace.sm,
+      runSpacing: NahumSpace.sm,
+      children: [
+        for (final v in item.variants)
+          Pressable(
+            onTap: () => onChanged(v),
+            selected: v == chosen,
+            semanticLabel: '${v.name}, ${v.price.format()}',
+            child: Container(
+              width:
+                  104 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
+              padding: const EdgeInsets.all(NahumSpace.sm),
+              decoration: BoxDecoration(
+                color: v == chosen
+                    ? scheme.surfaceContainerHigh
+                    : Colors.transparent,
+                borderRadius: const BorderRadius.all(NahumRadius.card),
+                border: Border.all(
+                  color: v == chosen ? scheme.primary : scheme.outline,
+                  width: v == chosen ? 2.5 : 1,
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CupPicture(
+                    CupLook.forDrink(
+                      item.name,
+                      hot: v.isHot,
+                      // Sizes differ less than their volume, as cups do.
+                      scale: 0.55 + 0.45 * _oz(v) / biggest,
+                      ice: v != chosen
+                          ? 2
+                          : has.contains('no-ice')
+                          ? 0
+                          : has.contains('less-ice')
+                          ? 1
+                          : has.contains('extra-ice')
+                          ? 3
+                          : 2,
+                      cream: v == chosen && has.contains('whipped-cream'),
+                      pearls: v == chosen && has.contains('sinkers'),
+                      shot: v == chosen && has.contains('extra-shot'),
+                      biscuit: v == chosen && has.contains('biscoff-biscuit'),
+                    ),
+                  ),
+                  const SizedBox(height: NahumSpace.xs),
+                  Text(
+                    v.name,
+                    style: theme.textTheme.labelMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  Text(
+                    v.price.format(),
+                    style: theme.textTheme.titleSmall!.tabular.copyWith(
+                      color: scheme.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

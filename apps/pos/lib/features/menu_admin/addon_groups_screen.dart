@@ -109,6 +109,7 @@ class _GroupDialogState extends ConsumerState<_GroupDialog> {
   ModifierGroup? get _group => widget.group;
   late final _name = TextEditingController(text: _group?.name);
   late bool _required = _group?.isRequired ?? false;
+  late bool _icedOnly = _group?.icedOnly ?? false;
   late int _max = _group?.maxSelected ?? 1;
   late final List<_Choice> _choices = [
     for (final m in _group?.modifiers ?? const <Modifier>[])
@@ -159,6 +160,7 @@ class _GroupDialogState extends ConsumerState<_GroupDialog> {
               modifiers: modifiers,
               minSelected: _required ? 1 : 0,
               maxSelected: max,
+              icedOnly: _icedOnly,
             ),
           ),
         );
@@ -212,6 +214,13 @@ class _GroupDialogState extends ConsumerState<_GroupDialog> {
                 title: const Text('Must choose one'),
                 value: _required,
                 onChanged: (v) => setState(() => _required = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Only for cold drinks'),
+                subtitle: const Text('Hidden when a hot size is chosen'),
+                value: _icedOnly,
+                onChanged: (v) => setState(() => _icedOnly = v),
               ),
               Row(
                 children: [
