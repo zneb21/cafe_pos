@@ -5,10 +5,13 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../common/format.dart';
 import '../../data/providers.dart';
+import '../customers/customer_screen.dart';
+import '../customers/settle.dart';
 import '../register/checkout.dart';
 import '../register/resume.dart';
 import '../register/widgets/pay_sheet.dart';
 import '../register/widgets/sale_done_dialog.dart';
+import '../staff/staff_providers.dart';
 import '../../common/problem.dart';
 import '../../data/problem_log.dart';
 
@@ -59,7 +62,12 @@ class _UnpaidList extends ConsumerWidget {
     // each customer's oldest unpaid order.
     final groups = <String, List<Order>>{};
     for (final o in orders) {
-      groups.putIfAbsent(o.customerName!.trim().toLowerCase(), () => []).add(o);
+      groups
+          .putIfAbsent(
+            o.customerId ?? o.customerName!.trim().toLowerCase(),
+            () => [],
+          )
+          .add(o);
     }
     final total = Money.sum(orders.map((o) => o.balance));
 
@@ -111,6 +119,12 @@ class _CustomerCard extends StatelessWidget {
                 Text(owed.format(), style: text.titleLarge!.tabular),
               ],
             ),
+            if (orders.any((o) => o.payLater == PayLater.account))
+              Text('On their account', style: text.bodySmall),
+            if (orders.length > 1 || orders.first.customerId != null) ...[
+              const SizedBox(height: NahumSpace.sm),
+              OwedActions(orders: orders),
+            ],
             for (final (i, order) in orders.indexed) ...[
               if (i > 0) const Divider(),
               _UnpaidOrderRow(order: order),
@@ -128,7 +142,11 @@ class _UnpaidOrderRow extends ConsumerWidget {
   final Order order;
 
   Future<void> _settle(BuildContext context, WidgetRef ref) async {
-    final result = await showPaySheet(context, due: order.balance);
+    final result = await showPaySheet(
+      context,
+      due: order.balance,
+      customerId: order.customerId,
+    );
     if (result == null || !context.mounted) return;
     final Sale sale;
     try {
@@ -219,6 +237,12 @@ class _UnpaidOrderRow extends ConsumerWidget {
                 value: () => openSplitBill(context, order),
                 child: const Text('Split the bill'),
               ),
+              if (ref.read(currentStaffProvider)?.role.canManageAccounts ??
+                  false)
+                PopupMenuItem(
+                  value: () => writeOffFlow(context, ref, [order]),
+                  child: const Text('Give up on it'),
+                ),
             ],
           ),
         ],
@@ -231,76 +255,4 @@ class _UnpaidOrderRow extends ConsumerWidget {
     to.month,
     to.day,
   ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
-}
-
-/// Asks for the customer's name and returns it, or null if cancelled.
-Future<String?> askPayLaterName(BuildContext context, {String? initial}) =>
-    showDialog<String>(
-      context: context,
-      builder: (_) => _PayLaterDialog(initial: initial),
-    );
-
-class _PayLaterDialog extends StatefulWidget {
-  const _PayLaterDialog({this.initial});
-
-  final String? initial;
-
-  @override
-  State<_PayLaterDialog> createState() => _PayLaterDialogState();
-}
-
-class _PayLaterDialogState extends State<_PayLaterDialog> {
-  late final _name = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  bool get _valid => _name.text.trim().isNotEmpty;
-
-  void _save() {
-    if (_valid) Navigator.pop(context, _name.text.trim());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Pay later'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'The order is saved and still gets made. '
-            'You\'ll find it under Unpaid.',
-          ),
-          const SizedBox(height: NahumSpace.md),
-          TextField(
-            controller: _name,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-              labelText: 'Customer name',
-              border: OutlineInputBorder(),
-            ),
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _save(),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _valid ? _save : null,
-          child: const Text('Save order'),
-        ),
-      ],
-    );
-  }
 }
