@@ -1,10 +1,15 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nahum_data/nahum_data.dart';
 import 'package:nahum_domain/nahum_domain.dart';
+import 'package:nahum_pos/features/menu_admin/item_editor_screen.dart';
 import 'package:nahum_pos/features/queue/queue_dock.dart';
 import 'package:nahum_pos/features/queue/queue_screen.dart';
+import 'package:nahum_pos/features/register/menu_provider.dart';
 import 'package:nahum_pos/features/register/register_screen.dart';
 import 'package:nahum_pos/features/register/widgets/menu_browser.dart';
 import 'package:nahum_ui/nahum_ui.dart';
@@ -106,6 +111,35 @@ void main() {
       await tester.tap(_price('Italian Carbonara'));
       await tester.pumpAndSettle();
       expect(find.text('Pay  ·  ₱220.00'), findsOneWidget);
+    });
+
+    testWidgets('changing an item keeps it a favourite', (tester) async {
+      final pos = await _pump(tester);
+      final menu = MenuCatalog.fromJson(
+        jsonDecode(await bundledMenuJson()) as Map<String, Object?>,
+      );
+      final latte = menu.items.firstWhere((i) => i.name == 'Nahum Latte');
+      await pos.db.saveMenuJson(
+        jsonEncode(menu.withItem(latte.copyWith(favourite: true)).toJson()),
+        pos.now,
+      );
+      await tester.pumpWidget(pos.app());
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(RegisterScreen)),
+      );
+      final item = container.read(menuProvider).value!.item(latte.id)!;
+      expect(item.favourite, isTrue);
+      Navigator.of(tester.element(find.byType(RegisterScreen))).push(
+        MaterialPageRoute<void>(builder: (_) => ItemEditorScreen(item: item)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(menuProvider).value!.item(latte.id)!.favourite,
+        isTrue,
+      );
     });
 
     testWidgets('the last order can be made again', (tester) async {

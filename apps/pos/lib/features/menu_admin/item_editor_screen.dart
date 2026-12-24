@@ -105,6 +105,7 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
                 ],
                 comingSoon: _comingSoon,
                 soldOut: _soldOut,
+                favourite: _item?.favourite ?? false,
                 upsellItemId: _upsell == _item?.id ? null : _upsell,
               ),
             ),
