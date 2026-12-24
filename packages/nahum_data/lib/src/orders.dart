@@ -263,6 +263,16 @@ extension OrderRecords on PosDatabase {
     orderBy: (o) => OrderingTerm(expression: o.number),
   );
 
+  /// Orders of business days [from] to [to], voided ones included, oldest
+  /// first.
+  Future<List<Order>> ordersBetween(DateTime from, DateTime to) => _load(
+    (o) => o.businessDate.isBetweenValues(
+      PosDatabase.dateKey(from),
+      PosDatabase.dateKey(to),
+    ),
+    orderBy: (o) => OrderingTerm(expression: o.createdAt),
+  );
+
   /// Every pay-later order that still has a balance, oldest first.
   Future<List<Order>> unpaidOrders() async {
     final saved = await _load(
