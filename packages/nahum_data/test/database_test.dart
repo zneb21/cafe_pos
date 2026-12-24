@@ -26,8 +26,34 @@ const oat = Modifier(id: 'oat-milk', name: 'Oat milk', price: Money.pesos(50));
 DateTime t(int day, int hour, [int minute = 0]) =>
     DateTime(2026, 12, day, hour, minute);
 
+/// Takes away what schema 14 added.
+Future<void> _backTo13(PosDatabase db) async {
+  for (final table in [
+    'shift_breaks',
+    'shifts',
+    'book_loans',
+    'shelf_items',
+    'cakes',
+    'held_moves',
+    'held_accounts',
+    'stamps',
+    'customers',
+  ]) {
+    await db.customStatement('DROP TABLE $table');
+  }
+  for (final i in [
+    'orders_by_customer',
+    'payments_by_method',
+    'lines_by_item',
+  ]) {
+    await db.customStatement('DROP INDEX $i');
+  }
+  await db.customStatement('ALTER TABLE orders DROP COLUMN channel');
+}
+
 /// Takes a database made by today's code back to schema 12.
 Future<void> _backTo12(PosDatabase db) async {
+  await _backTo13(db);
   for (final table in [
     'deliveries',
     'stock_movements',
@@ -395,7 +421,7 @@ void main() {
 
     final list = await db.uncheckedPayments(DateTime(2026, 12, 11));
     expect(list.single.paymentId, 'gcash');
-    expect(list.single.orderNumber, 1);
+    expect(list.single.what, 'Order #1');
     expect(list.single.reference, '77');
     expect(list.single.amount, const Money.pesos(570));
   });
