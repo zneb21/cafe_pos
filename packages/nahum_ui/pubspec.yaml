@@ -55,3 +55,7 @@ flutter:
           weight: 600
         - asset: fonts/NahumPeso-Bold.ttf
           weight: 700
+    # The heavy peso alone, to sit beside Cubano's thick digits.
+    - family: NahumPesoDisplay
+      fonts:
+        - asset: fonts/NahumPeso-Bold.ttf

@@ -34,6 +34,12 @@ abstract final class NahumFonts {
 
   static const peso = 'NahumPeso';
 
+  /// For ₱ next to Cubano: one heavy weight, whatever weight is asked for.
+  static const displayFallback = [
+    'packages/$package/NahumPesoDisplay',
+    ...fallback,
+  ];
+
   /// Fonts tried, in order, for characters the brand fonts lack. Nahum Peso
   /// comes first so ₱ always matches Poppins; system fonts cover the rest.
   static const fallback = [

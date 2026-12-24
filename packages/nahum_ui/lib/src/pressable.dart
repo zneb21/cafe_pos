@@ -13,6 +13,8 @@ class Pressable extends StatefulWidget {
     this.onTap,
     this.onLongPress,
     this.semanticLabel,
+    this.selected,
+    this.dimmed = true,
     this.borderRadius = const BorderRadius.all(NahumRadius.card),
   });
 
@@ -20,6 +22,12 @@ class Pressable extends StatefulWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final String? semanticLabel;
+
+  /// For one of several choices: whether this is the chosen one.
+  final bool? selected;
+
+  /// Fade when [onTap] is null.
+  final bool dimmed;
   final BorderRadius borderRadius;
 
   @override
@@ -48,7 +56,12 @@ class _PressableState extends State<Pressable> {
     return Semantics(
       button: true,
       enabled: _enabled,
+      selected: widget.selected,
       label: widget.semanticLabel,
+      // The label says it all; the parts inside would repeat it.
+      excludeSemantics: widget.semanticLabel != null,
+      onTap: _enabled ? _activate : null,
+      onLongPress: widget.onLongPress,
       child: FocusableActionDetector(
         enabled: _enabled,
         onShowFocusHighlight: (v) => setState(() => _focused = v),
@@ -74,7 +87,7 @@ class _PressableState extends State<Pressable> {
             duration: NahumMotion.fast,
             curve: NahumMotion.easeOut,
             child: AnimatedOpacity(
-              opacity: _enabled ? 1 : 0.45,
+              opacity: _enabled || !widget.dimmed ? 1 : 0.45,
               duration: NahumMotion.fast,
               child: DecoratedBox(
                 position: DecorationPosition.foreground,

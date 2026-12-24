@@ -49,7 +49,7 @@ void main() {
         ]) {
           expect(
             style.fontFamilyFallback!.first,
-            'packages/nahum_ui/NahumPeso',
+            startsWith('packages/nahum_ui/NahumPeso'),
           );
         }
       });
