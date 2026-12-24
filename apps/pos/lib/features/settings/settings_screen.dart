@@ -10,6 +10,7 @@ import '../../data/file_access.dart';
 import '../../data/problem_log.dart';
 import '../recovery/recovery.dart';
 import '../recovery/recovery_code_form.dart';
+import 'service_sections.dart';
 import 'settings_providers.dart';
 import '../../common/problem.dart';
 
@@ -40,7 +41,18 @@ class SettingsScreen extends ConsumerWidget {
                   initial: s,
                   submitLabel: 'Save details',
                   onSubmit: (next) async {
-                    await ref.read(settingsActionsProvider).save(next);
+                    // The switches below may have changed meanwhile.
+                    final now = await ref.read(cafeSettingsProvider.future);
+                    await ref
+                        .read(settingsActionsProvider)
+                        .save(
+                          now.copyWith(
+                            name: next.name,
+                            address: next.address,
+                            tin: () => next.tin,
+                            vatStatus: next.vatStatus,
+                          ),
+                        );
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Details saved.')),
@@ -52,6 +64,10 @@ class SettingsScreen extends ConsumerWidget {
                 const _LookSection(),
                 const SizedBox(height: NahumSpace.xl),
                 const PaymentQrSection(),
+                const SizedBox(height: NahumSpace.xl),
+                RegularsSection(settings: s),
+                const SizedBox(height: NahumSpace.xl),
+                DeliverySection(settings: s),
                 const SizedBox(height: NahumSpace.xl),
                 const _SafetySection(),
               ],
@@ -227,20 +243,14 @@ class _CafeDetailsFormState extends State<CafeDetailsForm> {
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Café name',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'Café name'),
           onChanged: (_) => setState(() {}),
         ),
         gap,
         TextField(
           controller: _address,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Address',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'Address'),
         ),
         gap,
         TextField(
@@ -249,7 +259,6 @@ class _CafeDetailsFormState extends State<CafeDetailsForm> {
           decoration: const InputDecoration(
             labelText: 'TIN (optional)',
             hintText: '000-000-000-00000',
-            border: OutlineInputBorder(),
           ),
         ),
         gap,
