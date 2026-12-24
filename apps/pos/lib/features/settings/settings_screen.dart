@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../data/device_prefs.dart';
 import '../../data/file_access.dart';
 import '../../data/problem_log.dart';
 import '../recovery/recovery.dart';
@@ -48,6 +49,8 @@ class SettingsScreen extends ConsumerWidget {
                   },
                 ),
                 const SizedBox(height: NahumSpace.xl),
+                const _LookSection(),
+                const SizedBox(height: NahumSpace.xl),
                 const PaymentQrSection(),
                 const SizedBox(height: NahumSpace.xl),
                 const _SafetySection(),
@@ -56,6 +59,39 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Day, Night Shift or high contrast, for this device only.
+class _LookSection extends ConsumerWidget {
+  const _LookSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final look = ref.watch(lookChoiceProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Look', style: text.titleLarge),
+        const SizedBox(height: NahumSpace.xs),
+        Text(look.explained, style: text.bodyMedium),
+        const SizedBox(height: NahumSpace.sm),
+        Wrap(
+          spacing: NahumSpace.sm,
+          runSpacing: NahumSpace.xs,
+          children: [
+            for (final l in LookChoice.values)
+              ChoiceChip(
+                label: Text(l.label),
+                selected: l == look,
+                showCheckmark: false,
+                onSelected: (_) => ref.read(lookChoiceProvider.notifier).set(l),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

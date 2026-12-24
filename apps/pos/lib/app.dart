@@ -1,25 +1,28 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import 'data/device_prefs.dart';
 import 'features/register/register_screen.dart';
 
 /// Night Shift turns on automatically from 10 PM until the 5 AM cutoff.
 ThemeMode themeModeFor(DateTime now) =>
     now.hour >= 22 || now.hour < 5 ? ThemeMode.dark : ThemeMode.light;
 
-class NahumPosApp extends StatefulWidget {
+class NahumPosApp extends ConsumerStatefulWidget {
   const NahumPosApp({super.key, this.now});
 
   /// Fixed time for tests; the real clock otherwise.
   final DateTime Function()? now;
 
   @override
-  State<NahumPosApp> createState() => _NahumPosAppState();
+  ConsumerState<NahumPosApp> createState() => _NahumPosAppState();
 }
 
-class _NahumPosAppState extends State<NahumPosApp> with WidgetsBindingObserver {
+class _NahumPosAppState extends ConsumerState<NahumPosApp>
+    with WidgetsBindingObserver {
   late ThemeMode _mode = _current;
   late final Timer _tick;
 
@@ -51,12 +54,20 @@ class _NahumPosAppState extends State<NahumPosApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final look = ref.watch(lookChoiceProvider);
     return MaterialApp(
       title: 'Café Nahum',
       debugShowCheckedModeBanner: false,
-      theme: NahumTheme.paper(),
+      theme: look == LookChoice.contrast
+          ? NahumTheme.highContrast()
+          : NahumTheme.paper(),
       darkTheme: NahumTheme.nightShift(),
-      themeMode: _mode,
+      themeMode: switch (look) {
+        LookChoice.auto => _mode,
+        LookChoice.night => ThemeMode.dark,
+        LookChoice.day || LookChoice.contrast => ThemeMode.light,
+      },
+      highContrastTheme: NahumTheme.highContrast(),
       home: const RegisterScreen(),
     );
   }
