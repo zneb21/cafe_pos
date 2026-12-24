@@ -309,6 +309,91 @@ final class MenuCatalog {
   }
 }
 
+/// What changed between two versions of the menu, in plain words for the
+/// activity log, with old and new prices.
+List<String> menuChanges(MenuCatalog before, MenuCatalog after) {
+  final changes = <String>[];
+  void prices(
+    String name,
+    Map<String, ({String name, Money price})> old,
+    Map<String, ({String name, Money price})> now,
+  ) {
+    for (final MapEntry(:key, :value) in now.entries) {
+      final was = old[key];
+      if (was == null) {
+        changes.add('$name: added ${value.name}, ${value.price.format()}');
+      } else if (was.price != value.price) {
+        changes.add(
+          '$name, ${value.name}: '
+          '${was.price.format()} to ${value.price.format()}',
+        );
+      } else if (was.name != value.name) {
+        changes.add('$name: ${was.name} is now ${value.name}');
+      }
+    }
+    for (final MapEntry(:key, :value) in old.entries) {
+      if (!now.containsKey(key)) changes.add('$name: removed ${value.name}');
+    }
+  }
+
+  for (final i in after.items) {
+    final was = before.item(i.id);
+    if (was == null) {
+      changes.add('Added ${i.name}');
+      continue;
+    }
+    if (was.name != i.name) changes.add('${was.name} is now ${i.name}');
+    if (was.categoryId != i.categoryId) {
+      changes.add('${i.name}: moved to ${after.category(i.categoryId)!.name}');
+    }
+    prices(
+      i.name,
+      {for (final v in was.variants) v.id: (name: v.name, price: v.price)},
+      {for (final v in i.variants) v.id: (name: v.name, price: v.price)},
+    );
+    if (was.soldOut != i.soldOut) {
+      changes.add('${i.name}: ${i.soldOut ? 'sold out' : 'back on sale'}');
+    }
+    if (was.comingSoon != i.comingSoon) {
+      changes.add('${i.name}: ${i.comingSoon ? 'coming soon' : 'now on sale'}');
+    }
+  }
+  for (final i in before.items) {
+    if (after.item(i.id) == null) changes.add('Removed ${i.name}');
+  }
+  for (final c in after.categories) {
+    final was = before.category(c.id);
+    if (was == null) changes.add('Added category ${c.name}');
+    if (was != null && was.name != c.name) {
+      changes.add('Category ${was.name} is now ${c.name}');
+    }
+  }
+  for (final c in before.categories) {
+    if (after.category(c.id) == null) {
+      changes.add('Removed category ${c.name}');
+    }
+  }
+  for (final g in after.modifierGroups.values) {
+    final was = before.modifierGroups[g.id];
+    if (was == null) {
+      changes.add('Added add-on group ${g.name}');
+      continue;
+    }
+    if (was.name != g.name) changes.add('${was.name} is now ${g.name}');
+    prices(
+      g.name,
+      {for (final m in was.modifiers) m.id: (name: m.name, price: m.price)},
+      {for (final m in g.modifiers) m.id: (name: m.name, price: m.price)},
+    );
+  }
+  for (final g in before.modifierGroups.values) {
+    if (!after.modifierGroups.containsKey(g.id)) {
+      changes.add('Removed add-on group ${g.name}');
+    }
+  }
+  return changes;
+}
+
 String _fold(String s) => s
     .toLowerCase()
     .replaceAll('é', 'e')

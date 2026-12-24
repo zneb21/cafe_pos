@@ -80,4 +80,35 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('menuChanges says what changed, with old and new prices', () {
+    const v = Variant(id: 'v', name: 'Iced', price: Money.pesos(100));
+    const a = MenuItem(id: 'a', name: 'Latte', categoryId: 'c', variants: [v]);
+    const b = MenuItem(id: 'b', name: 'Mocha', categoryId: 'c', variants: [v]);
+    final before = MenuCatalog(
+      categories: const [
+        MenuCategory(
+          id: 'c',
+          name: 'Coffee',
+          station: Station.bar,
+          items: [a, b],
+        ),
+      ],
+      modifierGroups: const {},
+    );
+    final after = before
+        .withItem(
+          a.copyWith(
+            variants: const [
+              Variant(id: 'v', name: 'Iced', price: Money.pesos(110)),
+            ],
+          ),
+        )
+        .withoutItem('b');
+    expect(menuChanges(before, before), isEmpty);
+    expect(menuChanges(before, after), [
+      'Latte, Iced: ₱100.00 to ₱110.00',
+      'Removed Mocha',
+    ]);
+  });
 }
