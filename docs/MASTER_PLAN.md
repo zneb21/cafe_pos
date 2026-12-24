@@ -415,6 +415,10 @@ Branches: `fix/money-and-day-safety`, `feat/data-protection`, `chore/ci`.
 
 **Passes when:** all 16 findings that belong to this stage have a test; killing the app at every step of a sale, closing and restore loses nothing; the year test meets its limits.
 
+**Done (25 Dec 2026).** All 16 findings that belong to this stage are fixed and tested, and GitHub checks every push. With a simulated year of 50,000 orders, a monthly report takes about 0.1 s, a full year about 0.7 s and saving a sale under 10 ms. Two limits to know:
+- On Windows the database is encrypted. On Android it is **not** yet, because it has not been tried on a real device; it stays in the app's private folder, and backups are encrypted on both.
+- Receipt photos are encrypted inside backups, but not as files on the device.
+
 ### Stage B: Signature look and flow
 Branches: `feat/register-look`, `feat/drink-builder`, `feat/accessibility`.
 
@@ -433,6 +437,17 @@ Branches: `feat/register-look`, `feat/drink-builder`, `feat/accessibility`.
 Each signature idea must make the job faster or clearer, or it is cut.
 
 **Passes when:** visual tests cover the key screens in every size and theme; a common drink with cash takes no more taps than today and under 10 seconds.
+
+**Done.** What changed from the plan, after photographing every screen:
+- **Prices are the buttons.** The register is a menu board, not a grid of tiles. Tapping a price adds that size at once; tapping the name opens the drink builder. A drink with sizes, paid in exact cash, went from 5 taps to 4.
+- The sizes in the builder are drawn as cups that show ice, cream, pearls and an extra shot as they are chosen.
+- Quick picks (favourites and what sells at this hour, once there are 20 orders of history) become the first page. "Same as order #9" repeats the last order.
+- Orders can be kept beside the menu on wide screens. Look: Auto, Day, Night or High contrast.
+- Keys: `/` search, `Enter` add the match or pay, `Escape` leave the search.
+- Found by looking: the logo could not be read at night, a green notice had unreadable text, button words were cut off, and long titles were pushed out on phones.
+- Checks: colours meet WCAG AA in every theme (AAA in high contrast), text at 200% fits, controls are labelled and at least 48 px. Pictures of the register in every size are kept in `apps/pos/test/visual/goldens/`.
+
+Not done by a person yet: the 10-second check with a real cashier, and a screen reader on a real device.
 
 ### Stage C: Stock and costing
 Branches: `feat/ingredients`, `feat/recipes`, `feat/costing`.
