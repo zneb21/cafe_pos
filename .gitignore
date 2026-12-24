@@ -6,6 +6,9 @@ build/
 .flutter-plugins-dependencies
 coverage/
 
+# What a failed picture test leaves behind
+**/test/visual/failures/
+
 # Libraries do not commit lock files; apps do
 packages/*/pubspec.lock
 
