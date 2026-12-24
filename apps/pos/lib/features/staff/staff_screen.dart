@@ -3,8 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
-import 'staff_gate.dart';
+import 'pin_field.dart';
 import 'staff_providers.dart';
+import '../../common/problem.dart';
 
 /// The owner adds people, sets their role and resets PINs.
 class StaffScreen extends ConsumerWidget {
@@ -58,7 +59,12 @@ class StaffScreen extends ConsumerWidget {
           ),
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load the staff.\n$e')),
+        error: (e, s) => LoadProblem(
+          'Could not load the staff.',
+          error: e,
+          stack: s,
+          onRetry: () => ref.invalidate(allStaffProvider),
+        ),
       ),
     );
   }

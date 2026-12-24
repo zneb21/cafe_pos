@@ -4,11 +4,14 @@ import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
 import '../menu_admin/menu_admin_screen.dart';
+import '../recovery/recovery.dart';
+import '../recovery/recovery_code_form.dart';
 import '../register/menu_provider.dart';
 import '../settings/settings_providers.dart';
 import '../settings/settings_screen.dart';
 import '../staff/staff_providers.dart';
 import '../staff/staff_screen.dart';
+import '../../common/problem.dart';
 
 /// Shows the first-run setup to the owner until it is finished. Everyone
 /// else goes straight to [child].
@@ -24,9 +27,17 @@ class SetupGate extends ConsumerWidget {
     return settings.when(
       skipLoadingOnRefresh: true,
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Could not load settings.\n$e')),
+      error: (e, s) => LoadProblem(
+        'Could not load settings.',
+        error: e,
+        stack: s,
+        onRetry: () => ref.invalidate(cafeSettingsProvider),
+      ),
       data: (s) => !s.setupDone && me?.role == StaffRole.owner
           ? SetupWizard(settings: s)
+          : me?.role == StaffRole.owner &&
+                (ref.watch(offerCodeProvider).value ?? false)
+          ? const RecoveryOffer()
           : child,
     );
   }
@@ -34,6 +45,7 @@ class SetupGate extends ConsumerWidget {
 
 enum _Step {
   cafe('Your café'),
+  code('Recovery code'),
   qr('Payment QR codes'),
   staff('Staff'),
   menu('Menu check');
@@ -42,8 +54,8 @@ enum _Step {
   final String label;
 }
 
-/// Four short steps after the owner's PIN is set: the café's details and
-/// VAT, QR codes, staff, and a look at the menu.
+/// Five short steps after the owner's PIN is set: the café's details and
+/// VAT, the recovery code, QR codes, staff, and a look at the menu.
 class SetupWizard extends ConsumerStatefulWidget {
   const SetupWizard({super.key, required this.settings});
 
@@ -81,6 +93,13 @@ class _SetupWizardState extends ConsumerState<SetupWizard> {
           if (mounted) _next();
         },
       ),
+      _Step.code =>
+        ref.watch(hasRecoveryCodeProvider)
+            ? const Text(
+                'Your recovery code is set. You can make a new one any time in '
+                'Settings.',
+              )
+            : RecoveryCodeForm(onDone: _next),
       _Step.qr => const PaymentQrSection(),
       _Step.staff => const _StaffStep(),
       _Step.menu => const _MenuStep(),
@@ -104,7 +123,9 @@ class _SetupWizardState extends ConsumerState<SetupWizard> {
             ),
             const SizedBox(height: NahumSpace.lg),
             body,
-            if (_step != _Step.cafe) ...[
+            if (_step != _Step.cafe &&
+                (_step != _Step.code ||
+                    ref.watch(hasRecoveryCodeProvider))) ...[
               const SizedBox(height: NahumSpace.xl),
               Row(
                 children: [

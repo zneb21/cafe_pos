@@ -7,6 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../common/problem.dart';
+import '../backup/restore_flow.dart';
+import '../recovery/forgot_pin_screen.dart';
+import '../recovery/recovery.dart';
+import 'pin_field.dart';
 import 'staff_providers.dart';
 
 /// The register locks itself after this long without a touch.
@@ -81,7 +86,12 @@ class _StaffGateState extends ConsumerState<StaffGate> {
         return widget.child;
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Could not load the staff.\n$e')),
+      error: (e, s) => LoadProblem(
+        'Could not load the staff.',
+        error: e,
+        stack: s,
+        onRetry: () => ref.invalidate(staffListProvider),
+      ),
     );
   }
 }
@@ -114,48 +124,6 @@ class _Panel extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// A PIN field: digits only, hidden, 4 to 6 long.
-class PinField extends StatelessWidget {
-  const PinField({
-    super.key,
-    required this.controller,
-    required this.label,
-    this.autofocus = false,
-    this.errorText,
-    this.onChanged,
-    this.onSubmitted,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final bool autofocus;
-  final String? errorText;
-  final ValueChanged<String>? onChanged;
-  final ValueChanged<String>? onSubmitted;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      autofocus: autofocus,
-      obscureText: true,
-      keyboardType: TextInputType.number,
-      inputFormatters: [
-        FilteringTextInputFormatter.digitsOnly,
-        LengthLimitingTextInputFormatter(6),
-      ],
-      style: Theme.of(context).textTheme.headlineSmall,
-      decoration: InputDecoration(
-        labelText: label,
-        errorText: errorText,
-        border: const OutlineInputBorder(),
-      ),
-      onChanged: onChanged,
-      onSubmitted: onSubmitted,
     );
   }
 }
@@ -245,6 +213,11 @@ class _OwnerSetupState extends ConsumerState<_OwnerSetup> {
           onPressed: _valid && !_saving ? _create : null,
           child: const Text('Start using Café Nahum'),
         ),
+        const SizedBox(height: NahumSpace.sm),
+        TextButton(
+          onPressed: _saving ? null : () => pickAndRestore(context, ref),
+          child: const Text('Moving here? Restore a backup'),
+        ),
       ],
     );
   }
@@ -265,14 +238,47 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
   String? _error;
   bool _checking = false;
 
+  /// Counts down after too many wrong PINs.
+  Duration _wait = Duration.zero;
+  Timer? _countdown;
+
   @override
   void initState() {
     super.initState();
-    if (widget.staff.length == 1) _who = widget.staff.single;
+    if (widget.staff.length == 1) _choose(widget.staff.single);
+  }
+
+  Future<void> _choose(StaffMember who) async {
+    setState(() {
+      _who = who;
+      _error = null;
+      _pin.clear();
+    });
+    _waitFor(Duration.zero);
+    final wait = await ref.read(currentStaffProvider.notifier).waitFor(who);
+    if (mounted && _who?.id == who.id) _waitFor(wait);
+  }
+
+  void _waitFor(Duration wait) {
+    _countdown?.cancel();
+    setState(() => _wait = wait);
+    if (wait == Duration.zero) return;
+    _countdown = Timer.periodic(const Duration(seconds: 1), (t) {
+      final left = _wait - const Duration(seconds: 1);
+      if (left <= Duration.zero) t.cancel();
+      setState(() => _wait = left <= Duration.zero ? Duration.zero : left);
+    });
+  }
+
+  String get _waitText {
+    final m = _wait.inMinutes;
+    final s = (_wait.inSeconds % 60).toString().padLeft(2, '0');
+    return 'Too many wrong PINs. Try again in $m:$s.';
   }
 
   @override
   void dispose() {
+    _countdown?.cancel();
     _pin.dispose();
     super.dispose();
   }
@@ -280,11 +286,13 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
   Future<void> _signIn() async {
     final who = _who;
     if (who == null || !isValidPin(_pin.text) || _checking) return;
+    if (_wait > Duration.zero) return;
     setState(() => _checking = true);
-    final ok = await ref
+    final failure = await ref
         .read(currentStaffProvider.notifier)
         .signIn(who, _pin.text);
-    if (!mounted || ok) return;
+    if (!mounted || failure == null) return;
+    _waitFor(failure.wait);
     setState(() {
       _checking = false;
       _error = 'That PIN is not right. Try again.';
@@ -295,6 +303,10 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final owners = [
+      for (final m in widget.staff)
+        if (m.role == StaffRole.owner) m,
+    ];
     return _Panel(
       children: [
         Text(
@@ -313,11 +325,7 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
                 label: Text(m.name),
                 selected: _who?.id == m.id,
                 showCheckmark: false,
-                onSelected: (_) => setState(() {
-                  _who = m;
-                  _error = null;
-                  _pin.clear();
-                }),
+                onSelected: (_) => _choose(m),
               ),
           ],
         ),
@@ -328,15 +336,30 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
             controller: _pin,
             label: 'PIN',
             autofocus: true,
-            errorText: _error,
+            errorText: _wait > Duration.zero ? _waitText : _error,
             onChanged: (_) => setState(() => _error = null),
             onSubmitted: (_) => _signIn(),
           ),
           const SizedBox(height: NahumSpace.md),
           FilledButton(
-            onPressed: isValidPin(_pin.text) && !_checking ? _signIn : null,
+            onPressed:
+                isValidPin(_pin.text) && !_checking && _wait == Duration.zero
+                ? _signIn
+                : null,
             child: const Text('Sign in'),
           ),
+          if (owners.isNotEmpty && ref.watch(hasRecoveryCodeProvider))
+            Padding(
+              padding: const EdgeInsets.only(top: NahumSpace.sm),
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ForgotPinScreen(owners: owners),
+                  ),
+                ),
+                child: const Text('Forgot your PIN?'),
+              ),
+            ),
         ],
       ],
     );
