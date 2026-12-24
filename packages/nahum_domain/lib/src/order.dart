@@ -133,6 +133,12 @@ final class Order {
 
   /// What the customer pays, after any discount.
   Money get total => bill.amountDue;
+
+  /// What one line brought in: its share of the total after discounts.
+  Money netOf(OrderLine line) =>
+      subtotal.isZero
+          ? Money.zero
+          : line.total.scale(total.centavos, subtotal.centavos);
   Money get paid => Money.sum(payments.map((p) => p.amount));
   Money get refunded => Money.sum(refunds.map((r) => r.amount));
 

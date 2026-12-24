@@ -45,10 +45,11 @@ final class StatutorySale {
 /// Orders count on the day they were made; refunds and expenses on the
 /// day they happened.
 final class SalesReport {
-  SalesReport._();
+  /// An empty report, to be filled from totals added up elsewhere.
+  SalesReport.between(this.start, this.end);
 
-  late final DateTime start;
-  late final DateTime end;
+  final DateTime start;
+  final DateTime end;
 
   int orderCount = 0;
   Money sales = Money.zero;
@@ -116,10 +117,7 @@ final class SalesReport {
     BusinessDay businessDay = const BusinessDay(),
   }) {
     bool inRange(DateTime t) => !t.isBefore(start) && t.isBefore(end);
-    final r =
-        SalesReport._()
-          ..start = start
-          ..end = end;
+    final r = SalesReport.between(start, end);
 
     for (final o in orders.where((o) => inRange(o.createdAt))) {
       if (o.isVoided) {
@@ -149,60 +147,22 @@ final class SalesReport {
         );
       }
 
-      // Item sales are shared out after the discount, so they add up to
-      // the order's total.
-      Money ratio(Money m) =>
-          o.subtotal.isZero
-              ? Money.zero
-              : m.scale(o.total.centavos, o.subtotal.centavos);
       for (final l in o.lines) {
         final it = r.items.putIfAbsent(
           l.item.id,
           () => ItemSales(l.item.id, l.item.name, l.item.categoryId),
         );
         it.quantity += l.quantity;
-        it.sales += ratio(l.total);
+        it.sales += o.netOf(l);
         r.byCategory[l.item.categoryId] =
-            (r.byCategory[l.item.categoryId] ?? Money.zero) + ratio(l.total);
+            (r.byCategory[l.item.categoryId] ?? Money.zero) + o.netOf(l);
         if (l.item.station == Station.bar) r.barItems += l.quantity;
         for (final m in l.modifiers) {
           r.addOns[m.name] = (r.addOns[m.name] ?? 0) + l.quantity;
         }
       }
 
-      switch (o.discount) {
-        case final StatutoryDiscount d:
-          final off = bill.specialDiscount;
-          final code = {for (final h in d.holders) h.type.code}.join(' + ');
-          r.discounts[code] = (r.discounts[code] ?? Money.zero) + off;
-          // Shared equally among the holders on the order; VAT-exempt sales
-          // only among those who are VAT-exempt.
-          final offShares = off.split(d.holders.length);
-          final exempt = d.holders.where(d.isVatExempt).toList();
-          final exemptShares =
-              exempt.isEmpty
-                  ? const <Money>[]
-                  : bill.vatExemptSales.split(exempt.length);
-          for (final (i, h) in d.holders.indexed) {
-            final e = exempt.indexOf(h);
-            r.statutorySales.add(
-              StatutorySale(
-                at: o.createdAt,
-                orderNumber: o.number,
-                type: h.type,
-                idNumber: h.idNumber,
-                name: h.name,
-                vatExemptSales: e < 0 ? Money.zero : exemptShares[e],
-                discount: offShares[i],
-              ),
-            );
-          }
-        case final ManualDiscount d:
-          r.discounts[d.kind.label] =
-              (r.discounts[d.kind.label] ?? Money.zero) + bill.otherDiscount;
-        case null:
-          break;
-      }
+      r.addDiscount(o);
     }
 
     // A voided order is already out of sales; its refunds must not come
@@ -216,11 +176,51 @@ final class SalesReport {
     )) {
       r.refunded += f.amount;
     }
-    for (final e in expenses.where((e) => inRange(e.at))) {
-      r.expensesTotal += e.amount;
-      r.expensesByCategory[e.category] =
-          (r.expensesByCategory[e.category] ?? Money.zero) + e.amount;
-    }
+    expenses.where((e) => inRange(e.at)).forEach(r.addExpense);
     return r;
+  }
+
+  /// Counts [o]'s discount, and the IDs behind it for the bookkeeper.
+  void addDiscount(Order o) {
+    final bill = o.bill;
+    switch (o.discount) {
+      case final StatutoryDiscount d:
+        final off = bill.specialDiscount;
+        final code = {for (final h in d.holders) h.type.code}.join(' + ');
+        discounts[code] = (discounts[code] ?? Money.zero) + off;
+        // Shared equally among the holders on the order; VAT-exempt sales
+        // only among those who are VAT-exempt.
+        final offShares = off.split(d.holders.length);
+        final exempt = d.holders.where(d.isVatExempt).toList();
+        final exemptShares =
+            exempt.isEmpty
+                ? const <Money>[]
+                : bill.vatExemptSales.split(exempt.length);
+        for (final (i, h) in d.holders.indexed) {
+          final e = exempt.indexOf(h);
+          statutorySales.add(
+            StatutorySale(
+              at: o.createdAt,
+              orderNumber: o.number,
+              type: h.type,
+              idNumber: h.idNumber,
+              name: h.name,
+              vatExemptSales: e < 0 ? Money.zero : exemptShares[e],
+              discount: offShares[i],
+            ),
+          );
+        }
+      case final ManualDiscount d:
+        discounts[d.kind.label] =
+            (discounts[d.kind.label] ?? Money.zero) + bill.otherDiscount;
+      case null:
+        break;
+    }
+  }
+
+  void addExpense(Expense e) {
+    expensesTotal += e.amount;
+    expensesByCategory[e.category] =
+        (expensesByCategory[e.category] ?? Money.zero) + e.amount;
   }
 }
