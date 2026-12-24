@@ -268,7 +268,7 @@ Some customers want their order now and to pay later. The app keeps every unpaid
 - **Rules that protect the money:**
   - unpaid orders count as **sales** but not as **collected money**, so the drawer and e-wallet totals stay true;
   - closing the day forces a decision on each open tab;
-  - writing off a balance needs the owner's PIN and a reason, and is logged.
+  - writing off a balance needs a reason, and is logged.
 - **Receipts:** the handwritten receipt is written when the order is paid. For a charge account, the receipt helper shows each order being settled.
 
 ### 5.16 Money: where the money is, at a glance
@@ -337,9 +337,7 @@ cafe_pos/
 | 1 Sell | Local database, register, drink builder, payment methods, pay later (tabs and accounts), Money screen, payment photos and gallery, receipt helper, order history, staff PINs, open and close the day | 100 sales survive app kills and restarts; expected cash, per-method totals and unpaid balances match the payments exactly |
 | 2 Orders & tables | Orders queue, tables, park/split/merge, all discounts, voids and refunds, audit log | Senior/PWD scenarios pass; a new cashier finishes a sale unaided |
 | 3 Back office | Menu editing, reports dashboard, expenses, backups and restore, setup wizard | Backup → wipe → restore gives identical data |
-| 4 Stock | Inventory, recipes, automatic deduction, counts, costing, menu engineering | Usage report correct on a test week |
-| 5 Customers & extras | Loyalty, vouchers, cake orders, books, smart insights | Stamp card and cake orders work end to end |
-| 6 Polish & launch | Tour, offline help, training mode, accessibility and performance pass, store listings and APK | A pilot week at the café with no blocking issues |
+| A–F | The rest of the work, reordered after the December 2026 audit (see §9b) | Each stage has its own check |
 
 **Phase 1 status (14 Dec 2026): done.** The "done when" test passes: 100 mixed sales (cash with change, GCash, Maya, card, bank, pay-later tabs, part payments, a pay-out, sales past midnight) are sold through the app's own checkout, the database is closed and reopened twice, and expected cash, every per-method total and the unpaid balances match to the centavo. Carried forward:
 - **Charge to account (utang)** needs customer records, so it moves to Phase 5 with Customers. Same-day tabs work now.
@@ -355,6 +353,148 @@ cafe_pos/
 - **Menu photos, allergen tags, time-based availability, scheduled price changes and menu CSV import/export** move to Phase 6.
 - **Cost of goods in the profit view and menu engineering** need ingredient costs, so they come with stock and costing in Phase 4. Reports show what is left before ingredient costs.
 - **Smart insights, the peak-hours heatmap across weeks and PDF export** move to Phase 6.
+
+---
+
+## 9b. The improved plan: stages A to F
+Stages A to F replace the old phases 4 to 6. The order is trust, look, stock, customers, insight, launch: the riskiest work comes first instead of last, and every feature described in §5 now has a stage that builds it. Where a Phase 1–3 note says something "moves to Phase 4, 5 or 6", look for it here.
+
+### What the December 2026 audit found
+| # | Problem in today's app | Effect |
+|---|---|---|
+| 1 | National athlete (NAAC) discount also removes the VAT. RR 13-2020, as summarised by several tax sources, gives 20% off but keeps VAT | A ₱1,120 order is charged ₱800 instead of ₱896 |
+| 2 | A day that was never closed is silently skipped at 5 AM | No cash count and no automatic backup for that day |
+| 3 | Restore continues even if its "just in case" safety copy failed, and deletes old photos before writing new ones | A bad restore could lose data for good |
+| 4 | Automatic backup failures are hidden | The owner believes backups exist when they don't |
+| 5 | Backups made at closing miss that day's "closed" entry | Incomplete record after a restore |
+| 6 | Forgotten owner PIN has no recovery | Owner is locked out permanently |
+| 7 | No limit on wrong PIN guesses | A 4-digit PIN can be guessed |
+| 8 | An order being built lives only in memory | Lost if the app or device dies |
+| 9 | Night Shift is decided once, when the app starts | It does not turn on at 10 PM as designed |
+| 10 | Menu and price changes are never logged, though the log has a type for them | No trace of who changed a price |
+| 11 | Database has no indexes, and long reports pass every order and line ID in one query | Reports slow down and will probably fail once there is a lot of history |
+| 12 | Android's own cloud backup is not turned off | Sales data could leave the device, breaking the offline promise |
+| 13 | Database and backups are unencrypted | Senior/PWD names and ID numbers are readable by anyone holding the file |
+| 14 | No app-wide error handling; raw error text is shown to staff | Confusing failures and no record of them |
+| 15 | Default Flutter icon, app named "nahum_pos", debug signing | Not installable as a real product |
+| 16 | No automatic checks on GitHub, no visual tests, no on-device tests | Breakage is caught only by hand |
+
+### Stage A: Trust (first)
+Branches: `fix/money-and-day-safety`, `feat/data-protection`, `chore/ci`.
+
+**Money and day**
+- Give each `SpecialDiscountType` its own VAT rule in [tax.dart](../packages/nahum_domain/lib/src/tax.dart) and [discount.dart](../packages/nahum_domain/lib/src/discount.dart). NAAC: 20% off the VAT-exclusive price, VAT charged on the discounted price. Bills mixing NAAC with senior/PWD must add up. Update the discount sheet, receipt helper and reports.
+- Past NAAC orders must keep the amount they were charged: store the rule used on each saved discount.
+- Medal of Valor: I could not confirm its VAT rule. It stays as it is and goes on the accountant list.
+- Hide the "Includes VAT" line for non-VAT cafés.
+- **Unclosed day:** `DayGate` finds any earlier day still open and guides staff through closing it for its own date before opening today. An order in progress at 5 AM is never interrupted.
+- Warn when the device clock jumps backwards or far ahead of the last sale.
+
+**Never lose anything**
+- Save the current order as a draft on every change and bring it back after a restart.
+- Restore: stop if the safety copy fails, check the backup (SQLite integrity check, photo count) before touching anything, and write photos to a new folder before swapping.
+- Back up after the closing entry is logged. Show "Last backup" and any failure in Settings and on the closing screen.
+- Remind the owner when no backup has left the device for 7 days. On desktop, allow a second backup folder such as a USB drive.
+- Keep safety copies separate, so they never push out daily backups.
+
+**Access and privacy**
+- Wrong PINs: a growing wait after 5 tries, which survives a restart.
+- **Recovery code** shown once at setup, and offered to existing installs. It resets the owner PIN and opens encrypted backups. Only its hash is stored.
+- Encrypt the database with SQLite3MultipleCiphers, which the `sqlite3` package already supports as a build option, with the key kept in the device's secure storage. Existing data moves by copy → encrypt → verify → swap, and the original is kept until the new file has opened successfully.
+- Encrypt backup files with the recovery code. Old unencrypted backups still restore.
+- **Safety rule:** try encryption on Windows and Android in a throwaway branch first. If either is unreliable, ship encrypted backups only, rather than risk sales data.
+- Turn off Android cloud backup and device transfer in the manifest.
+- Log menu, price, table and staff changes with old and new values.
+
+**Speed and code health**
+- Add indexes on order date, order lines, modifiers, payments, refunds and the log. Load by date range instead of long ID lists.
+- Test with one simulated year (about 50,000 orders): any report under 1 second, a sale saved under 300 ms.
+- Split `database.dart` (1,192 lines) into Drift accessors by area, with no change in behaviour.
+- One error helper with plain wording and a "Try again" button, plus a local error log the owner can export.
+- GitHub Actions: format, analyze, all tests and an Android build on every push. The repository is public, so signing keys and café data must never be committed.
+
+**Passes when:** all 16 findings that belong to this stage have a test; killing the app at every step of a sale, closing and restore loses nothing; the year test meets its limits.
+
+### Stage B: Signature look and flow
+Branches: `feat/register-look`, `feat/drink-builder`, `feat/accessibility`.
+
+1. **Look first.** Run the Windows app and photograph every screen at phone, tablet portrait, tablet landscape and desktop sizes, in Paper and Night Shift. List what is crowded, plain or slow, and fix from that list.
+2. **Settle one register screen before spreading the style**, and keep pictures of it for the owner to comment on.
+3. **Register**
+   - Menu board styled like your website menu: tilted rust category labels, dotted price lines, paper grain; a chalkboard at night.
+   - The order as a taped paper slip that slides away when finished.
+   - Favourites and "Popular now" from this device's sales. Repeat last order.
+   - Swipe to remove, long-press menu, line notes, and tapping a line to edit it.
+4. **Drink builder:** the cup that fills, plus sweetness and ice level.
+5. **Sell and Orders side by side** in landscape. Night Shift switches live, with a manual Auto / Day / Night choice.
+6. **Shared components** in `nahum_ui` (buttons, sheets, empty states, money rows, section labels), replacing one-off styling in the largest screens.
+7. **Accessibility:** contrast checked to WCAG AA, text up to 200% without overflow, screen-reader labels, full keyboard use on desktop (`/` search, `Enter` pay), reduced motion, High Contrast theme, and nothing shown by colour alone.
+
+Each signature idea must make the job faster or clearer, or it is cut.
+
+**Passes when:** visual tests cover the key screens in every size and theme; a common drink with cash takes no more taps than today and under 10 seconds.
+
+### Stage C: Stock and costing
+Branches: `feat/ingredients`, `feat/recipes`, `feat/costing`.
+- Ingredients with units, suppliers, deliveries and price history.
+- Recipes per size, including add-on effects (oat milk replaces milk) and batch prep such as cold brew.
+- Stock is deducted in the same transaction as the sale. Voids ask "Was it already made?" to choose between returning stock and recording waste.
+- Low stock warns. Automatic sold-out is **opt-in per ingredient**, so a wrong count never blocks a sale.
+- Waste, guided counts, shopping list, and expected vs actual use.
+- Cost and margin per item, cost of goods in the profit view, and menu engineering. Each sale keeps the cost at that time.
+- Works partly filled in: items without a recipe sell normally and are listed as "no cost yet".
+
+**Passes when:** a simulated week's usage report matches hand calculation exactly.
+
+### Stage D: Customers and café extras
+Branches: `feat/customers`, `feat/accounts`, `feat/loyalty`, `feat/cakes-books`, `feat/time-clock`.
+- Customers with consent, usual order, allergies, and export or delete on request. "The usual" adds in one tap.
+- Charge to account (utang): credit limit, oldest order paid first, ageing, reminder text to copy, write-offs with a reason and a log entry. This drops the old plan's owner PIN for write-offs, matching your no-PIN decision.
+- Stamp card (9 stamps, 10th free by default, adjustable), birthday treat, vouchers and store credit.
+- Deposits and vouchers count as money held, not sales, until used.
+- Cake orders board with deposits and pickup dates. Bean bags with roast dates. Book sales and lending.
+- Time clock with breaks and night hours (10 PM–6 AM).
+- Separate delivery prices for Foodpanda and Grab.
+
+**Passes when:** utang, stamp card and cake deposit each run end to end, and the Money screen matches to the centavo.
+
+### Stage E: Insight and menu extras
+Branches: `feat/insights`, `feat/menu-extras`.
+- "Today at Nahum" story page, peak-hours heatmap, monthly recap, and plain-sentence insights that always show the number behind them and stay silent when there is too little history.
+- PDF export of daily and monthly summaries, and a full CSV export.
+- Counting cash by denomination, a float suggestion, and over/short history.
+- Menu photos, allergen tags, availability times, scheduled price changes, and CSV import with a preview before anything changes.
+
+**Passes when:** every insight and export total matches Reports for the same dates.
+
+### Stage F: Launch
+Branches: `feat/help-training`, `chore/release`, then `fix/pilot-*`.
+- Training mode in a separate practice database, offline help, short first-run tour, tips.
+- Real icon, name and splash screen; signed Android release and a Windows installer; version shown in Settings.
+- Upgrade test from every older database version, using saved sample files.
+- On-device tests: sale → receipt helper → close day → report → backup → restore.
+- Confirm the release APK has no internet permission, and that everything works in airplane mode.
+- Owner guide, one-page cashier guide and accountant notes in `docs/`.
+- One pilot week at the café alongside your current method, comparing totals nightly.
+
+**Passes when:** seven pilot days match with no blocking problem.
+
+### Rules for every stage
+- Task branch → small conventional commits → build all of the stage's features → tests in one pass → full checks → merge and push. No AI mentions.
+- Checks: format, analyze and tests in all four packages, then the Windows build, then the Android build, one at a time with exit codes read.
+- Every database change ships with an upgrade test and a backup/restore test.
+- After each stage: update `docs/MASTER_PLAN.md`, try the real app at phone, tablet and desktop sizes, and fix what is confusing first.
+- Nothing is called done if it was not checked. What was skipped is written down.
+
+### Biggest risks
+| Risk | Protection |
+|---|---|
+| Encryption key lost | Recovery code opens encrypted backups; plain original kept until verified |
+| Upgrade damages data | Automatic backup before every database upgrade |
+| Device lost or stolen | Off-device backup reminder, encryption, PIN wait |
+| Signature look slows the counter | Tap count and 10-second check, or it is cut |
+| Signing key lost, so updates can't install | The owner keeps two copies outside the repository |
+| iPhone/iPad/Mac | Need a Mac to build; treated as unverified until one is available |
 
 ---
 
@@ -385,8 +525,10 @@ cafe_pos/
 - **Usability:** a timed test with café staff. A common drink plus cash payment takes under 10s.
 
 ## 12. Open questions for the owner
-- Is the café VAT-registered or non-VAT?
+- **Accountant:** VAT-registered or non-VAT; how NAAC, Medal of Valor and solo parent discounts are worked out; whether an internal record app beside handwritten receipts is fine.
 - Which device will the café use first (phone, tablet or desktop; model and size)?
-- Stamp card or points?
+- Is a stamp card of 9 drinks with the 10th free right?
 - Which delivery apps are used?
 - Does the café have a GCash or Maya QR image to load?
+- Does the Cubano font licence allow use in an app and in a public repository?
+- The Android signing key and its password are created and kept by the owner, never in the repository.
