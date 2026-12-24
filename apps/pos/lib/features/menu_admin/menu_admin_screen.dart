@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
-import '../../common/format.dart';
 import '../register/menu_provider.dart';
 import 'addon_groups_screen.dart';
 import 'item_editor_screen.dart';
+import 'menu_import_screen.dart';
+import 'menu_photo.dart';
+import '../../common/format.dart';
 import '../../common/problem.dart';
 
 extension StationLabel on Station {
@@ -41,6 +43,20 @@ class MenuAdminScreen extends ConsumerWidget {
             onPressed: () => editCategory(context, ref, null),
             icon: Icons.create_new_folder_outlined,
             label: 'Add category',
+          ),
+          PopupMenuButton<Future<void> Function(BuildContext, WidgetRef)>(
+            tooltip: 'More',
+            onSelected: (run) => run(context, ref),
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: saveMenuSpreadsheet,
+                child: Text('Save as a spreadsheet'),
+              ),
+              PopupMenuItem(
+                value: loadMenuSpreadsheet,
+                child: Text('Load a spreadsheet'),
+              ),
+            ],
           ),
           const SizedBox(width: NahumSpace.sm),
         ],
@@ -147,9 +163,15 @@ class _ItemRow extends ConsumerWidget {
     final prices = [for (final v in item.variants) v.price.format()];
     return ListTile(
       contentPadding: EdgeInsets.zero,
+      leading: item.photo == null ? null : MenuPhoto(item.photo!, size: 48),
       title: Text(item.name),
       subtitle: Text(
-        [prices.join(' / '), if (item.comingSoon) 'Coming soon'].join('  ·  '),
+        [
+          prices.join(' / '),
+          if (item.comingSoon) 'Coming soon',
+          if (item.served case final s?) 'Served ${s.label}',
+          if (item.planned case final p?) 'New prices ${formatDay(p.from)}',
+        ].join('  ·  '),
       ),
       onTap: () => openItemEditor(context, item),
       trailing: Row(

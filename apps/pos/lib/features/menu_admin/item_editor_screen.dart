@@ -7,6 +7,11 @@ import 'package:nahum_ui/nahum_ui.dart';
 import '../../common/format.dart';
 import '../register/menu_provider.dart';
 import '../../data/problem_log.dart';
+import '../../data/providers.dart';
+import '../customers/settle.dart';
+import '../day/day_providers.dart';
+import 'menu_photo.dart';
+import 'planned_prices.dart';
 
 /// One size and its price, being edited.
 class _SizeRow {
@@ -54,6 +59,11 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
   late bool _comingSoon = _item?.comingSoon ?? false;
   late bool _soldOut = _item?.soldOut ?? false;
   late String? _upsell = _item?.upsellItemId;
+  late Set<Allergen>? _contains = _item?.allergens;
+  late ServedHours? _served = _item?.served;
+  late PlannedPrices? _planned = _item?.planned;
+  late String? _photo = _item?.photo;
+  Uint8List? _newPhoto;
   String? _error;
 
   @override
@@ -88,7 +98,13 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
     if (variants.isEmpty) {
       return setState(() => _error = 'Add at least one size and price.');
     }
+    final photos = ref.read(photoStoreProvider);
+    final before = _item?.photo;
+    String? fresh;
     try {
+      if (_newPhoto case final bytes?) {
+        fresh = _photo = await photos.save('menu', bytes);
+      }
       await ref
           .read(menuEditorProvider)
           .update(
@@ -107,14 +123,62 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
                 soldOut: _soldOut,
                 favourite: _item?.favourite ?? false,
                 upsellItemId: _upsell == _item?.id ? null : _upsell,
+                photo: _photo,
+                allergens: _contains,
+                served: _served,
+                planned: _planned,
               ),
             ),
           );
+      if (before != null && before != _photo) await photos.delete(before);
       if (mounted) Navigator.pop(context);
     } catch (e, s) {
       ProblemLog.add(e, s);
-      setState(() => _error = 'Not saved.');
+      // The menu still has the old picture, so the new one is not needed.
+      if (fresh != null) {
+        _photo = before;
+        await photos.delete(fresh);
+      }
+      if (mounted) setState(() => _error = 'Not saved. Try again.');
     }
+  }
+
+  Future<void> _takePhoto() async {
+    try {
+      final bytes = await ref.read(receiptCameraProvider).take(maxSide: 640);
+      if (bytes != null && mounted) setState(() => _newPhoto = bytes);
+    } catch (e, s) {
+      ProblemLog.add(e, s);
+      if (mounted) tryAgain(context, 'The picture could not be added');
+    }
+  }
+
+  Future<void> _plan() async {
+    final plan = await planPrices(
+      context,
+      item: _item!.copyWith(planned: () => _planned),
+      today: ref.read(businessTodayProvider),
+    );
+    if (plan != null) setState(() => _planned = plan);
+  }
+
+  Future<void> _pickTime({required bool start}) async {
+    final s = _served!;
+    final now = start ? s.from : s.to;
+    final t = await showTimePicker(
+      context: context,
+      helpText: start ? 'Served from' : 'Served until',
+      initialTime: TimeOfDay(hour: now ~/ 60, minute: now % 60),
+    );
+    if (t == null) return;
+    final m = t.hour * 60 + t.minute;
+    setState(
+      () => _served = ServedHours(
+        from: start ? m : s.from,
+        to: start ? s.to : m,
+        days: s.days,
+      ),
+    );
   }
 
   Future<void> _remove() async {
@@ -139,6 +203,9 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
     );
     if (ok != true) return;
     await ref.read(menuEditorProvider).update((m) => m.withoutItem(_item!.id));
+    if (_item?.photo case final photo?) {
+      await ref.read(photoStoreProvider).delete(photo);
+    }
     if (mounted) Navigator.pop(context);
   }
 
@@ -255,6 +322,29 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
                   label: const Text('Add a size'),
                 ),
               ),
+              if (_item case final item?)
+                if (_planned case final plan?)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.event_outlined),
+                    title: Text('From ${formatDay(plan.from)}'),
+                    subtitle: Text(plannedWords(item, plan)),
+                    onTap: _plan,
+                    trailing: IconButton(
+                      tooltip: 'Drop the new prices',
+                      onPressed: () => setState(() => _planned = null),
+                      icon: const Icon(Icons.close),
+                    ),
+                  )
+                else
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _plan,
+                      icon: const Icon(Icons.event_outlined),
+                      label: const Text('Set new prices for later'),
+                    ),
+                  ),
               gap,
               Text('Add-ons offered', style: text.titleMedium),
               const SizedBox(height: NahumSpace.sm),
@@ -290,6 +380,144 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
                 subtitle: const Text('Shown on the menu but not sold yet.'),
                 value: _comingSoon,
                 onChanged: (v) => setState(() => _comingSoon = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Only at some hours'),
+                subtitle: Text(_served?.label ?? 'Served all day'),
+                value: _served != null,
+                onChanged: (on) => setState(
+                  () => _served = on
+                      ? _item?.served ??
+                            const ServedHours(from: 6 * 60, to: 11 * 60)
+                      : null,
+                ),
+              ),
+              if (_served case final served?) ...[
+                Wrap(
+                  spacing: NahumSpace.sm,
+                  runSpacing: NahumSpace.sm,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => _pickTime(start: true),
+                      child: const Text('Change start'),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => _pickTime(start: false),
+                      child: const Text('Change end'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: NahumSpace.sm),
+                Wrap(
+                  spacing: NahumSpace.xs,
+                  runSpacing: NahumSpace.xs,
+                  children: [
+                    for (var d = 1; d <= 7; d++)
+                      FilterChip(
+                        label: Text(weekdayNames[d - 1].substring(0, 3)),
+                        showCheckmark: false,
+                        // None chosen means every day.
+                        selected:
+                            served.days.isEmpty || served.days.contains(d),
+                        onSelected: (on) {
+                          final all = {1, 2, 3, 4, 5, 6, 7};
+                          final days = served.days.isEmpty
+                              ? all
+                              : {...served.days};
+                          on ? days.add(d) : days.remove(d);
+                          if (days.isEmpty) return;
+                          setState(
+                            () => _served = ServedHours(
+                              from: served.from,
+                              to: served.to,
+                              days: days.length == 7 ? const {} : days,
+                            ),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              ],
+              gap,
+              Text('Contains', style: text.titleMedium),
+              const SizedBox(height: NahumSpace.xs),
+              Text(
+                'Shown when choosing the item, and checked against a '
+                "regular's allergies.",
+                style: text.bodyMedium!.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: NahumSpace.sm),
+              Wrap(
+                spacing: NahumSpace.sm,
+                runSpacing: NahumSpace.sm,
+                children: [
+                  for (final a in Allergen.values)
+                    FilterChip(
+                      label: Text(a.label),
+                      selected: _contains?.contains(a) ?? false,
+                      onSelected: (on) => setState(() {
+                        final now = {...?_contains};
+                        on ? now.add(a) : now.remove(a);
+                        // Taking the last one off does not mean "none".
+                        _contains = now.isEmpty ? null : now;
+                      }),
+                    ),
+                  FilterChip(
+                    label: const Text('None of these'),
+                    selected: _contains != null && _contains!.isEmpty,
+                    onSelected: (on) =>
+                        setState(() => _contains = on ? const {} : null),
+                  ),
+                ],
+              ),
+              gap,
+              Text('Picture', style: text.titleMedium),
+              const SizedBox(height: NahumSpace.sm),
+              Wrap(
+                spacing: NahumSpace.md,
+                runSpacing: NahumSpace.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (_newPhoto case final bytes?)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.memory(
+                        bytes,
+                        width: 96,
+                        height: 96,
+                        fit: BoxFit.cover,
+                        semanticLabel: 'The new picture',
+                        errorBuilder: (_, _, _) =>
+                            const SizedBox.square(dimension: 96),
+                      ),
+                    )
+                  else if (_photo case final name?)
+                    MenuPhoto(name, size: 96),
+                  OutlinedButton.icon(
+                    onPressed: _takePhoto,
+                    icon: Icon(
+                      ref.watch(receiptCameraProvider).usesCamera
+                          ? Icons.photo_camera_outlined
+                          : Icons.image_outlined,
+                    ),
+                    label: Text(
+                      _newPhoto == null && _photo == null
+                          ? 'Add a picture'
+                          : 'Change the picture',
+                    ),
+                  ),
+                  if (_newPhoto != null || _photo != null)
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _newPhoto = null;
+                        _photo = null;
+                      }),
+                      child: const Text('Take it off'),
+                    ),
+                ],
               ),
               gap,
               Text('Suggest with it', style: text.titleMedium),
