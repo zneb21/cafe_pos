@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show FocusNode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_data/nahum_data.dart';
 import 'package:nahum_domain/nahum_domain.dart';
@@ -56,6 +57,9 @@ class MenuEditor {
   Future<void> setSoldOut(String itemId, bool soldOut) =>
       update((m) => m.withSoldOut(itemId, soldOut));
 
+  Future<void> setFavourite(MenuItem item, bool favourite) =>
+      update((m) => m.withItem(item.copyWith(favourite: favourite)));
+
   /// A new day starts with everything back on sale.
   Future<void> clearSoldOut() async {
     final current = await _ref.read(menuProvider.future);
@@ -89,3 +93,10 @@ class SearchQuery extends Notifier<String> {
   void set(String query) => state = query;
   void clear() => state = '';
 }
+
+/// The search box's focus, so a key press anywhere can jump to it.
+final searchFocusProvider = Provider<FocusNode>((ref) {
+  final node = FocusNode(debugLabel: 'menu search');
+  ref.onDispose(node.dispose);
+  return node;
+});

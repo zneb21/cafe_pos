@@ -131,13 +131,28 @@ class Cart extends Notifier<CartState> {
   /// so tapping the same latte twice shows "2 ×" instead of two rows.
   void add(OrderLine line) {
     final lines = [...state.lines];
-    final i = lines.indexWhere((l) => _sameChoice(l, line));
+    final i = lines.indexWhere((l) => l.sameChoiceAs(line));
     if (i >= 0) {
       lines[i] = lines[i].copyWith(quantity: lines[i].quantity + line.quantity);
     } else {
       lines.add(line);
     }
     state = state.copyWith(lines: lines);
+  }
+
+  /// Changes a line in place. If it becomes the same as another line, the
+  /// two become one.
+  void replaceAt(int index, OrderLine line) {
+    final lines = [...state.lines]..[index] = line;
+    final twin = lines.indexWhere((l) => l != line && l.sameChoiceAs(line));
+    if (twin >= 0) {
+      lines[twin] = lines[twin].copyWith(
+        quantity: lines[twin].quantity + line.quantity,
+      );
+      lines.removeAt(index);
+    }
+    state = state.copyWith(lines: lines);
+    if (twin >= 0) _dropItemDiscount();
   }
 
   void setQuantity(int index, int quantity) {
@@ -166,7 +181,15 @@ class Cart extends Notifier<CartState> {
     _dropItemDiscount();
   }
 
-  void clear() => state = CartState(vatStatus: _vat);
+  /// Counts the slips used, so the screen can tell a new one from an
+  /// emptied one.
+  int get slip => _slip;
+  int _slip = 0;
+
+  void clear() {
+    _slip++;
+    state = CartState(vatStatus: _vat);
+  }
 
   /// Puts back a cart that was cleared, for Undo.
   void restore(CartState saved) => state = saved;
@@ -209,11 +232,4 @@ class Cart extends Notifier<CartState> {
       state = state.copyWith(discount: () => null);
     }
   }
-
-  static bool _sameChoice(OrderLine a, OrderLine b) =>
-      a.item.id == b.item.id &&
-      a.variant.id == b.variant.id &&
-      a.note == b.note &&
-      a.modifiers.length == b.modifiers.length &&
-      a.modifiers.every(b.modifiers.contains);
 }

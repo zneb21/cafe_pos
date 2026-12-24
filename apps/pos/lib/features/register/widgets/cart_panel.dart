@@ -5,16 +5,20 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../cart.dart';
 import '../checkout.dart';
+import '../quick_picks.dart';
 import '../../tables/table_providers.dart';
 import 'discount_sheet.dart';
 
-/// The current order: lines, total and the one main action, Pay.
+/// The order as a paper slip taped to the counter. It grows as items are
+/// added and slides away when the order is finished.
 class CartPanel extends ConsumerWidget {
   const CartPanel({
     super.key,
     required this.onPay,
     required this.onPayLater,
     required this.onSplit,
+    required this.onEdit,
+    required this.onSameAgain,
   });
 
   final VoidCallback onPay;
@@ -25,10 +29,95 @@ class CartPanel extends ConsumerWidget {
   /// Saves the order under the customer's name, unpaid.
   final VoidCallback onPayLater;
 
+  /// Opens a line to change its size, extras or note.
+  final void Function(int index) onEdit;
+
+  /// Starts this order with what was ordered last.
+  final void Function(Order last) onSameAgain;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.watch(cartProvider);
+    final slip = ref.read(cartProvider.notifier).slip;
     final number = ref.watch(nextOrderNumberProvider).value;
+    final still = MediaQuery.disableAnimationsOf(context);
+
+    return ColoredBox(
+      color: NahumLook.of(context).counter,
+      child: Padding(
+        padding: const EdgeInsets.all(NahumSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: still ? Duration.zero : NahumMotion.slow,
+                switchInCurve: NahumMotion.easeOut,
+                switchOutCurve: NahumMotion.easeOut.flipped,
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [...previous, ?current],
+                ),
+                // The finished slip leaves over the top; the next one is
+                // already lying there.
+                transitionBuilder: (child, animation) =>
+                    child.key == ValueKey(slip)
+                    ? FadeTransition(opacity: animation, child: child)
+                    : SlideTransition(
+                        position: Tween(
+                          begin: const Offset(0, -1.1),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                child: Align(
+                  key: ValueKey(slip),
+                  alignment: Alignment.topCenter,
+                  child: PaperSlip(child: _slip(context, ref, cart, number)),
+                ),
+              ),
+            ),
+            const SizedBox(height: NahumSpace.md),
+            FilledButton(
+              onPressed: cart.isEmpty ? null : onPay,
+              child: Text(
+                cart.isEmpty
+                    ? 'Add items to start'
+                    : 'Pay  ·  ${cart.total.format()}',
+              ),
+            ),
+            if (!cart.isEmpty) ...[
+              const SizedBox(height: NahumSpace.sm),
+              Row(
+                children: [
+                  _Secondary(
+                    cart.discount == null
+                        ? 'Discount'
+                        : 'Discount: ${discountCodes(cart.discount!)}',
+                    () => _discount(context, ref),
+                  ),
+                  const SizedBox(width: NahumSpace.sm),
+                  _Secondary('Split', onSplit),
+                  const SizedBox(width: NahumSpace.sm),
+                  _Secondary(
+                    cart.editing != null ? 'Save' : 'Pay later',
+                    onPayLater,
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _slip(
+    BuildContext context,
+    WidgetRef ref,
+    CartState cart,
+    int? number,
+  ) {
     final tableName = cart.tableId == null
         ? null
         : (ref.watch(tableStatusesProvider).value ?? const [])
@@ -40,202 +129,144 @@ class CartPanel extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            NahumSpace.lg,
-            NahumSpace.lg,
-            NahumSpace.lg,
-            NahumSpace.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        NahumSpace.md,
+        NahumSpace.lg,
+        NahumSpace.md,
+        NahumSpace.md,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      cart.editing != null
-                          ? 'Adding to #${cart.editing!.number}'
-                          : number == null
-                          ? 'New order'
-                          : 'Order #$number',
-                      style: text.headlineMedium,
-                    ),
-                  ),
-                  if (!cart.isEmpty || cart.editing != null)
-                    TextButton(
-                      onPressed: () => _clearWithUndo(context, ref),
-                      child: Text(cart.editing != null ? 'Stop' : 'Clear'),
-                    ),
-                ],
-              ),
-              Row(
-                children: [
-                  if (tableName != null)
-                    Padding(
-                      padding: const EdgeInsets.only(right: NahumSpace.sm),
-                      child: Chip(
-                        avatar: const Icon(Icons.table_restaurant_outlined),
-                        label: Text(tableName),
-                      ),
-                    ),
-                  Flexible(
-                    child: TextButton.icon(
-                      onPressed: () => _name(context, ref),
-                      icon: const Icon(Icons.person_outline),
-                      label: Text(
-                        cart.customerName ?? 'Add name',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                  PopupMenuButton<OrderType>(
-                    tooltip: 'Order type',
-                    initialValue: cart.type,
-                    onSelected: ref.read(cartProvider.notifier).setType,
-                    itemBuilder: (_) => [
-                      for (final t in OrderType.values)
-                        PopupMenuItem(value: t, child: Text(t.label)),
-                    ],
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: NahumSpace.sm,
-                        vertical: NahumSpace.sm,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            cart.type.label,
-                            style: text.labelLarge!.copyWith(
-                              color: scheme.primary,
-                            ),
-                          ),
-                          Icon(Icons.arrow_drop_down, color: scheme.primary),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: cart.isEmpty
-              ? const _EmptyOrder()
-              : ListView.separated(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: NahumSpace.lg,
-                  ),
-                  itemCount: cart.lines.length,
-                  separatorBuilder: (_, _) => const Divider(),
-                  itemBuilder: (context, i) =>
-                      _LineRow(index: i, line: cart.lines[i]),
-                ),
-        ),
-        Container(
-          padding: const EdgeInsets.all(NahumSpace.lg),
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: scheme.outline)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (cart.discount != null) ...[
-                _SmallRow('Subtotal', cart.subtotal.format()),
-                if (!cart.bill.vatExemption.isZero)
-                  _SmallRow(
-                    'Less: VAT exemption',
-                    '−${cart.bill.vatExemption.format()}',
-                  ),
-                if (!cart.bill.specialDiscount.isZero)
-                  _SmallRow(
-                    'Less: 20% ${discountCodes(cart.discount!)} discount',
-                    '−${cart.bill.specialDiscount.format()}',
-                  ),
-                if (!cart.bill.vatOnDiscount.isZero)
-                  _SmallRow(
-                    'Less: VAT on the discount',
-                    '−${cart.bill.vatOnDiscount.format()}',
-                  ),
-                if (!cart.bill.otherDiscount.isZero)
-                  _SmallRow(
-                    'Less: ${(cart.discount! as ManualDiscount).kind.label}',
-                    '−${cart.bill.otherDiscount.format()}',
-                  ),
-                const SizedBox(height: NahumSpace.xs),
-              ],
-              Row(
-                children: [
-                  Text('Total', style: text.titleLarge),
-                  const Spacer(),
-                  Text(cart.total.format(), style: text.headlineLarge!.tabular),
-                ],
-              ),
-              if (!cart.isEmpty && cart.vatStatus == VatStatus.vatRegistered)
-                Padding(
-                  padding: const EdgeInsets.only(top: NahumSpace.xs),
-                  child: Text(
-                    'Includes VAT ${cart.bill.vatAmount.format()}',
-                    style: text.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    textAlign: TextAlign.right,
-                  ),
-                ),
-              const SizedBox(height: NahumSpace.md),
-              FilledButton(
-                onPressed: cart.isEmpty ? null : onPay,
+              Expanded(
                 child: Text(
-                  cart.isEmpty
-                      ? 'Add items to start'
-                      : 'Pay  ·  ${cart.total.format()}',
+                  cart.editing != null
+                      ? 'Adding to #${cart.editing!.number}'
+                      : number == null
+                      ? 'New order'
+                      : 'Order #$number',
+                  style: text.headlineMedium,
                 ),
               ),
-              if (!cart.isEmpty) ...[
-                const SizedBox(height: NahumSpace.sm),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => _discount(context, ref),
-                        child: Text(
-                          cart.discount == null
-                              ? 'Discount'
-                              : 'Discount: ${discountCodes(cart.discount!)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: NahumSpace.sm),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: onSplit,
-                        child: const Text('Split'),
-                      ),
-                    ),
-                    const SizedBox(width: NahumSpace.sm),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: onPayLater,
-                        child: Text(
-                          cart.editing != null ? 'Save' : 'Pay later',
-                        ),
-                      ),
-                    ),
-                  ],
+              if (!cart.isEmpty || cart.editing != null)
+                TextButton(
+                  onPressed: () => _clearWithUndo(context, ref),
+                  child: Text(cart.editing != null ? 'Stop' : 'Clear'),
                 ),
-              ],
             ],
           ),
-        ),
-      ],
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (tableName != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: NahumSpace.sm),
+                  child: Chip(
+                    avatar: const Icon(Icons.table_restaurant_outlined),
+                    label: Text(tableName),
+                  ),
+                ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 220),
+                child: TextButton.icon(
+                  onPressed: () => _name(context, ref),
+                  icon: const Icon(Icons.person_outline),
+                  label: Text(
+                    cart.customerName ?? 'Add name',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              PopupMenuButton<OrderType>(
+                tooltip: 'Order type',
+                initialValue: cart.type,
+                onSelected: ref.read(cartProvider.notifier).setType,
+                itemBuilder: (_) => [
+                  for (final t in OrderType.values)
+                    PopupMenuItem(value: t, child: Text(t.label)),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: NahumSpace.sm,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        cart.type.label,
+                        style: text.labelLarge!.copyWith(color: scheme.primary),
+                      ),
+                      Icon(Icons.arrow_drop_down, color: scheme.primary),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (cart.isEmpty)
+            Flexible(child: _EmptyOrder(onSameAgain: onSameAgain))
+          else ...[
+            const DottedRule(),
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                itemCount: cart.lines.length,
+                separatorBuilder: (_, _) => const DottedRule(),
+                itemBuilder: (context, i) => _LineRow(
+                  index: i,
+                  line: cart.lines[i],
+                  onEdit: () => onEdit(i),
+                ),
+              ),
+            ),
+            const DottedRule(),
+            const SizedBox(height: NahumSpace.sm),
+            if (cart.discount != null) ...[
+              _SmallRow('Subtotal', cart.subtotal.format()),
+              if (!cart.bill.vatExemption.isZero)
+                _SmallRow(
+                  'Less: VAT exemption',
+                  '−${cart.bill.vatExemption.format()}',
+                ),
+              if (!cart.bill.specialDiscount.isZero)
+                _SmallRow(
+                  'Less: 20% ${discountCodes(cart.discount!)} discount',
+                  '−${cart.bill.specialDiscount.format()}',
+                ),
+              if (!cart.bill.vatOnDiscount.isZero)
+                _SmallRow(
+                  'Less: VAT on the discount',
+                  '−${cart.bill.vatOnDiscount.format()}',
+                ),
+              if (!cart.bill.otherDiscount.isZero)
+                _SmallRow(
+                  'Less: ${(cart.discount! as ManualDiscount).kind.label}',
+                  '−${cart.bill.otherDiscount.format()}',
+                ),
+              const SizedBox(height: NahumSpace.xs),
+            ],
+            AmountRow('Total', cart.total.format()),
+            if (!cart.isEmpty && cart.vatStatus == VatStatus.vatRegistered)
+              Padding(
+                padding: const EdgeInsets.only(top: NahumSpace.xs),
+                child: Text(
+                  'Includes VAT ${cart.bill.vatAmount.format()}',
+                  style: text.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.right,
+                ),
+              ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -283,45 +314,76 @@ class CartPanel extends ConsumerWidget {
   }
 }
 
-class _EmptyOrder extends StatelessWidget {
-  const _EmptyOrder();
+/// One of the quieter buttons under Pay. The label shrinks before it would
+/// be cut off.
+class _Secondary extends StatelessWidget {
+  const _Secondary(this.label, this.onPressed);
+
+  final String label;
+  final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(NahumSpace.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Ready when you are',
-              style: TextStyle(
-                fontFamily: 'packages/${NahumFonts.package}/${NahumFonts.hand}',
-                fontSize: 22,
-                color: scheme.primary,
-              ),
-            ),
-            const SizedBox(height: NahumSpace.sm),
-            Text(
-              'Tap an item on the menu to add it.',
-              style: text.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => Expanded(
+    child: OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: NahumSpace.sm),
+        backgroundColor: Theme.of(context).colorScheme.surface,
       ),
+      onPressed: onPressed,
+      child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+    ),
+  );
+}
+
+class _EmptyOrder extends ConsumerWidget {
+  const _EmptyOrder({required this.onSameAgain});
+
+  final void Function(Order last) onSameAgain;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final last = ref.watch(lastOrderProvider).value;
+    return EmptyNote(
+      compact: true,
+      title: 'Ready when you are',
+      body: 'Tap a price to add it, or a name to change it first.',
+      action: last == null
+          ? null
+          : TextButton.icon(
+              onPressed: () => onSameAgain(last),
+              icon: const Icon(Icons.replay),
+              label: Text('Same as order #${last.number}'),
+            ),
     );
   }
 }
 
 class _LineRow extends ConsumerWidget {
-  const _LineRow({required this.index, required this.line});
+  const _LineRow({
+    required this.index,
+    required this.line,
+    required this.onEdit,
+  });
 
   final int index;
   final OrderLine line;
+  final VoidCallback onEdit;
+
+  void _remove(BuildContext context, WidgetRef ref) {
+    final cart = ref.read(cartProvider.notifier);
+    final removed = cart.removeAt(index);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${removed.item.name} removed'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => cart.insertAt(index, removed),
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -333,55 +395,60 @@ class _LineRow extends ConsumerWidget {
       ...line.modifiers.map((m) => m.name),
     ].join(' · ');
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: NahumSpace.sm),
+    return Dismissible(
+      key: ValueKey(line.choiceKey),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: NahumSpace.md),
+        color: scheme.errorContainer,
+        child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+      ),
+      onDismissed: (_) => _remove(context, ref),
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(line.item.name, style: text.titleMedium),
-                if (details.isNotEmpty)
-                  Text(
-                    details,
-                    style: text.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                const SizedBox(height: NahumSpace.xs),
-                Text(line.total.format(), style: text.bodyMedium!.tabular),
-              ],
+            child: InkWell(
+              onTap: onEdit,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: NahumSpace.sm),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(line.item.name, style: text.titleMedium),
+                    if (details.isNotEmpty)
+                      Text(
+                        details,
+                        style: text.bodySmall!.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (line.note != null)
+                      Text(
+                        '“${line.note}”',
+                        style: text.bodySmall!.copyWith(
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    Text(line.total.format(), style: text.bodyMedium!.tabular),
+                  ],
+                ),
+              ),
             ),
           ),
           IconButton(
             tooltip: line.quantity == 1 ? 'Remove' : 'One less',
-            onPressed: () {
-              if (line.quantity > 1) {
-                cart.setQuantity(index, line.quantity - 1);
-                return;
-              }
-              final removed = cart.removeAt(index);
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    content: Text('${removed.item.name} removed'),
-                    action: SnackBarAction(
-                      label: 'Undo',
-                      onPressed: () => cart.insertAt(index, removed),
-                    ),
-                  ),
-                );
-            },
+            onPressed: () => line.quantity > 1
+                ? cart.setQuantity(index, line.quantity - 1)
+                : _remove(context, ref),
             icon: Icon(
               line.quantity == 1
                   ? Icons.delete_outline
                   : Icons.remove_circle_outline,
             ),
           ),
-          SizedBox(
-            width: 28,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 24),
             child: Text(
               '${line.quantity}',
               textAlign: TextAlign.center,
@@ -413,10 +480,13 @@ class CartBar extends ConsumerWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.all(NahumSpace.md),
-        child: FilledButton(
-          onPressed: onOpen,
-          child: Text(
-            'View order (${cart.itemCount})  ·  ${cart.total.format()}',
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: onOpen,
+            child: Text(
+              'View order (${cart.itemCount})  ·  ${cart.total.format()}',
+            ),
           ),
         ),
       ),

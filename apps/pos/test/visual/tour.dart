@@ -1,0 +1,173 @@
+// Photographs every screen for looking at, not a test of its own. Run with
+//   flutter test test/visual/tour.dart --dart-define=SHOTS=<folder>
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nahum_data/nahum_data.dart';
+import 'package:nahum_domain/nahum_domain.dart';
+
+import 'package:nahum_pos/features/register/menu_provider.dart';
+
+import '../support.dart';
+import 'camera.dart';
+
+const _shots = String.fromEnvironment('SHOTS', defaultValue: 'build/shots');
+const _only = String.fromEnvironment('ONLY');
+const _size = String.fromEnvironment('SIZE');
+
+/// Text size as set on the device: 1 is normal, 2 is the largest we support.
+const _text = int.fromEnvironment('TEXT', defaultValue: 100);
+
+Future<void> _menu(WidgetTester tester, String entry) async {
+  await tester.tap(find.byTooltip('Menu'));
+  await tester.pumpAndSettle();
+  final item = find.descendant(
+    of: find.byType(MenuItemButton),
+    matching: find.text(entry),
+  );
+  await tester.ensureVisible(item);
+  await tester.pumpAndSettle();
+  await tester.tap(item);
+  await tester.pumpAndSettle();
+}
+
+/// A shift with some life in it.
+Future<void> _shift(TestPos pos) async {
+  final at = pos.now;
+  final menu = MenuCatalog.fromJson(
+    jsonDecode(await bundledMenuJson()) as Map<String, Object?>,
+  ).items.toList();
+  OrderLine line(int i, {int n = 1}) =>
+      OrderLine(item: menu[i], variant: menu[i].variants.first, quantity: n);
+  for (var i = 0; i < 9; i++) {
+    var o = Order(
+      id: 'o$i',
+      number: i + 1,
+      createdAt: at.subtract(Duration(minutes: 200 - i * 21)),
+      lines: [
+        line(i * 3),
+        line(i * 5 + 1, n: 1 + i % 2),
+      ],
+      customerName:
+          ['Ana', 'Miguel', 'Tita Baby', null][i % 4] ??
+          (i == 3 ? 'Jun' : null),
+      staffId: 'owner',
+      payLater: i == 2 ? PayLater.tab : null,
+    );
+    if (i != 2) {
+      o = o.pay(
+        paymentId: 'p$i',
+        method: i.isEven ? PaymentMethod.cash : PaymentMethod.gcash,
+        tendered: o.total,
+        at: o.createdAt,
+      );
+    }
+    await pos.db.saveOrder(o);
+    if (i < 6) await pos.db.setPrepStage('o$i', PrepStage.done, at);
+    if (i == 6) await pos.db.setPrepStage('o$i', PrepStage.ready, at);
+    if (i == 7) await pos.db.setPrepStage('o$i', PrepStage.making, at);
+  }
+}
+
+void main() {
+  final shots = <String, Future<void> Function(WidgetTester, TestPos)>{
+    'register': (t, p) async {},
+    'order': (t, p) async => _fill(t),
+    'dock': (t, p) async {
+      await p.db.setState('device.queueDocked', 'yes');
+      await t.pumpWidget(p.app());
+      await t.pumpAndSettle();
+      await _fill(t);
+    },
+    'builder': (t, p) async {
+      await _pick(t, 'Nahum Latte');
+      for (final m in ['Less ice', 'Whipped cream  +₱40']) {
+        await t.ensureVisible(find.text(m));
+        await t.tap(find.text(m));
+      }
+      await t.pumpAndSettle();
+    },
+    'pay': (t, p) async {
+      await _fill(t);
+      final pay = find.textContaining('Pay  ·');
+      if (pay.evaluate().isEmpty) {
+        await t.tap(find.textContaining('View order'));
+        await t.pumpAndSettle();
+      }
+      await t.tap(find.textContaining('Pay  ·').first);
+      await t.pumpAndSettle();
+    },
+    for (final m in const [
+      'Tables',
+      'Orders',
+      'Money',
+      'Unpaid orders',
+      'Reports',
+      'Expenses',
+      'Activity',
+      'Menu',
+      'Staff',
+      'Settings',
+      'Backups',
+      'Close the day',
+      'Lock',
+    ])
+      m.toLowerCase().replaceAll(' ', '_'): (t, p) => _menu(t, m),
+    'queue': (t, p) async {
+      await t.tap(find.byIcon(Icons.coffee_maker_outlined));
+      await t.pumpAndSettle();
+    },
+  };
+
+  for (final MapEntry(key: sizeName, value: size) in sizes.entries) {
+    if (_size.isNotEmpty && !_size.split(',').contains(sizeName)) continue;
+    for (final night in [false, true]) {
+      for (final MapEntry(key: name, value: open) in shots.entries) {
+        if (_only.isNotEmpty && !_only.split(',').contains(name)) continue;
+        testWidgets('$name $sizeName ${night ? 'night' : 'day'}', (t) async {
+          await t.runAsync(loadRealFonts);
+          final pos = TestPos(now: DateTime(2026, 12, 11, night ? 22 : 14, 40));
+          await _shift(pos);
+          t.platformDispatcher.textScaleFactorTestValue = _text / 100;
+          addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+          await pos.pump(t, size);
+          await developImages(t);
+          await open(t, pos);
+          await photograph(
+            t,
+            File('$_shots/${name}_${sizeName}_${night ? 'night' : 'day'}.png'),
+          );
+        });
+      }
+    }
+  }
+}
+
+Future<void> _pick(WidgetTester t, String name) async {
+  final item = find.text(name);
+  await t
+      .scrollUntilVisible(
+        item,
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byWidgetPredicate(
+                (w) => w is GridView || w is CustomScrollView || w is ListView,
+              ),
+              matching: find.byType(Scrollable),
+            )
+            .last,
+      )
+      .catchError((_) {});
+  await t.tap(item.first);
+  await t.pumpAndSettle();
+}
+
+Future<void> _fill(WidgetTester t) async {
+  await t.tap(find.bySemanticsLabel(RegExp('^Add Nahum Latte, Iced 16oz')));
+  await t.tap(find.bySemanticsLabel(RegExp('^Add Nahum Latte, Iced 16oz')));
+  await t.tap(find.bySemanticsLabel(RegExp('^Add Dark Mocha, Hot 12oz')));
+  await t.pumpAndSettle();
+}

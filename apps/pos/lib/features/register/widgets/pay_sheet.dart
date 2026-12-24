@@ -165,6 +165,7 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
               ..._onlineSection(context),
             const SizedBox(height: NahumSpace.lg),
             FilledButton(
+              autofocus: true,
               onPressed: _canFinish ? _finish : null,
               child: const Text('Complete sale'),
             ),
@@ -214,20 +215,11 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
         }),
       ),
       const SizedBox(height: NahumSpace.lg),
-      Row(
-        children: [
-          Text(
-            _change.isNegative ? 'Short by' : 'Change',
-            style: text.titleLarge,
-          ),
-          const Spacer(),
-          Text(
-            (_change.isNegative ? -_change : _change).format(),
-            style: text.displaySmall!.tabular.copyWith(
-              color: _change.isNegative ? scheme.error : scheme.secondary,
-            ),
-          ),
-        ],
+      AmountRow(
+        _change.isNegative ? 'Short by' : 'Change',
+        (_change.isNegative ? -_change : _change).format(),
+        style: text.displaySmall,
+        color: _change.isNegative ? scheme.error : scheme.secondary,
       ),
     ];
   }

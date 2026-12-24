@@ -151,6 +151,6 @@ void main() {
 
     await tester.tap(find.byTooltip('Day before'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Nothing to show'), findsOneWidget);
+    expect(find.textContaining('A quiet day'), findsOneWidget);
   });
 }

@@ -6,6 +6,7 @@ import 'money/money_providers.dart';
 import 'payments/payment_photos.dart';
 import 'queue/queue_providers.dart';
 import 'register/checkout.dart';
+import 'register/quick_picks.dart';
 import 'reports/report_providers.dart';
 import 'tables/table_providers.dart';
 
@@ -13,6 +14,8 @@ import 'tables/table_providers.dart';
 /// payment, a void, a refund or a table change.
 void refreshAfterOrderChange(Ref ref) {
   ref.invalidate(nextOrderNumberProvider);
+  ref.invalidate(popularNowProvider);
+  ref.invalidate(lastOrderProvider);
   ref.invalidate(unpaidOrdersProvider);
   ref.invalidate(paymentPhotosProvider);
   ref.invalidate(moneySummaryProvider);

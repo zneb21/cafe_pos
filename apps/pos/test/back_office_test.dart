@@ -88,10 +88,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.longPress(find.text('Italian Carbonara'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Sold out'));
+      await tester.tap(find.text('Sold out today'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Sold out · ₱220.00'), findsOneWidget);
+      expect(find.text('Sold out'), findsOneWidget);
       await tester.tap(find.text('Italian Carbonara'));
       await tester.pumpAndSettle();
       expect(find.text('Pay  ·  ₱220.00'), findsNothing);
@@ -102,8 +102,8 @@ void main() {
       );
       await container.read(dayActionsProvider).open(const Money.pesos(1000));
       await tester.pumpAndSettle();
-      expect(find.text('Sold out · ₱220.00'), findsNothing);
-      expect(find.text('₱220.00'), findsOneWidget);
+      expect(find.text('Sold out'), findsNothing);
+      expect(find.text('220'), findsOneWidget);
     });
 
     testWidgets('the owner\'s suggestion is one tap away, never in the way', (
@@ -127,12 +127,7 @@ void main() {
       await pos.pump(tester, const Size(1440, 900));
       await openMenu(tester, 'Expenses');
       await tester.pumpAndSettle();
-      expect(
-        find.text(
-          'No expenses this day.\nAdd ice, milk runs, bills or repairs here.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('No expenses this day'), findsOneWidget);
 
       await tester.tap(find.text('Add expense'));
       await tester.pumpAndSettle();

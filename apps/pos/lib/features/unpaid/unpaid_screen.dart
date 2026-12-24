@@ -41,26 +41,9 @@ class _AllPaid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(NahumSpace.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.check_circle_outline, size: 48, color: scheme.secondary),
-            const SizedBox(height: NahumSpace.md),
-            Text('Everyone has paid', style: text.titleLarge),
-            const SizedBox(height: NahumSpace.sm),
-            Text(
-              'Orders saved with "Pay later" wait here until they are paid.',
-              style: text.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
+    return const EmptyNote(
+      title: 'Everyone has paid',
+      body: 'Orders saved with "Pay later" wait here until they are paid.',
     );
   }
 }
@@ -72,8 +55,6 @@ class _UnpaidList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final text = Theme.of(context).textTheme;
-
     // One group per customer (names match ignoring case), in the order of
     // each customer's oldest unpaid order.
     final groups = <String, List<Order>>{};
@@ -93,13 +74,7 @@ class _UnpaidList extends ConsumerWidget {
                 horizontal: NahumSpace.sm,
                 vertical: NahumSpace.sm,
               ),
-              child: Row(
-                children: [
-                  Text('Still owed', style: text.titleMedium),
-                  const Spacer(),
-                  Text(total.format(), style: text.headlineMedium!.tabular),
-                ],
-              ),
+              child: AmountRow('Still owed', total.format()),
             ),
             for (final group in groups.values) _CustomerCard(orders: group),
           ],
@@ -227,7 +202,7 @@ class _UnpaidOrderRow extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: NahumSpace.md),
-          FilledButton.tonal(
+          FilledButton(
             onPressed: () => _settle(context, ref),
             child: Text('Pay  ·  ${order.balance.format()}'),
           ),

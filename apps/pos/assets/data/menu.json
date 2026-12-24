@@ -4,6 +4,53 @@
   "priceUnit": "centavos",
   "modifierGroups": [
     {
+      "id": "sweetness",
+      "name": "Sweetness",
+      "minSelected": 0,
+      "maxSelected": 1,
+      "modifiers": [
+        {
+          "id": "no-sugar",
+          "name": "No sugar",
+          "price": 0
+        },
+        {
+          "id": "less-sweet",
+          "name": "Less sweet",
+          "price": 0
+        },
+        {
+          "id": "extra-sweet",
+          "name": "Extra sweet",
+          "price": 0
+        }
+      ]
+    },
+    {
+      "id": "ice",
+      "name": "Ice",
+      "minSelected": 0,
+      "maxSelected": 1,
+      "icedOnly": true,
+      "modifiers": [
+        {
+          "id": "no-ice",
+          "name": "No ice",
+          "price": 0
+        },
+        {
+          "id": "less-ice",
+          "name": "Less ice",
+          "price": 0
+        },
+        {
+          "id": "extra-ice",
+          "name": "Extra ice",
+          "price": 0
+        }
+      ]
+    },
+    {
       "id": "milk",
       "name": "Milk substitute",
       "minSelected": 0,
@@ -80,6 +127,8 @@
           "name": "Nahum Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -107,6 +156,8 @@
           "name": "Biscoff Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -134,6 +185,8 @@
           "name": "Coco Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -161,6 +214,8 @@
           "name": "Nutella Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -188,6 +243,8 @@
           "name": "Dark Mocha",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -215,6 +272,8 @@
           "name": "White Mocha",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -242,6 +301,8 @@
           "name": "Pumpkin Spice Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -277,6 +338,8 @@
           "name": "Americano",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -309,6 +372,8 @@
           "name": "Coffee Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -341,6 +406,8 @@
           "name": "Vanilla Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -373,6 +440,8 @@
           "name": "Caramel Macchiato",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -405,6 +474,8 @@
           "name": "Spanish Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -437,6 +508,8 @@
           "name": "Vietnamese Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -469,6 +542,8 @@
           "name": "Salted Caramel Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -509,6 +584,8 @@
           "name": "Mont Blanc",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -526,6 +603,8 @@
           "name": "Seasalt Cream Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -543,6 +622,8 @@
           "name": "Pistachio Cream Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -560,6 +641,8 @@
           "name": "Honey Oat Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -577,6 +660,8 @@
           "name": "Cinnamon Oat Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -602,6 +687,8 @@
           "name": "Matcha Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -629,6 +716,8 @@
           "name": "Matcha Oat Latte",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -656,6 +745,8 @@
           "name": "Dirty Matcha",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -683,6 +774,8 @@
           "name": "Caramel Matcha",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -710,6 +803,8 @@
           "name": "Seasalt Cream Matcha",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -732,6 +827,8 @@
           "name": "Strawberry Matcha",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -754,6 +851,8 @@
           "name": "Biscoff Matcha",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -781,6 +880,8 @@
           "name": "Coco Matcha",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -811,6 +912,8 @@
           "name": "Biscoff Milk",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -833,6 +936,8 @@
           "name": "Nutella Milk",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -855,6 +960,8 @@
           "name": "Strawberry Milk",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -877,6 +984,8 @@
           "name": "Dark Chocolate Milk",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -899,6 +1008,8 @@
           "name": "White Chocolate Milk",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "milk",
             "add-ons",
             "extras"
@@ -929,6 +1040,8 @@
           "name": "Menta Cubano",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "add-ons"
           ],
           "variants": [
@@ -949,6 +1062,8 @@
           "name": "Strawberry",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "add-ons"
           ],
           "variants": [
@@ -969,6 +1084,8 @@
           "name": "Lemon Blue Ocean",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "add-ons"
           ],
           "variants": [
@@ -989,6 +1106,8 @@
           "name": "Passionfruit",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "add-ons"
           ],
           "variants": [
@@ -1009,6 +1128,8 @@
           "name": "Lychee",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
+            "ice",
             "add-ons"
           ],
           "variants": [
@@ -1037,6 +1158,7 @@
           "name": "Biscoff Frappé",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
             "add-ons",
             "extras"
           ],
@@ -1053,6 +1175,7 @@
           "name": "Nutella Frappé",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
             "add-ons",
             "extras"
           ],
@@ -1069,6 +1192,7 @@
           "name": "Dark Mocha Frappé",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
             "add-ons",
             "extras"
           ],
@@ -1085,6 +1209,7 @@
           "name": "White Mocha Frappé",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
             "add-ons",
             "extras"
           ],
@@ -1101,6 +1226,7 @@
           "name": "Biscoff Milkshake",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
             "add-ons",
             "extras"
           ],
@@ -1117,6 +1243,7 @@
           "name": "Nutella Milkshake",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
             "add-ons",
             "extras"
           ],
@@ -1133,6 +1260,7 @@
           "name": "Dark Choco Milkshake",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
             "add-ons",
             "extras"
           ],
@@ -1149,6 +1277,7 @@
           "name": "Strawberry Milkshake",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
             "add-ons",
             "extras"
           ],
@@ -1165,6 +1294,7 @@
           "name": "Matcha Milkshake",
           "comingSoon": false,
           "modifierGroupIds": [
+            "sweetness",
             "add-ons",
             "extras"
           ],

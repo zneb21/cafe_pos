@@ -51,12 +51,10 @@ class HistoryScreen extends ConsumerWidget {
                         if (matchesQuery(o, query)) o,
                     ];
                     if (shown.isEmpty) {
-                      return Center(
-                        child: Text(
-                          list.isEmpty
-                              ? 'No orders on this day.'
-                              : 'No orders match "$query".',
-                        ),
+                      return EmptyNote(
+                        title: list.isEmpty
+                            ? 'No orders on this day'
+                            : 'No orders match “$query”',
                       );
                     }
                     return ListView.separated(

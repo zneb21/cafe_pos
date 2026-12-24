@@ -50,18 +50,9 @@ class ExpensesScreen extends ConsumerWidget {
                   ),
                   data: (list) {
                     if (list.isEmpty) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(NahumSpace.lg),
-                          child: Text(
-                            'No expenses this day.\nAdd ice, milk runs, '
-                            'bills or repairs here.',
-                            textAlign: TextAlign.center,
-                            style: text.bodyLarge!.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
+                      return const EmptyNote(
+                        title: 'No expenses this day',
+                        body: 'Add ice, milk runs, bills or repairs here.',
                       );
                     }
                     final total = Money.sum(list.map((e) => e.amount));

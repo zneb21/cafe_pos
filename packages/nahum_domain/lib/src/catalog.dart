@@ -67,6 +67,7 @@ final class MenuCatalog {
           name: _str(g, 'name'),
           minSelected: _int(g, 'minSelected'),
           maxSelected: _int(g, 'maxSelected'),
+          icedOnly: g['icedOnly'] == true,
           modifiers: [
             for (final m in _list(g, 'modifiers'))
               Modifier(
@@ -92,6 +93,7 @@ final class MenuCatalog {
                 station: Station.values.byName(_str(c, 'station')),
                 comingSoon: i['comingSoon'] == true,
                 soldOut: i['soldOut'] == true,
+                favourite: i['favourite'] == true,
                 upsellItemId: i['upsellItemId'] as String?,
                 modifierGroupIds: [
                   for (final id in (i['modifierGroupIds'] as List? ?? []))
@@ -124,6 +126,7 @@ final class MenuCatalog {
           'name': g.name,
           'minSelected': g.minSelected,
           'maxSelected': g.maxSelected,
+          if (g.icedOnly) 'icedOnly': true,
           'modifiers': [
             for (final m in g.modifiers)
               {'id': m.id, 'name': m.name, 'price': m.price.centavos},
@@ -143,6 +146,7 @@ final class MenuCatalog {
                 'name': i.name,
                 if (i.comingSoon) 'comingSoon': true,
                 if (i.soldOut) 'soldOut': true,
+                if (i.favourite) 'favourite': true,
                 if (i.upsellItemId != null) 'upsellItemId': i.upsellItemId,
                 'modifierGroupIds': i.modifierGroupIds,
                 'variants': [
