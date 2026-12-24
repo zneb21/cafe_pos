@@ -159,6 +159,36 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant('vatRegistered'),
   );
+  static const VerificationMeta _grossMeta = const VerificationMeta('gross');
+  @override
+  late final GeneratedColumn<int> gross = GeneratedColumn<int>(
+    'gross',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _totalMeta = const VerificationMeta('total');
+  @override
+  late final GeneratedColumn<int> total = GeneratedColumn<int>(
+    'total',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _vatMeta = const VerificationMeta('vat');
+  @override
+  late final GeneratedColumn<int> vat = GeneratedColumn<int>(
+    'vat',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -175,6 +205,9 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
     orderType,
     tableId,
     vatStatus,
+    gross,
+    total,
+    vat,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -283,6 +316,24 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
         vatStatus.isAcceptableOrUnknown(data['vat_status']!, _vatStatusMeta),
       );
     }
+    if (data.containsKey('gross')) {
+      context.handle(
+        _grossMeta,
+        gross.isAcceptableOrUnknown(data['gross']!, _grossMeta),
+      );
+    }
+    if (data.containsKey('total')) {
+      context.handle(
+        _totalMeta,
+        total.isAcceptableOrUnknown(data['total']!, _totalMeta),
+      );
+    }
+    if (data.containsKey('vat')) {
+      context.handle(
+        _vatMeta,
+        vat.isAcceptableOrUnknown(data['vat']!, _vatMeta),
+      );
+    }
     return context;
   }
 
@@ -355,6 +406,21 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRow> {
             DriftSqlType.string,
             data['${effectivePrefix}vat_status'],
           )!,
+      gross:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}gross'],
+          )!,
+      total:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}total'],
+          )!,
+      vat:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}vat'],
+          )!,
     );
   }
 
@@ -394,6 +460,13 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
 
   /// vatRegistered or nonVat when the order was made (added in schema 10).
   final String vatStatus;
+
+  /// What was charged, kept so reports can be added up by the database and
+  /// later rule changes never touch past sales (added in schema 12): menu
+  /// prices, the amount due, and the VAT in it.
+  final int gross;
+  final int total;
+  final int vat;
   const OrderRow({
     required this.id,
     required this.number,
@@ -409,6 +482,9 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     required this.orderType,
     this.tableId,
     required this.vatStatus,
+    required this.gross,
+    required this.total,
+    required this.vat,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -441,6 +517,9 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       map['table_id'] = Variable<String>(tableId);
     }
     map['vat_status'] = Variable<String>(vatStatus);
+    map['gross'] = Variable<int>(gross);
+    map['total'] = Variable<int>(total);
+    map['vat'] = Variable<int>(vat);
     return map;
   }
 
@@ -479,6 +558,9 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
               ? const Value.absent()
               : Value(tableId),
       vatStatus: Value(vatStatus),
+      gross: Value(gross),
+      total: Value(total),
+      vat: Value(vat),
     );
   }
 
@@ -502,6 +584,9 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       orderType: serializer.fromJson<String>(json['orderType']),
       tableId: serializer.fromJson<String?>(json['tableId']),
       vatStatus: serializer.fromJson<String>(json['vatStatus']),
+      gross: serializer.fromJson<int>(json['gross']),
+      total: serializer.fromJson<int>(json['total']),
+      vat: serializer.fromJson<int>(json['vat']),
     );
   }
   @override
@@ -522,6 +607,9 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       'orderType': serializer.toJson<String>(orderType),
       'tableId': serializer.toJson<String?>(tableId),
       'vatStatus': serializer.toJson<String>(vatStatus),
+      'gross': serializer.toJson<int>(gross),
+      'total': serializer.toJson<int>(total),
+      'vat': serializer.toJson<int>(vat),
     };
   }
 
@@ -540,6 +628,9 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     String? orderType,
     Value<String?> tableId = const Value.absent(),
     String? vatStatus,
+    int? gross,
+    int? total,
+    int? vat,
   }) => OrderRow(
     id: id ?? this.id,
     number: number ?? this.number,
@@ -555,6 +646,9 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     orderType: orderType ?? this.orderType,
     tableId: tableId.present ? tableId.value : this.tableId,
     vatStatus: vatStatus ?? this.vatStatus,
+    gross: gross ?? this.gross,
+    total: total ?? this.total,
+    vat: vat ?? this.vat,
   );
   OrderRow copyWithCompanion(OrdersCompanion data) {
     return OrderRow(
@@ -580,6 +674,9 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
       orderType: data.orderType.present ? data.orderType.value : this.orderType,
       tableId: data.tableId.present ? data.tableId.value : this.tableId,
       vatStatus: data.vatStatus.present ? data.vatStatus.value : this.vatStatus,
+      gross: data.gross.present ? data.gross.value : this.gross,
+      total: data.total.present ? data.total.value : this.total,
+      vat: data.vat.present ? data.vat.value : this.vat,
     );
   }
 
@@ -599,7 +696,10 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
           ..write('prepAt: $prepAt, ')
           ..write('orderType: $orderType, ')
           ..write('tableId: $tableId, ')
-          ..write('vatStatus: $vatStatus')
+          ..write('vatStatus: $vatStatus, ')
+          ..write('gross: $gross, ')
+          ..write('total: $total, ')
+          ..write('vat: $vat')
           ..write(')'))
         .toString();
   }
@@ -620,6 +720,9 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
     orderType,
     tableId,
     vatStatus,
+    gross,
+    total,
+    vat,
   );
   @override
   bool operator ==(Object other) =>
@@ -638,7 +741,10 @@ class OrderRow extends DataClass implements Insertable<OrderRow> {
           other.prepAt == this.prepAt &&
           other.orderType == this.orderType &&
           other.tableId == this.tableId &&
-          other.vatStatus == this.vatStatus);
+          other.vatStatus == this.vatStatus &&
+          other.gross == this.gross &&
+          other.total == this.total &&
+          other.vat == this.vat);
 }
 
 class OrdersCompanion extends UpdateCompanion<OrderRow> {
@@ -656,6 +762,9 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
   final Value<String> orderType;
   final Value<String?> tableId;
   final Value<String> vatStatus;
+  final Value<int> gross;
+  final Value<int> total;
+  final Value<int> vat;
   final Value<int> rowid;
   const OrdersCompanion({
     this.id = const Value.absent(),
@@ -672,6 +781,9 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     this.orderType = const Value.absent(),
     this.tableId = const Value.absent(),
     this.vatStatus = const Value.absent(),
+    this.gross = const Value.absent(),
+    this.total = const Value.absent(),
+    this.vat = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   OrdersCompanion.insert({
@@ -689,6 +801,9 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     this.orderType = const Value.absent(),
     this.tableId = const Value.absent(),
     this.vatStatus = const Value.absent(),
+    this.gross = const Value.absent(),
+    this.total = const Value.absent(),
+    this.vat = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        number = Value(number),
@@ -709,6 +824,9 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     Expression<String>? orderType,
     Expression<String>? tableId,
     Expression<String>? vatStatus,
+    Expression<int>? gross,
+    Expression<int>? total,
+    Expression<int>? vat,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -726,6 +844,9 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
       if (orderType != null) 'order_type': orderType,
       if (tableId != null) 'table_id': tableId,
       if (vatStatus != null) 'vat_status': vatStatus,
+      if (gross != null) 'gross': gross,
+      if (total != null) 'total': total,
+      if (vat != null) 'vat': vat,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -745,6 +866,9 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     Value<String>? orderType,
     Value<String?>? tableId,
     Value<String>? vatStatus,
+    Value<int>? gross,
+    Value<int>? total,
+    Value<int>? vat,
     Value<int>? rowid,
   }) {
     return OrdersCompanion(
@@ -762,6 +886,9 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
       orderType: orderType ?? this.orderType,
       tableId: tableId ?? this.tableId,
       vatStatus: vatStatus ?? this.vatStatus,
+      gross: gross ?? this.gross,
+      total: total ?? this.total,
+      vat: vat ?? this.vat,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -811,6 +938,15 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
     if (vatStatus.present) {
       map['vat_status'] = Variable<String>(vatStatus.value);
     }
+    if (gross.present) {
+      map['gross'] = Variable<int>(gross.value);
+    }
+    if (total.present) {
+      map['total'] = Variable<int>(total.value);
+    }
+    if (vat.present) {
+      map['vat'] = Variable<int>(vat.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -834,6 +970,9 @@ class OrdersCompanion extends UpdateCompanion<OrderRow> {
           ..write('orderType: $orderType, ')
           ..write('tableId: $tableId, ')
           ..write('vatStatus: $vatStatus, ')
+          ..write('gross: $gross, ')
+          ..write('total: $total, ')
+          ..write('vat: $vat, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -970,6 +1109,16 @@ class $OrderLinesTable extends OrderLines
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _netMeta = const VerificationMeta('net');
+  @override
+  late final GeneratedColumn<int> net = GeneratedColumn<int>(
+    'net',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   @override
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
@@ -992,6 +1141,7 @@ class $OrderLinesTable extends OrderLines
     variantName,
     variantPrice,
     quantity,
+    net,
     note,
   ];
   @override
@@ -1095,6 +1245,12 @@ class $OrderLinesTable extends OrderLines
     } else if (isInserting) {
       context.missing(_quantityMeta);
     }
+    if (data.containsKey('net')) {
+      context.handle(
+        _netMeta,
+        net.isAcceptableOrUnknown(data['net']!, _netMeta),
+      );
+    }
     if (data.containsKey('note')) {
       context.handle(
         _noteMeta,
@@ -1165,6 +1321,11 @@ class $OrderLinesTable extends OrderLines
             DriftSqlType.int,
             data['${effectivePrefix}quantity'],
           )!,
+      net:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}net'],
+          )!,
       note: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}note'],
@@ -1190,6 +1351,9 @@ class OrderLineRow extends DataClass implements Insertable<OrderLineRow> {
   final String variantName;
   final int variantPrice;
   final int quantity;
+
+  /// The line's share of the order's total (added in schema 12).
+  final int net;
   final String? note;
   const OrderLineRow({
     required this.id,
@@ -1203,6 +1367,7 @@ class OrderLineRow extends DataClass implements Insertable<OrderLineRow> {
     required this.variantName,
     required this.variantPrice,
     required this.quantity,
+    required this.net,
     this.note,
   });
   @override
@@ -1219,6 +1384,7 @@ class OrderLineRow extends DataClass implements Insertable<OrderLineRow> {
     map['variant_name'] = Variable<String>(variantName);
     map['variant_price'] = Variable<int>(variantPrice);
     map['quantity'] = Variable<int>(quantity);
+    map['net'] = Variable<int>(net);
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
@@ -1238,6 +1404,7 @@ class OrderLineRow extends DataClass implements Insertable<OrderLineRow> {
       variantName: Value(variantName),
       variantPrice: Value(variantPrice),
       quantity: Value(quantity),
+      net: Value(net),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
     );
   }
@@ -1259,6 +1426,7 @@ class OrderLineRow extends DataClass implements Insertable<OrderLineRow> {
       variantName: serializer.fromJson<String>(json['variantName']),
       variantPrice: serializer.fromJson<int>(json['variantPrice']),
       quantity: serializer.fromJson<int>(json['quantity']),
+      net: serializer.fromJson<int>(json['net']),
       note: serializer.fromJson<String?>(json['note']),
     );
   }
@@ -1277,6 +1445,7 @@ class OrderLineRow extends DataClass implements Insertable<OrderLineRow> {
       'variantName': serializer.toJson<String>(variantName),
       'variantPrice': serializer.toJson<int>(variantPrice),
       'quantity': serializer.toJson<int>(quantity),
+      'net': serializer.toJson<int>(net),
       'note': serializer.toJson<String?>(note),
     };
   }
@@ -1293,6 +1462,7 @@ class OrderLineRow extends DataClass implements Insertable<OrderLineRow> {
     String? variantName,
     int? variantPrice,
     int? quantity,
+    int? net,
     Value<String?> note = const Value.absent(),
   }) => OrderLineRow(
     id: id ?? this.id,
@@ -1306,6 +1476,7 @@ class OrderLineRow extends DataClass implements Insertable<OrderLineRow> {
     variantName: variantName ?? this.variantName,
     variantPrice: variantPrice ?? this.variantPrice,
     quantity: quantity ?? this.quantity,
+    net: net ?? this.net,
     note: note.present ? note.value : this.note,
   );
   OrderLineRow copyWithCompanion(OrderLinesCompanion data) {
@@ -1326,6 +1497,7 @@ class OrderLineRow extends DataClass implements Insertable<OrderLineRow> {
               ? data.variantPrice.value
               : this.variantPrice,
       quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      net: data.net.present ? data.net.value : this.net,
       note: data.note.present ? data.note.value : this.note,
     );
   }
@@ -1344,6 +1516,7 @@ class OrderLineRow extends DataClass implements Insertable<OrderLineRow> {
           ..write('variantName: $variantName, ')
           ..write('variantPrice: $variantPrice, ')
           ..write('quantity: $quantity, ')
+          ..write('net: $net, ')
           ..write('note: $note')
           ..write(')'))
         .toString();
@@ -1362,6 +1535,7 @@ class OrderLineRow extends DataClass implements Insertable<OrderLineRow> {
     variantName,
     variantPrice,
     quantity,
+    net,
     note,
   );
   @override
@@ -1379,6 +1553,7 @@ class OrderLineRow extends DataClass implements Insertable<OrderLineRow> {
           other.variantName == this.variantName &&
           other.variantPrice == this.variantPrice &&
           other.quantity == this.quantity &&
+          other.net == this.net &&
           other.note == this.note);
 }
 
@@ -1394,6 +1569,7 @@ class OrderLinesCompanion extends UpdateCompanion<OrderLineRow> {
   final Value<String> variantName;
   final Value<int> variantPrice;
   final Value<int> quantity;
+  final Value<int> net;
   final Value<String?> note;
   const OrderLinesCompanion({
     this.id = const Value.absent(),
@@ -1407,6 +1583,7 @@ class OrderLinesCompanion extends UpdateCompanion<OrderLineRow> {
     this.variantName = const Value.absent(),
     this.variantPrice = const Value.absent(),
     this.quantity = const Value.absent(),
+    this.net = const Value.absent(),
     this.note = const Value.absent(),
   });
   OrderLinesCompanion.insert({
@@ -1421,6 +1598,7 @@ class OrderLinesCompanion extends UpdateCompanion<OrderLineRow> {
     required String variantName,
     required int variantPrice,
     required int quantity,
+    this.net = const Value.absent(),
     this.note = const Value.absent(),
   }) : orderId = Value(orderId),
        position = Value(position),
@@ -1444,6 +1622,7 @@ class OrderLinesCompanion extends UpdateCompanion<OrderLineRow> {
     Expression<String>? variantName,
     Expression<int>? variantPrice,
     Expression<int>? quantity,
+    Expression<int>? net,
     Expression<String>? note,
   }) {
     return RawValuesInsertable({
@@ -1458,6 +1637,7 @@ class OrderLinesCompanion extends UpdateCompanion<OrderLineRow> {
       if (variantName != null) 'variant_name': variantName,
       if (variantPrice != null) 'variant_price': variantPrice,
       if (quantity != null) 'quantity': quantity,
+      if (net != null) 'net': net,
       if (note != null) 'note': note,
     });
   }
@@ -1474,6 +1654,7 @@ class OrderLinesCompanion extends UpdateCompanion<OrderLineRow> {
     Value<String>? variantName,
     Value<int>? variantPrice,
     Value<int>? quantity,
+    Value<int>? net,
     Value<String?>? note,
   }) {
     return OrderLinesCompanion(
@@ -1488,6 +1669,7 @@ class OrderLinesCompanion extends UpdateCompanion<OrderLineRow> {
       variantName: variantName ?? this.variantName,
       variantPrice: variantPrice ?? this.variantPrice,
       quantity: quantity ?? this.quantity,
+      net: net ?? this.net,
       note: note ?? this.note,
     );
   }
@@ -1528,6 +1710,9 @@ class OrderLinesCompanion extends UpdateCompanion<OrderLineRow> {
     if (quantity.present) {
       map['quantity'] = Variable<int>(quantity.value);
     }
+    if (net.present) {
+      map['net'] = Variable<int>(net.value);
+    }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
@@ -1548,6 +1733,7 @@ class OrderLinesCompanion extends UpdateCompanion<OrderLineRow> {
           ..write('variantName: $variantName, ')
           ..write('variantPrice: $variantPrice, ')
           ..write('quantity: $quantity, ')
+          ..write('net: $net, ')
           ..write('note: $note')
           ..write(')'))
         .toString();
@@ -8641,6 +8827,78 @@ abstract class _$PosDatabase extends GeneratedDatabase {
   late final $RefundsTable refunds = $RefundsTable(this);
   late final $BusinessDaysTable businessDays = $BusinessDaysTable(this);
   late final $AppStateTable appState = $AppStateTable(this);
+  late final Index ordersByDate = Index(
+    'orders_by_date',
+    'CREATE INDEX orders_by_date ON orders (business_date, number)',
+  );
+  late final Index ordersByTime = Index(
+    'orders_by_time',
+    'CREATE INDEX orders_by_time ON orders (created_at)',
+  );
+  late final Index ordersByTable = Index(
+    'orders_by_table',
+    'CREATE INDEX orders_by_table ON orders (table_id)',
+  );
+  late final Index ordersPayLater = Index(
+    'orders_pay_later',
+    'CREATE INDEX orders_pay_later ON orders (pay_later)',
+  );
+  late final Index linesByOrder = Index(
+    'lines_by_order',
+    'CREATE INDEX lines_by_order ON order_lines (order_id)',
+  );
+  late final Index modifiersByLine = Index(
+    'modifiers_by_line',
+    'CREATE INDEX modifiers_by_line ON line_modifiers (line_id)',
+  );
+  late final Index paymentsByOrder = Index(
+    'payments_by_order',
+    'CREATE INDEX payments_by_order ON payments (order_id)',
+  );
+  late final Index paymentsByTime = Index(
+    'payments_by_time',
+    'CREATE INDEX payments_by_time ON payments (JULIANDAY(at))',
+  );
+  late final Index photosByPayment = Index(
+    'photos_by_payment',
+    'CREATE INDEX photos_by_payment ON payment_photos (payment_id)',
+  );
+  late final Index receiptsByNumber = Index(
+    'receipts_by_number',
+    'CREATE INDEX receipts_by_number ON receipt_numbers (number)',
+  );
+  late final Index receiptsByTime = Index(
+    'receipts_by_time',
+    'CREATE INDEX receipts_by_time ON receipt_numbers (recorded_at)',
+  );
+  late final Index holdersByOrder = Index(
+    'holders_by_order',
+    'CREATE INDEX holders_by_order ON discount_holders (order_id)',
+  );
+  late final Index logByTime = Index(
+    'log_by_time',
+    'CREATE INDEX log_by_time ON audit_log (JULIANDAY(at))',
+  );
+  late final Index sessionsByTable = Index(
+    'sessions_by_table',
+    'CREATE INDEX sessions_by_table ON table_sessions (table_id)',
+  );
+  late final Index expensesByTime = Index(
+    'expenses_by_time',
+    'CREATE INDEX expenses_by_time ON expenses (JULIANDAY(at))',
+  );
+  late final Index movementsByTime = Index(
+    'movements_by_time',
+    'CREATE INDEX movements_by_time ON cash_movements (JULIANDAY(at))',
+  );
+  late final Index refundsByOrder = Index(
+    'refunds_by_order',
+    'CREATE INDEX refunds_by_order ON refunds (order_id)',
+  );
+  late final Index refundsByTime = Index(
+    'refunds_by_time',
+    'CREATE INDEX refunds_by_time ON refunds (JULIANDAY(at))',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8666,6 +8924,24 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     refunds,
     businessDays,
     appState,
+    ordersByDate,
+    ordersByTime,
+    ordersByTable,
+    ordersPayLater,
+    linesByOrder,
+    modifiersByLine,
+    paymentsByOrder,
+    paymentsByTime,
+    photosByPayment,
+    receiptsByNumber,
+    receiptsByTime,
+    holdersByOrder,
+    logByTime,
+    sessionsByTable,
+    expensesByTime,
+    movementsByTime,
+    refundsByOrder,
+    refundsByTime,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -8733,6 +9009,9 @@ typedef $$OrdersTableCreateCompanionBuilder =
       Value<String> orderType,
       Value<String?> tableId,
       Value<String> vatStatus,
+      Value<int> gross,
+      Value<int> total,
+      Value<int> vat,
       Value<int> rowid,
     });
 typedef $$OrdersTableUpdateCompanionBuilder =
@@ -8751,6 +9030,9 @@ typedef $$OrdersTableUpdateCompanionBuilder =
       Value<String> orderType,
       Value<String?> tableId,
       Value<String> vatStatus,
+      Value<int> gross,
+      Value<int> total,
+      Value<int> vat,
       Value<int> rowid,
     });
 
@@ -8946,6 +9228,21 @@ class $$OrdersTableFilterComposer
 
   ColumnFilters<String> get vatStatus => $composableBuilder(
     column: $table.vatStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get gross => $composableBuilder(
+    column: $table.gross,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get total => $composableBuilder(
+    column: $table.total,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get vat => $composableBuilder(
+    column: $table.vat,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9178,6 +9475,21 @@ class $$OrdersTableOrderingComposer
     column: $table.vatStatus,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get gross => $composableBuilder(
+    column: $table.gross,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get total => $composableBuilder(
+    column: $table.total,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get vat => $composableBuilder(
+    column: $table.vat,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$OrdersTableAnnotationComposer
@@ -9238,6 +9550,15 @@ class $$OrdersTableAnnotationComposer
 
   GeneratedColumn<String> get vatStatus =>
       $composableBuilder(column: $table.vatStatus, builder: (column) => column);
+
+  GeneratedColumn<int> get gross =>
+      $composableBuilder(column: $table.gross, builder: (column) => column);
+
+  GeneratedColumn<int> get total =>
+      $composableBuilder(column: $table.total, builder: (column) => column);
+
+  GeneratedColumn<int> get vat =>
+      $composableBuilder(column: $table.vat, builder: (column) => column);
 
   Expression<T> orderLinesRefs<T extends Object>(
     Expression<T> Function($$OrderLinesTableAnnotationComposer a) f,
@@ -9439,6 +9760,9 @@ class $$OrdersTableTableManager
                 Value<String> orderType = const Value.absent(),
                 Value<String?> tableId = const Value.absent(),
                 Value<String> vatStatus = const Value.absent(),
+                Value<int> gross = const Value.absent(),
+                Value<int> total = const Value.absent(),
+                Value<int> vat = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion(
                 id: id,
@@ -9455,6 +9779,9 @@ class $$OrdersTableTableManager
                 orderType: orderType,
                 tableId: tableId,
                 vatStatus: vatStatus,
+                gross: gross,
+                total: total,
+                vat: vat,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9473,6 +9800,9 @@ class $$OrdersTableTableManager
                 Value<String> orderType = const Value.absent(),
                 Value<String?> tableId = const Value.absent(),
                 Value<String> vatStatus = const Value.absent(),
+                Value<int> gross = const Value.absent(),
+                Value<int> total = const Value.absent(),
+                Value<int> vat = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion.insert(
                 id: id,
@@ -9489,6 +9819,9 @@ class $$OrdersTableTableManager
                 orderType: orderType,
                 tableId: tableId,
                 vatStatus: vatStatus,
+                gross: gross,
+                total: total,
+                vat: vat,
                 rowid: rowid,
               ),
           withReferenceMapper:
@@ -9690,6 +10023,7 @@ typedef $$OrderLinesTableCreateCompanionBuilder =
       required String variantName,
       required int variantPrice,
       required int quantity,
+      Value<int> net,
       Value<String?> note,
     });
 typedef $$OrderLinesTableUpdateCompanionBuilder =
@@ -9705,6 +10039,7 @@ typedef $$OrderLinesTableUpdateCompanionBuilder =
       Value<String> variantName,
       Value<int> variantPrice,
       Value<int> quantity,
+      Value<int> net,
       Value<String?> note,
     });
 
@@ -9804,6 +10139,11 @@ class $$OrderLinesTableFilterComposer
 
   ColumnFilters<int> get quantity => $composableBuilder(
     column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get net => $composableBuilder(
+    column: $table.net,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9920,6 +10260,11 @@ class $$OrderLinesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get net => $composableBuilder(
+    column: $table.net,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get note => $composableBuilder(
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
@@ -9993,6 +10338,9 @@ class $$OrderLinesTableAnnotationComposer
 
   GeneratedColumn<int> get quantity =>
       $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<int> get net =>
+      $composableBuilder(column: $table.net, builder: (column) => column);
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
@@ -10085,6 +10433,7 @@ class $$OrderLinesTableTableManager
                 Value<String> variantName = const Value.absent(),
                 Value<int> variantPrice = const Value.absent(),
                 Value<int> quantity = const Value.absent(),
+                Value<int> net = const Value.absent(),
                 Value<String?> note = const Value.absent(),
               }) => OrderLinesCompanion(
                 id: id,
@@ -10098,6 +10447,7 @@ class $$OrderLinesTableTableManager
                 variantName: variantName,
                 variantPrice: variantPrice,
                 quantity: quantity,
+                net: net,
                 note: note,
               ),
           createCompanionCallback:
@@ -10113,6 +10463,7 @@ class $$OrderLinesTableTableManager
                 required String variantName,
                 required int variantPrice,
                 required int quantity,
+                Value<int> net = const Value.absent(),
                 Value<String?> note = const Value.absent(),
               }) => OrderLinesCompanion.insert(
                 id: id,
@@ -10126,6 +10477,7 @@ class $$OrderLinesTableTableManager
                 variantName: variantName,
                 variantPrice: variantPrice,
                 quantity: quantity,
+                net: net,
                 note: note,
               ),
           withReferenceMapper:

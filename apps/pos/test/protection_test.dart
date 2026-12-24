@@ -199,10 +199,20 @@ void main() {
 
     test('is copied before an update changes it', () async {
       await plainDatabase();
-      final raw = sql.sqlite3.open(file().path)
-        ..execute('DROP TABLE app_state')
-        ..execute('ALTER TABLE order_discounts DROP COLUMN rule_version')
-        ..execute('PRAGMA user_version = 10');
+      // As schema 11 left it: no indexes and no stored totals.
+      final raw = sql.sqlite3.open(file().path);
+      for (final r in raw.select(
+        "SELECT name FROM sqlite_master WHERE type = 'index' "
+        'AND sql IS NOT NULL',
+      )) {
+        raw.execute('DROP INDEX ${r['name']}');
+      }
+      for (final c in ['gross', 'total', 'vat']) {
+        raw.execute('ALTER TABLE orders DROP COLUMN $c');
+      }
+      raw
+        ..execute('ALTER TABLE order_lines DROP COLUMN net')
+        ..execute('PRAGMA user_version = 11');
       raw.close();
       final store = await openStore(
         temp,
@@ -211,9 +221,9 @@ void main() {
       expect(await store.db.day(day), isNotNull);
       await store.db.close();
       final copy = sql.sqlite3.open(
-        '${temp.path}/before_upgrades/schema-0010.sqlite',
+        '${temp.path}/before_upgrades/schema-0011.sqlite',
       );
-      expect(copy.userVersion, 10);
+      expect(copy.userVersion, 11);
       copy.close();
     });
 

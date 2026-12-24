@@ -3,7 +3,14 @@ import 'package:drift/drift.dart';
 /// All money columns hold whole centavos. Names and prices are copied onto
 /// each order when it is made, so editing the menu later never changes
 /// past sales or receipts.
+///
+/// Times are stored as text with their time zone, and Drift compares them
+/// through JULIANDAY, so the indexes used for periods are on that.
 
+@TableIndex(name: 'orders_by_date', columns: {#businessDate, #number})
+@TableIndex(name: 'orders_by_time', columns: {#createdAt})
+@TableIndex(name: 'orders_by_table', columns: {#tableId})
+@TableIndex(name: 'orders_pay_later', columns: {#payLater})
 @DataClassName('OrderRow')
 class Orders extends Table {
   TextColumn get id => text()();
@@ -37,10 +44,18 @@ class Orders extends Table {
   TextColumn get vatStatus =>
       text().withDefault(const Constant('vatRegistered'))();
 
+  /// What was charged, kept so reports can be added up by the database and
+  /// later rule changes never touch past sales (added in schema 12): menu
+  /// prices, the amount due, and the VAT in it.
+  IntColumn get gross => integer().withDefault(const Constant(0))();
+  IntColumn get total => integer().withDefault(const Constant(0))();
+  IntColumn get vat => integer().withDefault(const Constant(0))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
 
+@TableIndex(name: 'lines_by_order', columns: {#orderId})
 @DataClassName('OrderLineRow')
 class OrderLines extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -55,9 +70,13 @@ class OrderLines extends Table {
   TextColumn get variantName => text()();
   IntColumn get variantPrice => integer()();
   IntColumn get quantity => integer()();
+
+  /// The line's share of the order's total (added in schema 12).
+  IntColumn get net => integer().withDefault(const Constant(0))();
   TextColumn get note => text().nullable()();
 }
 
+@TableIndex(name: 'modifiers_by_line', columns: {#lineId})
 @DataClassName('LineModifierRow')
 class LineModifiers extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -69,6 +88,8 @@ class LineModifiers extends Table {
   IntColumn get price => integer()();
 }
 
+@TableIndex(name: 'payments_by_order', columns: {#orderId})
+@TableIndex.sql('CREATE INDEX payments_by_time ON payments (JULIANDAY("at"))')
 @DataClassName('PaymentRow')
 class Payments extends Table {
   TextColumn get id => text()();
@@ -91,6 +112,7 @@ class Payments extends Table {
 /// A photo of the customer's payment receipt (GCash, Maya, bank slip),
 /// kept as an image file in the app's own folder. Only the file name is
 /// stored, so a restored backup finds its photos wherever the folder is.
+@TableIndex(name: 'photos_by_payment', columns: {#paymentId})
 @DataClassName('PaymentPhotoRow')
 class PaymentPhotos extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -102,6 +124,8 @@ class PaymentPhotos extends Table {
 
 /// The number of the handwritten receipt written for an order, as printed
 /// in the café's booklet. Not unique: a new booklet may start over.
+@TableIndex(name: 'receipts_by_number', columns: {#number})
+@TableIndex(name: 'receipts_by_time', columns: {#recordedAt})
 @DataClassName('ReceiptNumberRow')
 class ReceiptNumbers extends Table {
   TextColumn get orderId =>
@@ -156,6 +180,7 @@ class OrderDiscounts extends Table {
 }
 
 /// The IDs behind a statutory discount, kept for the BIR.
+@TableIndex(name: 'holders_by_order', columns: {#orderId})
 @DataClassName('DiscountHolderRow')
 class DiscountHolders extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -167,6 +192,9 @@ class DiscountHolders extends Table {
   TextColumn get name => text()();
 }
 
+@TableIndex.sql(
+  'CREATE INDEX movements_by_time ON cash_movements (JULIANDAY("at"))',
+)
 @DataClassName('CashMovementRow')
 class CashMovements extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -176,6 +204,8 @@ class CashMovements extends Table {
   TextColumn get reason => text()();
 }
 
+@TableIndex(name: 'refunds_by_order', columns: {#orderId})
+@TableIndex.sql('CREATE INDEX refunds_by_time ON refunds (JULIANDAY("at"))')
 @DataClassName('RefundRow')
 class Refunds extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -205,6 +235,7 @@ class CafeTables extends Table {
 }
 
 /// Guests seated at a table, until it is cleared.
+@TableIndex(name: 'sessions_by_table', columns: {#tableId})
 @DataClassName('TableSessionRow')
 class TableSessions extends Table {
   TextColumn get id => text()();
@@ -259,6 +290,7 @@ class PaymentQrs extends Table {
   Set<Column> get primaryKey => {methodId};
 }
 
+@TableIndex.sql('CREATE INDEX expenses_by_time ON expenses (JULIANDAY("at"))')
 @DataClassName('ExpenseRow')
 class Expenses extends Table {
   TextColumn get id => text()();
@@ -274,6 +306,7 @@ class Expenses extends Table {
 }
 
 /// The activity log: sensitive actions, only ever added to.
+@TableIndex.sql('CREATE INDEX log_by_time ON audit_log (JULIANDAY("at"))')
 @DataClassName('AuditRow')
 class AuditLog extends Table {
   IntColumn get id => integer().autoIncrement()();

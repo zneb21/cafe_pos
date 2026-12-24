@@ -26,6 +26,24 @@ const oat = Modifier(id: 'oat-milk', name: 'Oat milk', price: Money.pesos(50));
 DateTime t(int day, int hour, [int minute = 0]) =>
     DateTime(2026, 12, day, hour, minute);
 
+/// Takes a database made by today's code back to schema 11.
+Future<void> _backTo11(PosDatabase db) async {
+  final indexes =
+      await db
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'index' "
+            'AND sql IS NOT NULL',
+          )
+          .get();
+  for (final i in indexes) {
+    await db.customStatement('DROP INDEX ${i.read<String>('name')}');
+  }
+  for (final c in ['gross', 'total', 'vat']) {
+    await db.customStatement('ALTER TABLE orders DROP COLUMN $c');
+  }
+  await db.customStatement('ALTER TABLE order_lines DROP COLUMN net');
+}
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late PosDatabase db;
@@ -703,6 +721,7 @@ void main() {
         at: t(11, 11),
       ),
     );
+    await _backTo11(old);
     await old.customStatement('DROP TABLE app_state');
     await old.customStatement('DROP TABLE expenses');
     await old.customStatement('DROP TABLE payment_qrs');
@@ -774,6 +793,7 @@ void main() {
 
     final old = PosDatabase(NativeDatabase(file));
     await old.saveOrder(athlete('before'));
+    await _backTo11(old);
     await old.customStatement('DROP TABLE app_state');
     await old.customStatement(
       'ALTER TABLE order_discounts DROP COLUMN rule_version',
@@ -784,6 +804,9 @@ void main() {
     final db = PosDatabase(NativeDatabase(file));
     addTearDown(db.close);
     expect((await db.order('before'))!.total, const Money.pesos(800));
+    // The amounts charged were worked out for the older orders too.
+    final day = DateTime(2026, 12, 11);
+    expect((await db.report(day, day)).sales, const Money.pesos(800));
     await db.saveOrder(athlete('after'));
     expect((await db.order('after'))!.total, const Money.pesos(896));
   });
