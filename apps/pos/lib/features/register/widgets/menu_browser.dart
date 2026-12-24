@@ -306,11 +306,11 @@ class _ItemRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = NahumLook.of(context);
     final text = Theme.of(context).textTheme;
-    final note = item.soldOut
-        ? 'Sold out'
-        : item.comingSoon
+    final note = item.comingSoon
         ? 'Coming soon'
-        : null;
+        : item.canSell
+        ? null
+        : 'Sold out';
     final wide = cell > 60;
     final style = text.titleMedium!.copyWith(
       fontSize: wide ? 18 : null,
@@ -318,7 +318,7 @@ class _ItemRow extends StatelessWidget {
           ? look.boardInk
           : look.boardInk.withValues(alpha: 0.7),
       height: 1.25,
-      decoration: item.soldOut ? TextDecoration.lineThrough : null,
+      decoration: note == 'Sold out' ? TextDecoration.lineThrough : null,
     );
 
     final prices = <Widget>[
@@ -444,9 +444,9 @@ class _Price extends ConsumerWidget {
     return SizedBox(
       width: width,
       child: Pressable(
-        onTap: onTap,
+        onTap: variant.soldOut ? null : onTap,
         semanticLabel: [
-          'Add ${item.name}',
+          '${variant.soldOut ? 'Sold out:' : 'Add'} ${item.name}',
           if (item.variants.length > 1) variant.name,
           variant.price.format(),
           if (count > 0) '$count on the order',
@@ -485,7 +485,7 @@ class _Price extends ConsumerWidget {
                       ),
                     FittedBox(
                       child: Text(
-                        variant.price.formatShort(),
+                        variant.soldOut ? 'Out' : variant.price.formatShort(),
                         style: text.titleMedium!.tabular.copyWith(
                           fontSize: width > 60 ? 18 : null,
                           color: look.priceInk,
