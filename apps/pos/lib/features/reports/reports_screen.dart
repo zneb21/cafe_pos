@@ -30,10 +30,10 @@ class ReportsScreen extends ConsumerWidget {
           if (report.value != null)
             Padding(
               padding: const EdgeInsets.only(right: NahumSpace.sm),
-              child: TextButton.icon(
+              child: BarAction(
                 onPressed: () => _export(context, ref, report.value!, range),
-                icon: const Icon(Icons.download_outlined),
-                label: const Text('Save as spreadsheet'),
+                icon: Icons.download_outlined,
+                label: 'Save as spreadsheet',
               ),
             ),
         ],
@@ -559,7 +559,7 @@ class _Bars extends StatelessWidget {
               child: Row(
                 children: [
                   SizedBox(
-                    width: 104,
+                    width: 132,
                     child: Text(
                       e.label,
                       style: text.bodyMedium,
@@ -589,7 +589,7 @@ class _Bars extends StatelessWidget {
                     ),
                   ),
                   SizedBox(
-                    width: 104,
+                    width: 132,
                     child: Text(
                       e.value.format(),
                       textAlign: TextAlign.right,

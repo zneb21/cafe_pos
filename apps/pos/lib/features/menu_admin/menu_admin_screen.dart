@@ -28,19 +28,19 @@ class MenuAdminScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Menu'),
         actions: [
-          TextButton.icon(
+          BarAction(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => const AddonGroupsScreen(),
               ),
             ),
-            icon: const Icon(Icons.tune),
-            label: const Text('Add-ons'),
+            icon: Icons.tune,
+            label: 'Add-ons',
           ),
-          TextButton.icon(
+          BarAction(
             onPressed: () => editCategory(context, ref, null),
-            icon: const Icon(Icons.create_new_folder_outlined),
-            label: const Text('Add category'),
+            icon: Icons.create_new_folder_outlined,
+            label: 'Add category',
           ),
           const SizedBox(width: NahumSpace.sm),
         ],

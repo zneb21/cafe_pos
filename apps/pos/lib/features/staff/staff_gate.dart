@@ -112,12 +112,7 @@ class _Panel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Image.asset(
-                'assets/images/nahumlogo.webp',
-                package: NahumFonts.package,
-                height: 72,
-                semanticLabel: 'Café Nahum',
-              ),
+              const NahumLogo(height: 72),
               const SizedBox(height: NahumSpace.lg),
               ...children,
             ],

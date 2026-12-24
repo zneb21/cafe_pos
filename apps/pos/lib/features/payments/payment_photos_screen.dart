@@ -136,33 +136,12 @@ class _EmptyGallery extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(NahumSpace.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.photo_library_outlined,
-              size: 48,
-              color: scheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: NahumSpace.md),
-            Text('No payment photos here', style: text.titleLarge),
-            const SizedBox(height: NahumSpace.sm),
-            Text(
-              filtered
-                  ? 'Try another method or day.'
-                  : 'When a customer pays online, tap "Take receipt photo" '
-                        'on the payment screen.',
-              style: text.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
+    return EmptyNote(
+      title: 'No payment photos here',
+      body: filtered
+          ? 'Try another method or day.'
+          : 'When a customer pays online, tap "Take receipt photo" '
+                'on the payment screen.',
     );
   }
 }

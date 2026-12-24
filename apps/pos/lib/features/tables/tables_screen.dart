@@ -73,34 +73,22 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
         ),
         data: (all) {
           if (all.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(NahumSpace.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      canEdit
-                          ? 'No tables yet. Add them to the floor plan.'
-                          : 'No tables yet. Ask the owner or a manager '
-                                'to set up the floor plan.',
-                      textAlign: TextAlign.center,
-                      style: text.bodyLarge,
-                    ),
-                    if (canEdit) ...[
-                      const SizedBox(height: NahumSpace.md),
-                      FilledButton(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const FloorPlanScreen(),
-                          ),
+            return EmptyNote(
+              title: 'No tables yet',
+              body: canEdit
+                  ? 'Draw the café once, then see who is seated and for how '
+                        'long.'
+                  : 'Ask the owner or a manager to set up the floor plan.',
+              action: canEdit
+                  ? FilledButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const FloorPlanScreen(),
                         ),
-                        child: const Text('Set up the floor plan'),
                       ),
-                    ],
-                  ],
-                ),
-              ),
+                      child: const Text('Set up the floor plan'),
+                    )
+                  : null,
             );
           }
           final seated = all.where((s) => !s.isFree).length;
@@ -269,9 +257,7 @@ class _TableTile extends StatelessWidget {
                   else if (!s.belowMinimum.isZero)
                     Text(
                       '${s.belowMinimum.format()} to minimum',
-                      style: text.bodySmall!.copyWith(
-                        color: NahumColors.orangeText,
-                      ),
+                      style: text.bodySmall!.copyWith(color: scheme.tertiary),
                     ),
                 ],
               ],

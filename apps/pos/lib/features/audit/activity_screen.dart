@@ -43,15 +43,11 @@ class ActivityScreen extends ConsumerWidget {
                     onRetry: () => ref.invalidate(activityLogProvider),
                   ),
                   data: (entries) => entries.isEmpty
-                      ? const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(NahumSpace.lg),
-                            child: Text(
-                              'Nothing to show. Voids, refunds, discounts '
-                              'and wrong PINs appear here.',
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
+                      ? const EmptyNote(
+                          title: 'A quiet day',
+                          body:
+                              'Voids, refunds, discounts and wrong PINs '
+                              'appear here.',
                         )
                       : ListView.separated(
                           itemCount: entries.length,
