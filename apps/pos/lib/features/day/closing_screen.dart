@@ -12,6 +12,7 @@ import '../register/checkout.dart';
 import '../staff/staff_providers.dart';
 import '../unpaid/unpaid_screen.dart';
 import 'day_providers.dart';
+import '../../data/problem_log.dart';
 
 /// Closing the day, one calm step at a time: open tabs, online payments,
 /// a blind cash count, then the result.
@@ -75,10 +76,11 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
             note: note.isEmpty ? null : note,
           );
       _go(_Step.done);
-    } catch (e) {
+    } catch (e, s) {
+      ProblemLog.add(e, s);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('The day was not closed. Try again. ($e)')),
+        SnackBar(content: Text('The day was not closed. Try again.')),
       );
     } finally {
       if (mounted) setState(() => _saving = false);

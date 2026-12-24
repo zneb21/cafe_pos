@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 
 import '../../common/day_choice.dart';
 import '../../data/providers.dart';
 import '../staff/staff_providers.dart';
+import '../../data/problem_log.dart';
 
 final auditProvider = Provider<Audit>(Audit.new);
 
@@ -38,7 +38,7 @@ class Audit {
           );
       _ref.invalidate(activityLogProvider);
     } catch (e, s) {
-      debugPrint('Could not write to the activity log: $e\n$s');
+      ProblemLog.add(e, s);
     }
   }
 }

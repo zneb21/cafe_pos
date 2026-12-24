@@ -7,6 +7,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../data/providers.dart';
 import 'queue_providers.dart';
+import '../../common/problem.dart';
 
 /// The making queue: New → Making → Ready, with how long each has waited.
 class QueueScreen extends ConsumerStatefulWidget {
@@ -45,7 +46,12 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
       appBar: AppBar(title: const Text('Orders queue')),
       body: queue.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load the queue.\n$e')),
+        error: (e, s) => LoadProblem(
+          'Could not load the queue.',
+          error: e,
+          stack: s,
+          onRetry: () => ref.invalidate(prepQueueProvider),
+        ),
         data: (all) {
           bool atStation(OrderLine l) =>
               station == null || l.item.station == station;

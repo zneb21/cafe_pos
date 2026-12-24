@@ -9,6 +9,8 @@ import '../register/checkout.dart';
 import '../register/resume.dart';
 import '../register/widgets/pay_sheet.dart';
 import '../register/widgets/sale_done_dialog.dart';
+import '../../common/problem.dart';
+import '../../data/problem_log.dart';
 
 /// Orders saved to pay later, grouped by customer, oldest first.
 class UnpaidScreen extends ConsumerWidget {
@@ -23,7 +25,12 @@ class UnpaidScreen extends ConsumerWidget {
         data: (orders) =>
             orders.isEmpty ? const _AllPaid() : _UnpaidList(orders: orders),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load the orders.\n$e')),
+        error: (e, s) => LoadProblem(
+          'Could not load the orders.',
+          error: e,
+          stack: s,
+          onRetry: () => ref.invalidate(unpaidOrdersProvider),
+        ),
       ),
     );
   }
@@ -151,10 +158,11 @@ class _UnpaidOrderRow extends ConsumerWidget {
     final Sale sale;
     try {
       sale = await ref.read(checkoutProvider).settle(order, result);
-    } catch (e) {
+    } catch (e, s) {
+      ProblemLog.add(e, s);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('The payment was not saved. Try again. ($e)')),
+          SnackBar(content: Text('The payment was not saved. Try again.')),
         );
       }
       return;

@@ -8,6 +8,7 @@ import '../../common/format.dart';
 import '../history/order_detail_screen.dart';
 import '../staff/staff_providers.dart';
 import 'audit.dart';
+import '../../common/problem.dart';
 
 /// Voids, refunds, discounts and other sensitive actions, day by day.
 class ActivityScreen extends ConsumerWidget {
@@ -35,8 +36,12 @@ class ActivityScreen extends ConsumerWidget {
                 child: log.when(
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (e, _) =>
-                      Center(child: Text('Could not load the activity.\n$e')),
+                  error: (e, s) => LoadProblem(
+                    'Could not load the activity.',
+                    error: e,
+                    stack: s,
+                    onRetry: () => ref.invalidate(activityLogProvider),
+                  ),
                   data: (entries) => entries.isEmpty
                       ? const Center(
                           child: Padding(

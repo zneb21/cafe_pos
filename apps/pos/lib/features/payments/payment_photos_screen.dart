@@ -8,6 +8,7 @@ import '../../common/format.dart';
 import '../../data/providers.dart';
 import '../day/day_providers.dart';
 import 'payment_photos.dart';
+import '../../common/problem.dart';
 
 /// Every receipt photo in one place, newest first.
 class PaymentPhotosScreen extends ConsumerWidget {
@@ -30,8 +31,12 @@ class PaymentPhotosScreen extends ConsumerWidget {
                   ? _EmptyGallery(filtered: filter.methodId != null)
                   : _PhotoGrid(entries: list, showDate: filter.day == null),
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) =>
-                  Center(child: Text('Could not load the photos.\n$e')),
+              error: (e, s) => LoadProblem(
+                'Could not load the photos.',
+                error: e,
+                stack: s,
+                onRetry: () => ref.invalidate(paymentPhotosProvider),
+              ),
             ),
           ),
         ],

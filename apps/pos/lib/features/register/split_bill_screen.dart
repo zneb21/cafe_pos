@@ -9,6 +9,8 @@ import '../history/history_providers.dart';
 import 'checkout.dart';
 import 'widgets/pay_sheet.dart';
 import 'widgets/sale_done_dialog.dart';
+import '../../common/problem.dart';
+import '../../data/problem_log.dart';
 
 enum _Way { equally, items, amount }
 
@@ -62,10 +64,11 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
       sale = await ref
           .read(checkoutProvider)
           .settle(order, result, portion: part);
-    } catch (e) {
+    } catch (e, s) {
+      ProblemLog.add(e, s);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('The payment was not saved. Try again. ($e)')),
+          SnackBar(content: Text('The payment was not saved. Try again.')),
         );
       }
       return;
@@ -111,7 +114,12 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
       ),
       body: detail.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load the order.\n$e')),
+        error: (e, s) => LoadProblem(
+          'Could not load the order.',
+          error: e,
+          stack: s,
+          onRetry: () => ref.invalidate(orderDetailProvider(widget.orderId)),
+        ),
         data: (d) => d == null
             ? const Center(child: Text('This order no longer exists.'))
             : _body(context, d.order),

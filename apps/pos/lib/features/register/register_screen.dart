@@ -31,6 +31,8 @@ import 'widgets/menu_browser.dart';
 import 'widgets/pay_sheet.dart';
 import 'widgets/sale_done_dialog.dart';
 import 'split_bill_screen.dart';
+import '../../common/problem.dart';
+import '../../data/problem_log.dart';
 
 /// The counter register. Three layouts from one screen:
 /// desktop (categories | menu | order), tablet (menu | order) and
@@ -49,8 +51,12 @@ class RegisterScreen extends ConsumerWidget {
               child: menu.when(
                 data: (catalog) => _RegisterLayout(catalog: catalog),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) =>
-                    Center(child: Text('Could not load the menu.\n$e')),
+                error: (e, s) => LoadProblem(
+                  'Could not load the menu.',
+                  error: e,
+                  stack: s,
+                  onRetry: () => ref.invalidate(menuProvider),
+                ),
               ),
             ),
           ),
@@ -137,11 +143,12 @@ class _RegisterLayout extends ConsumerWidget {
     final Sale sale;
     try {
       sale = await ref.read(checkoutProvider).sell(cart, result);
-    } catch (e) {
+    } catch (e, s) {
+      ProblemLog.add(e, s);
       // The cart stays as it was, so nothing is lost; try again.
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('The sale was not saved. Try again. ($e)')),
+          SnackBar(content: Text('The sale was not saved. Try again.')),
         );
       }
       return;
@@ -165,10 +172,11 @@ class _RegisterLayout extends ConsumerWidget {
             cart,
             cart.customerName ?? cart.editing?.customerName ?? 'Split bill',
           );
-    } catch (e) {
+    } catch (e, s) {
+      ProblemLog.add(e, s);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('The order was not saved. Try again. ($e)')),
+          SnackBar(content: Text('The order was not saved. Try again.')),
         );
       }
       return;
@@ -205,10 +213,11 @@ class _RegisterLayout extends ConsumerWidget {
           ),
         ),
       );
-    } catch (e) {
+    } catch (e, s) {
+      ProblemLog.add(e, s);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('The order was not saved. Try again. ($e)')),
+          SnackBar(content: Text('The order was not saved. Try again.')),
         );
       }
     }

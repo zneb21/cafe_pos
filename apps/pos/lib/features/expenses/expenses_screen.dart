@@ -7,6 +7,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 import '../../common/day_choice.dart';
 import '../../common/format.dart';
 import 'expense_providers.dart';
+import '../../common/problem.dart';
 
 /// What the café spent, day by day. Cash taken from the drawer lowers
 /// the cash expected at closing.
@@ -41,8 +42,12 @@ class ExpensesScreen extends ConsumerWidget {
                 child: expenses.when(
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (e, _) =>
-                      Center(child: Text('Could not load expenses.\n$e')),
+                  error: (e, s) => LoadProblem(
+                    'Could not load expenses.',
+                    error: e,
+                    stack: s,
+                    onRetry: () => ref.invalidate(expensesProvider),
+                  ),
                   data: (list) {
                     if (list.isEmpty) {
                       return Center(

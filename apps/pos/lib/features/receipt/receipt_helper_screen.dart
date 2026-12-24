@@ -7,6 +7,7 @@ import '../../common/format.dart';
 import '../settings/settings_providers.dart';
 import '../../data/providers.dart';
 import '../history/history_providers.dart';
+import '../../common/problem.dart';
 
 /// What the helper needs: the order, its booklet number if written, and
 /// the last number written on any order.
@@ -49,7 +50,12 @@ class ReceiptHelperScreen extends ConsumerWidget {
             ? const Center(child: Text('This order no longer exists.'))
             : _Helper(info: i),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load the order.\n$e')),
+        error: (e, s) => LoadProblem(
+          'Could not load the order.',
+          error: e,
+          stack: s,
+          onRetry: () => ref.invalidate(receiptInfoProvider(orderId)),
+        ),
       ),
     );
   }

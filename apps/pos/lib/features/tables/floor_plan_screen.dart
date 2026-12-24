@@ -6,6 +6,8 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../data/ids.dart';
 import 'table_providers.dart';
+import '../../common/problem.dart';
+import '../../data/problem_log.dart';
 
 /// Adding, renaming and removing tables, area by area.
 class FloorPlanScreen extends ConsumerWidget {
@@ -24,7 +26,12 @@ class FloorPlanScreen extends ConsumerWidget {
       ),
       body: statuses.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load the tables.\n$e')),
+        error: (e, s) => LoadProblem(
+          'Could not load the tables.',
+          error: e,
+          stack: s,
+          onRetry: () => ref.invalidate(tableStatusesProvider),
+        ),
         data: (all) => Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
@@ -126,8 +133,9 @@ class _TableDialogState extends ConsumerState<_TableDialog> {
             ),
           );
       if (mounted) Navigator.pop(context);
-    } catch (e) {
-      setState(() => _error = 'Not saved. ($e)');
+    } catch (e, s) {
+      ProblemLog.add(e, s);
+      setState(() => _error = 'Not saved.');
     }
   }
 

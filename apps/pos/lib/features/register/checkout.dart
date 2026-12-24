@@ -9,6 +9,7 @@ import '../order_refresh.dart';
 import '../staff/staff_providers.dart';
 import 'cart.dart';
 import 'payment.dart';
+import '../../data/problem_log.dart';
 
 /// The number the next order will get, for the order header.
 final nextOrderNumberProvider = FutureProvider<int>((ref) {
@@ -179,7 +180,7 @@ class Checkout {
       await _ref.read(databaseProvider).addPaymentPhoto(paymentId, fileName);
       return true;
     } catch (e, s) {
-      debugPrint('Could not keep the receipt photo: $e\n$s');
+      ProblemLog.add(e, s);
       if (fileName != null) {
         try {
           await store.delete(fileName);

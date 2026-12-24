@@ -8,6 +8,7 @@ import '../../data/providers.dart';
 import '../audit/audit.dart';
 import '../order_refresh.dart';
 import '../staff/staff_providers.dart';
+import '../../data/problem_log.dart';
 
 final orderActionsProvider = Provider<OrderActions>(OrderActions.new);
 
@@ -135,9 +136,10 @@ Future<void> refundFlow(
 }
 
 void _failed(BuildContext context, String what, Object e) {
+  ProblemLog.add(e);
   ScaffoldMessenger.of(
     context,
-  ).showSnackBar(SnackBar(content: Text('$what. Try again. ($e)')));
+  ).showSnackBar(SnackBar(content: Text('$what. Try again.')));
 }
 
 /// What is left to give back, per method it was paid with.

@@ -6,6 +6,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../common/format.dart';
 import '../register/menu_provider.dart';
+import '../../data/problem_log.dart';
 
 /// One size and its price, being edited.
 class _SizeRow {
@@ -109,8 +110,9 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
             ),
           );
       if (mounted) Navigator.pop(context);
-    } catch (e) {
-      setState(() => _error = 'Not saved. ($e)');
+    } catch (e, s) {
+      ProblemLog.add(e, s);
+      setState(() => _error = 'Not saved.');
     }
   }
 

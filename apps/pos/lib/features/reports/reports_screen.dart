@@ -12,6 +12,7 @@ import '../register/menu_provider.dart';
 import '../staff/staff_providers.dart';
 import 'report_csv.dart';
 import 'report_providers.dart';
+import '../../common/problem.dart';
 
 /// Sales, the menu mix, discounts and spending for any stretch of days,
 /// worked out on this device from the café's own records.
@@ -44,8 +45,12 @@ class ReportsScreen extends ConsumerWidget {
             child: report.when(
               skipLoadingOnRefresh: true,
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) =>
-                  Center(child: Text('Could not work out the report.\n$e')),
+              error: (e, s) => LoadProblem(
+                'Could not work out the report.',
+                error: e,
+                stack: s,
+                onRetry: () => ref.invalidate(reportProvider),
+              ),
               data: (r) => _ReportBody(report: r, range: range),
             ),
           ),

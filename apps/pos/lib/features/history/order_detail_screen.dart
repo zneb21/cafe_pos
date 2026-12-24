@@ -18,6 +18,8 @@ import '../staff/staff_providers.dart';
 import 'history_providers.dart';
 import 'order_actions.dart';
 import 'history_screen.dart';
+import '../../common/problem.dart';
+import '../../data/problem_log.dart';
 
 /// One order: what was ordered, how it was paid, and its receipt photos.
 class OrderDetailScreen extends ConsumerWidget {
@@ -41,7 +43,12 @@ class OrderDetailScreen extends ConsumerWidget {
             ? const Center(child: Text('This order no longer exists.'))
             : _Detail(detail: d),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load the order.\n$e')),
+        error: (e, s) => LoadProblem(
+          'Could not load the order.',
+          error: e,
+          stack: s,
+          onRetry: () => ref.invalidate(orderDetailProvider(orderId)),
+        ),
       ),
     );
   }
@@ -63,10 +70,11 @@ class _Detail extends ConsumerWidget {
         context: context,
         builder: (_) => SaleDoneDialog(sale: sale, actionLabel: 'Done'),
       );
-    } catch (e) {
+    } catch (e, s) {
+      ProblemLog.add(e, s);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('The payment was not saved. Try again. ($e)')),
+          SnackBar(content: Text('The payment was not saved. Try again.')),
         );
       }
     }

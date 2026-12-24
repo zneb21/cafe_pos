@@ -12,6 +12,8 @@ import '../register/cart.dart';
 import '../staff/staff_providers.dart';
 import 'floor_plan_screen.dart';
 import 'table_providers.dart';
+import '../../common/problem.dart';
+import '../../data/problem_log.dart';
 
 /// The floor plan: who is seated where, for how long, and what they owe.
 class TablesScreen extends ConsumerStatefulWidget {
@@ -63,7 +65,12 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
       ),
       body: statuses.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load the tables.\n$e')),
+        error: (e, s) => LoadProblem(
+          'Could not load the tables.',
+          error: e,
+          stack: s,
+          onRetry: () => ref.invalidate(tableStatusesProvider),
+        ),
         data: (all) {
           if (all.isEmpty) {
             return Center(
@@ -189,9 +196,10 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
 }
 
 void _failed(BuildContext context, Object e) {
+  ProblemLog.add(e);
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      content: Text(e is StateError ? e.message : 'Not saved. Try again. ($e)'),
+      content: Text(e is StateError ? e.message : 'Not saved. Try again.'),
     ),
   );
 }

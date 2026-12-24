@@ -14,6 +14,8 @@ import '../register/cart.dart';
 import '../staff/staff_providers.dart';
 import 'closing_screen.dart';
 import 'day_providers.dart';
+import '../../common/problem.dart';
+import '../../data/problem_log.dart';
 
 /// Shows [child] (the register) only while today is open. Otherwise it
 /// asks for the starting cash, or says the day is closed. It looks at the
@@ -82,7 +84,12 @@ class _DayGateState extends ConsumerState<DayGate> {
         return widget.child;
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Could not read today.\n$e')),
+      error: (e, s) => LoadProblem(
+        'Could not read today.',
+        error: e,
+        stack: s,
+        onRetry: () => ref.invalidate(businessTodayProvider),
+      ),
     );
   }
 }
@@ -204,11 +211,12 @@ class _OpenDayState extends ConsumerState<_OpenDay> {
     setState(() => _saving = true);
     try {
       await ref.read(dayActionsProvider).open(float);
-    } catch (e) {
+    } catch (e, s) {
+      ProblemLog.add(e, s);
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('The day was not opened. Try again. ($e)')),
+        SnackBar(content: Text('The day was not opened. Try again.')),
       );
     }
   }

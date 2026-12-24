@@ -7,6 +7,7 @@ import '../../common/format.dart';
 import '../register/menu_provider.dart';
 import 'addon_groups_screen.dart';
 import 'item_editor_screen.dart';
+import '../../common/problem.dart';
 
 extension StationLabel on Station {
   String get label => switch (this) {
@@ -51,7 +52,12 @@ class MenuAdminScreen extends ConsumerWidget {
       ),
       body: menu.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load the menu.\n$e')),
+        error: (e, s) => LoadProblem(
+          'Could not load the menu.',
+          error: e,
+          stack: s,
+          onRetry: () => ref.invalidate(menuProvider),
+        ),
         data: (catalog) => _MenuList(catalog: catalog),
       ),
     );

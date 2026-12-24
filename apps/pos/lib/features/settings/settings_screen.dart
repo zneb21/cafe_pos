@@ -1,10 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../data/file_access.dart';
+import '../../data/problem_log.dart';
+import '../recovery/recovery.dart';
+import '../recovery/recovery_code_form.dart';
 import 'settings_providers.dart';
+import '../../common/problem.dart';
 
 /// The café's details, VAT status and payment QR codes.
 class SettingsScreen extends ConsumerWidget {
@@ -17,7 +23,12 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Settings')),
       body: settings.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load settings.\n$e')),
+        error: (e, s) => LoadProblem(
+          'Could not load settings.',
+          error: e,
+          stack: s,
+          onRetry: () => ref.invalidate(cafeSettingsProvider),
+        ),
         data: (s) => Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
@@ -38,11 +49,80 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: NahumSpace.xl),
                 const PaymentQrSection(),
+                const SizedBox(height: NahumSpace.xl),
+                const _SafetySection(),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The recovery code, and the problem log for whoever looks after the app.
+class _SafetySection extends ConsumerWidget {
+  const _SafetySection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final muted = text.bodyMedium!.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    final has = ref.watch(hasRecoveryCodeProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Recovery code', style: text.titleLarge),
+        const SizedBox(height: NahumSpace.xs),
+        Text(
+          has
+              ? 'Set. If the paper is lost or someone else saw it, make a new '
+                    'one.'
+              : 'Not set. Without one, a forgotten owner PIN cannot be reset '
+                    'and backups are not locked.',
+          style: muted,
+        ),
+        const SizedBox(height: NahumSpace.sm),
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const NewRecoveryCodeScreen(),
+            ),
+          ),
+          child: Text(has ? 'Make a new code' : 'Make a recovery code'),
+        ),
+        const SizedBox(height: NahumSpace.xl),
+        Text('If something goes wrong', style: text.titleLarge),
+        const SizedBox(height: NahumSpace.xs),
+        Text(
+          'The app keeps a list of its own errors on this device, without '
+          'customer or payment details. Save it to show whoever helps you.',
+          style: muted,
+        ),
+        const SizedBox(height: NahumSpace.sm),
+        OutlinedButton(
+          onPressed: () async {
+            final messenger = ScaffoldMessenger.of(context);
+            final log = await ProblemLog.read();
+            if (log.isEmpty) {
+              messenger.showSnackBar(
+                const SnackBar(content: Text('No problems recorded.')),
+              );
+              return;
+            }
+            await ref
+                .read(fileAccessProvider)
+                .save(
+                  'cafe-nahum-problems.txt',
+                  utf8.encode(log),
+                  mimeType: 'text/plain',
+                );
+          },
+          child: const Text('Save the problem list'),
+        ),
+      ],
     );
   }
 }

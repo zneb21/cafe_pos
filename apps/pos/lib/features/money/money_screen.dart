@@ -11,6 +11,7 @@ import '../payments/payment_photos.dart';
 import '../payments/payment_photos_screen.dart';
 import '../unpaid/unpaid_screen.dart';
 import 'money_providers.dart';
+import '../../common/problem.dart';
 
 /// "How much should I have, and where is it?" for one business day.
 class MoneyScreen extends ConsumerWidget {
@@ -41,7 +42,14 @@ class MoneyScreen extends ConsumerWidget {
                     child: Center(child: CircularProgressIndicator()),
                   ),
                 ],
-                error: (e, _) => [Text('Could not add up the money.\n$e')],
+                error: (e, s) => [
+                  LoadProblem(
+                    'Could not add up the money.',
+                    error: e,
+                    stack: s,
+                    onRetry: () => ref.invalidate(moneySummaryProvider),
+                  ),
+                ],
               ),
             ],
           ),

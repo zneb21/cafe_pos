@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_data/nahum_data.dart';
 import 'package:nahum_domain/nahum_domain.dart';
@@ -8,6 +7,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 import '../../data/providers.dart';
 import '../settings/settings_providers.dart';
 import 'cart_draft.dart';
+import '../../data/problem_log.dart';
 
 /// The order being built at the register.
 final class CartState {
@@ -102,8 +102,8 @@ class Cart extends Notifier<CartState> {
       await ref
           .read(databaseProvider)
           .setState(PosDatabase.draftKey, encodeDraft(cart));
-    } catch (e) {
-      debugPrint('Could not keep the order being built: $e');
+    } catch (e, s) {
+      ProblemLog.add(e, s);
     }
   }
 
@@ -118,8 +118,8 @@ class Cart extends Notifier<CartState> {
       if (state.isEmpty && state.editing == null && state.tableId == null) {
         super.state = draft;
       }
-    } catch (e) {
-      debugPrint('Could not bring back the order being built: $e');
+    } catch (e, s) {
+      ProblemLog.add(e, s);
     }
   }
 

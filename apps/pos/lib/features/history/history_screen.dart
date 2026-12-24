@@ -7,6 +7,7 @@ import '../../common/day_choice.dart';
 import '../../common/format.dart';
 import 'history_providers.dart';
 import 'order_detail_screen.dart';
+import '../../common/problem.dart';
 
 /// Every order of a day, newest first, with search.
 class HistoryScreen extends ConsumerWidget {
@@ -69,8 +70,12 @@ class HistoryScreen extends ConsumerWidget {
                   },
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (e, _) =>
-                      Center(child: Text('Could not load the orders.\n$e')),
+                  error: (e, s) => LoadProblem(
+                    'Could not load the orders.',
+                    error: e,
+                    stack: s,
+                    onRetry: () => ref.invalidate(historyOrdersProvider),
+                  ),
                 ),
               ),
             ],
