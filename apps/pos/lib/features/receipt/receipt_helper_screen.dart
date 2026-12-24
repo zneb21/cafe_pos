@@ -177,6 +177,8 @@ class _ReceiptCard extends ConsumerWidget {
                 row('Less: VAT exemption', bill.vatExemption),
               if (!bill.specialDiscount.isZero)
                 row('Less: 20% discount', bill.specialDiscount),
+              if (!bill.vatOnDiscount.isZero)
+                row('Less: VAT on the discount', bill.vatOnDiscount),
               if (discount is ManualDiscount)
                 row(
                   'Less: ${discount.kind.label.toLowerCase()} discount',
@@ -184,8 +186,10 @@ class _ReceiptCard extends ConsumerWidget {
                 ),
               const SizedBox(height: NahumSpace.sm),
             ],
-            row('VATable sales', bill.vatableSales),
-            row('VAT (12%)', bill.vatAmount),
+            if (order.vatStatus == VatStatus.vatRegistered) ...[
+              row('VATable sales', bill.vatableSales),
+              row('VAT (12%)', bill.vatAmount),
+            ],
             if (!bill.vatExemptSales.isZero)
               row('VAT-exempt sales', bill.vatExemptSales),
             row('Total amount due', bill.amountDue, strong: true),

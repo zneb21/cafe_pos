@@ -158,6 +158,11 @@ class CartPanel extends ConsumerWidget {
                     'Less: 20% ${discountCodes(cart.discount!)} discount',
                     '−${cart.bill.specialDiscount.format()}',
                   ),
+                if (!cart.bill.vatOnDiscount.isZero)
+                  _SmallRow(
+                    'Less: VAT on the discount',
+                    '−${cart.bill.vatOnDiscount.format()}',
+                  ),
                 if (!cart.bill.otherDiscount.isZero)
                   _SmallRow(
                     'Less: ${(cart.discount! as ManualDiscount).kind.label}',
@@ -172,7 +177,7 @@ class CartPanel extends ConsumerWidget {
                   Text(cart.total.format(), style: text.headlineLarge!.tabular),
                 ],
               ),
-              if (!cart.isEmpty)
+              if (!cart.isEmpty && cart.vatStatus == VatStatus.vatRegistered)
                 Padding(
                   padding: const EdgeInsets.only(top: NahumSpace.xs),
                   child: Text(
@@ -250,6 +255,7 @@ class CartPanel extends ConsumerWidget {
       context,
       lines: cart.lines,
       current: cart.discount,
+      vatStatus: cart.vatStatus,
     );
     if (result != null) {
       ref.read(cartProvider.notifier).setDiscount(result.discount);

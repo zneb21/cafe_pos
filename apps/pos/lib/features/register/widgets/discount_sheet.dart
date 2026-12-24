@@ -24,13 +24,15 @@ Future<DiscountResult?> showDiscountSheet(
   BuildContext context, {
   required List<OrderLine> lines,
   OrderDiscount? current,
+  VatStatus vatStatus = VatStatus.vatRegistered,
 }) {
   return showModalBottomSheet<DiscountResult>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     constraints: const BoxConstraints(maxWidth: 600),
-    builder: (_) => _DiscountSheet(lines: lines, current: current),
+    builder: (_) =>
+        _DiscountSheet(lines: lines, current: current, vatStatus: vatStatus),
   );
 }
 
@@ -60,7 +62,13 @@ class _HolderFields {
 }
 
 class _DiscountSheet extends StatefulWidget {
-  const _DiscountSheet({required this.lines, this.current});
+  const _DiscountSheet({
+    required this.lines,
+    required this.vatStatus,
+    this.current,
+  });
+
+  final VatStatus vatStatus;
 
   final List<OrderLine> lines;
   final OrderDiscount? current;
@@ -166,7 +174,7 @@ class _DiscountSheetState extends State<_DiscountSheet> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final discount = _discount;
-    final bill = billFor(widget.lines, discount);
+    final bill = billFor(widget.lines, discount, vatStatus: widget.vatStatus);
     final off = bill.grossSales - bill.amountDue;
 
     return Padding(

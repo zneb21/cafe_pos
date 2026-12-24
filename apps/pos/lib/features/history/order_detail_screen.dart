@@ -115,7 +115,8 @@ class _Detail extends ConsumerWidget {
                       ),
                     ],
                     _Amount('Total', order.total, strong: true),
-                    _Amount('VAT included', bill.vatAmount),
+                    if (order.vatStatus == VatStatus.vatRegistered)
+                      _Amount('VAT included', bill.vatAmount),
                     if (order.discount case final StatutoryDiscount d)
                       for (final h in d.holders)
                         Text(
