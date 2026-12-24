@@ -325,7 +325,6 @@ class _BookletNumberState extends ConsumerState<_BookletNumber> {
             helperText: last == null
                 ? 'Type the number printed on the receipt.'
                 : 'The last one written was $last.',
-            border: const OutlineInputBorder(),
           ),
           onChanged: (_) {
             setState(() {});

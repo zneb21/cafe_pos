@@ -147,18 +147,37 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
 
   Widget _unpaidStep(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final orders = ref.watch(unpaidOrdersProvider).value ?? const [];
+    final all = ref.watch(unpaidOrdersProvider).value ?? const <Order>[];
+    // Accounts are meant to stay open; only tabs need a decision tonight.
+    final orders = [
+      for (final o in all)
+        if (o.payLater != PayLater.account) o,
+    ];
+    final onAccounts =
+        Money.sum(all.map((o) => o.balance)) -
+        Money.sum(orders.map((o) => o.balance));
     final owed = Money.sum(orders.map((o) => o.balance));
     final needsDecision = orders.isNotEmpty && !_keepUnpaid;
 
     return _layout(
       title: 'Open tabs',
       intro: orders.isEmpty
-          ? 'Everyone has paid. Nice.'
+          ? onAccounts > Money.zero
+                ? 'No open tabs. Nice.'
+                : 'Everyone has paid. Nice.'
           : '${orders.length == 1 ? '1 order is' : '${orders.length} orders are'}'
                 ' still unpaid, ${owed.format()} in all. Collect them now, '
                 'or keep them as unpaid.',
       children: [
+        if (onAccounts > Money.zero)
+          Padding(
+            padding: const EdgeInsets.only(bottom: NahumSpace.md),
+            child: Text(
+              '${onAccounts.format()} more is on customer accounts, to be '
+              'paid another day.',
+              style: text.bodyMedium,
+            ),
+          ),
         if (orders.isNotEmpty) ...[
           for (final o in orders.take(5))
             Padding(
@@ -227,7 +246,7 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
                       ),
                       Text(
                         [
-                          'Order #${p.orderNumber}',
+                          p.what,
                           formatTime(p.at),
                           if (p.reference != null) 'Ref ${p.reference}',
                         ].join('  ·  '),
@@ -273,7 +292,6 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
           decoration: const InputDecoration(
             labelText: 'Cash counted',
             prefixText: '₱ ',
-            border: OutlineInputBorder(),
           ),
           onChanged: (_) => setState(() {}),
         ),
@@ -367,7 +385,6 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
           decoration: const InputDecoration(
             labelText: 'Note (optional)',
             hintText: 'Anything to remember about today?',
-            border: OutlineInputBorder(),
           ),
         ),
       ],

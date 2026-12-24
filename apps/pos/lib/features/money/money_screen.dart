@@ -36,6 +36,7 @@ class MoneyScreen extends ConsumerWidget {
                   _CashCard(cash: s.cash),
                   _OnlineCard(summary: s),
                   _SalesCard(summary: s),
+                  _HeldCard(summary: s),
                 ],
                 loading: () => const [
                   Padding(
@@ -214,6 +215,8 @@ class _CashCard extends ConsumerWidget {
         const SizedBox(height: NahumSpace.sm),
         _Line('Starting cash', cash.float),
         _Line('Cash sales, after change', cash.cashSales, sign: '+ '),
+        if (!cash.cashForLater.isZero)
+          _Line('Deposits, vouchers and credit', cash.cashForLater, sign: '+ '),
         if (!cash.cashIn.isZero) _Line('Cash in', cash.cashIn, sign: '+ '),
         if (!cash.payOuts.isZero)
           _Line('Paid out and expenses', cash.payOuts, sign: '− '),
@@ -322,7 +325,6 @@ class _MovementDialogState extends State<_MovementDialog> {
             decoration: const InputDecoration(
               labelText: 'Amount',
               prefixText: '₱ ',
-              border: OutlineInputBorder(),
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -330,11 +332,7 @@ class _MovementDialogState extends State<_MovementDialog> {
           TextField(
             controller: _reason,
             textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: 'Reason',
-              hintText: _hint,
-              border: const OutlineInputBorder(),
-            ),
+            decoration: InputDecoration(labelText: 'Reason', hintText: _hint),
             onChanged: (_) => setState(() {}),
           ),
         ],
@@ -450,8 +448,41 @@ class _SalesCard extends StatelessWidget {
         _Line('Money collected', s.collected, strong: true),
         if (!s.collectedFromEarlier.isZero)
           _Line('  of it from earlier days', s.collectedFromEarlier),
+        if (!s.paidFromHeld.isZero)
+          _Line('Paid with vouchers, credit, deposits', s.paidFromHeld),
+        if (!s.writtenOff.isZero) _Line('Given up on', s.writtenOff),
         _Line('Not yet paid from this day', s.newUnpaid),
         _Line('Still owed, all days', s.outstanding),
+      ],
+    );
+  }
+}
+
+/// Deposits, vouchers and store credit: in hand, but not sales yet.
+class _HeldCard extends StatelessWidget {
+  const _HeldCard({required this.summary});
+
+  final MoneySummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = summary;
+    if (s.held.isZero && s.forLater.isZero && s.forLaterReturned.isZero) {
+      return const SizedBox.shrink();
+    }
+    return _Section(
+      title: 'Held for later',
+      children: [
+        Text(
+          'Received, but not sales until it is used.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        if (!s.forLater.isZero) _Line('Received this day', s.forLater),
+        if (!s.forLaterReturned.isZero)
+          _Line('Given back this day', s.forLaterReturned, sign: '− '),
+        if (!s.paidFromHeld.isZero)
+          _Line('Used on orders this day', s.paidFromHeld, sign: '− '),
+        _Line('Held now', s.held, strong: true),
       ],
     );
   }

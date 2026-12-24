@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'cakes/cake_providers.dart';
+import 'customers/customer_providers.dart';
+import 'shelf/shelf_providers.dart';
 import 'day/day_providers.dart';
 import 'history/history_providers.dart';
 import 'money/money_providers.dart';
@@ -27,5 +30,14 @@ void refreshAfterOrderChange(Ref ref) {
   ref.invalidate(prepQueueProvider);
   ref.invalidate(tableStatusesProvider);
   ref.invalidate(reportProvider);
+  ref.invalidate(openCakesProvider);
+  ref.invalidate(pastCakesProvider);
+  ref.invalidate(shelfProvider);
+  ref.invalidate(booksOutProvider);
+  ref.invalidate(customersProvider);
+  ref.invalidate(customerCardProvider);
+  ref.invalidate(customerOrdersProvider);
+  ref.invalidate(vouchersProvider);
+  ref.invalidate(creditProvider);
   refreshStock(ref);
 }

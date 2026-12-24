@@ -35,6 +35,8 @@ String reportCsv(
     _row(['Refunds', _amt(r.refunded)]),
     _row(['Net sales', _amt(r.netSales)]),
     _row(['Expenses', _amt(r.expensesTotal)]),
+    if (!r.writtenOff.isZero)
+      _row(['Unpaid orders given up on', _amt(r.writtenOff)]),
     _row(['Net sales less expenses', _amt(r.profitBeforeCostOfGoods)]),
     if (r.hasCosts) ...[
       _row(['Ingredients used', _amt(r.costOfGoods)]),

@@ -61,7 +61,11 @@ class _Detail extends ConsumerWidget {
 
   Future<void> _settle(BuildContext context, WidgetRef ref) async {
     final order = detail.order;
-    final result = await showPaySheet(context, due: order.balance);
+    final result = await showPaySheet(
+      context,
+      due: order.balance,
+      customerId: order.customerId,
+    );
     if (result == null || !context.mounted) return;
     try {
       final sale = await ref.read(checkoutProvider).settle(order, result);
@@ -99,7 +103,7 @@ class _Detail extends ConsumerWidget {
               [
                 '${formatDay(order.createdAt)}, ${formatTime(order.createdAt)}',
                 ?order.customerName,
-                order.type.label,
+                order.typeLabel,
               ].join('  ·  '),
               style: text.bodyLarge,
             ),
