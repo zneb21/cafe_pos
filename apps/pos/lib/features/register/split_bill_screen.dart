@@ -57,7 +57,11 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
   }
 
   Future<void> _pay(Order order, Money part) async {
-    final result = await showPaySheet(context, due: part);
+    final result = await showPaySheet(
+      context,
+      due: part,
+      customerId: order.customerId,
+    );
     if (result == null || !mounted) return;
     final Sale sale;
     try {
@@ -87,7 +91,7 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
       if (mounted) Navigator.of(context).pop();
       return;
     }
-    final change = sale.payment.change;
+    final change = sale.payment?.change ?? Money.zero;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -263,7 +267,6 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
       decoration: const InputDecoration(
         labelText: 'Amount for this part',
         prefixText: '₱ ',
-        border: OutlineInputBorder(),
       ),
       onChanged: (_) => setState(() {}),
     ),

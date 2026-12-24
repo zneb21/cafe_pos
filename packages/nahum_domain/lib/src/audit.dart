@@ -17,6 +17,16 @@ enum AuditAction {
   stockWasted('Threw away stock'),
   stockCounted('Counted stock'),
   stockChanged('Changed stock or recipes'),
+  accountChanged('Changed a customer account'),
+  debtWrittenOff('Gave up on an unpaid order'),
+  moneyHeld('Took money for later'),
+  heldReturned('Gave back money held for later'),
+  stampsChanged('Changed stamps by hand'),
+  customerRemoved('Removed a customer'),
+  cakeOrdered('Took a cake order'),
+  cakeCancelled('Cancelled a cake order'),
+  shelfChanged('Changed beans or books'),
+  hoursChanged('Changed working hours'),
   dataRestored('Restored a backup');
 
   const AuditAction(this.label);

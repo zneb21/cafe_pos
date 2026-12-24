@@ -42,6 +42,7 @@ extension OrderRecords on PosDatabase {
         voidReason: Value(order.voidReason),
         staffId: Value(order.staffId),
         orderType: Value(order.type.name),
+        channel: Value(order.channel),
         tableId: Value(order.tableId),
         vatStatus: Value(order.vatStatus.name),
         gross: Value(order.subtotal.centavos),
@@ -49,6 +50,12 @@ extension OrderRecords on PosDatabase {
         vat: Value(bill.vatAmount.centavos),
       ),
     );
+
+    if (!order.needsMaking) {
+      await (update(orders)..where(
+        (o) => o.id.equals(order.id),
+      )).write(OrdersCompanion(prepStage: Value(PrepStage.done.name)));
+    }
 
     await (delete(orderLines)..where((l) => l.orderId.equals(order.id))).go();
     for (final (i, line) in order.lines.indexed) {
@@ -153,9 +160,21 @@ extension OrderRecords on PosDatabase {
         ),
       );
     }
+    await _checkHeld({
+      for (final p in order.payments)
+        if (p.method.id.startsWith('held:')) p.method.id.substring(5),
+    });
+    await _stampsFor(order);
   });
 
-  /// Ticks a payment's reference as checked in the wallet or bank app.
+  /// Saves several orders together, or none of them: one payment that
+  /// clears a customer's balance.
+  Future<void> saveOrders(Iterable<Order> list) => transaction(() async {
+    for (final o in list) {
+      await saveOrder(o);
+    }
+  });
+
   /// Moves an order on the making queue. Kept apart from [saveOrder] so a
   /// payment saved from an older copy of the order never moves it back.
   Future<void> setPrepStage(String orderId, PrepStage stage, DateTime at) =>
@@ -173,10 +192,16 @@ extension OrderRecords on PosDatabase {
     orderBy: (o) => OrderingTerm(expression: o.createdAt),
   );
 
-  Future<void> markPaymentVerified(String paymentId) => (update(payments)
-    ..where(
+  /// Ticks a payment's reference as checked in the wallet or bank app.
+  Future<void> markPaymentVerified(String paymentId) async {
+    final found = await (update(payments)..where(
       (p) => p.id.equals(paymentId),
     )).write(const PaymentsCompanion(verified: Value(true)));
+    if (found > 0) return;
+    await (update(heldMoves)..where(
+      (m) => m.id.equals(paymentId),
+    )).write(const HeldMovesCompanion(verified: Value(true)));
+  }
 
   /// What sold most since [since] within two hours of [at]'s time of day,
   /// best first, so the register can offer what people order at this hour.
@@ -590,6 +615,7 @@ extension OrderRecords on PosDatabase {
           prepStage: PrepStage.values.byName(r.prepStage),
           prepAt: r.prepAt,
           type: OrderType.values.byName(r.orderType),
+          channel: r.channel,
           tableId: r.tableId,
           vatStatus: VatStatus.values.byName(r.vatStatus),
         ),

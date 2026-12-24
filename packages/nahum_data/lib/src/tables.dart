@@ -11,6 +11,7 @@ import 'package:drift/drift.dart';
 @TableIndex(name: 'orders_by_time', columns: {#createdAt})
 @TableIndex(name: 'orders_by_table', columns: {#tableId})
 @TableIndex(name: 'orders_pay_later', columns: {#payLater})
+@TableIndex(name: 'orders_by_customer', columns: {#customerId})
 @DataClassName('OrderRow')
 class Orders extends Table {
   TextColumn get id => text()();
@@ -37,6 +38,9 @@ class Orders extends Table {
   /// dineIn/takeOut/pickUp/delivery (added in schema 8).
   TextColumn get orderType => text().withDefault(const Constant('dineIn'))();
 
+  /// The delivery app it came through (added in schema 14).
+  TextColumn get channel => text().nullable()();
+
   /// The table it was ordered at (added in schema 9).
   TextColumn get tableId => text().nullable()();
 
@@ -56,6 +60,7 @@ class Orders extends Table {
 }
 
 @TableIndex(name: 'lines_by_order', columns: {#orderId})
+@TableIndex(name: 'lines_by_item', columns: {#itemId})
 @DataClassName('OrderLineRow')
 class OrderLines extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -94,6 +99,7 @@ class LineModifiers extends Table {
 }
 
 @TableIndex(name: 'payments_by_order', columns: {#orderId})
+@TableIndex(name: 'payments_by_method', columns: {#methodId})
 @TableIndex.sql('CREATE INDEX payments_by_time ON payments (JULIANDAY("at"))')
 @DataClassName('PaymentRow')
 class Payments extends Table {
@@ -440,4 +446,160 @@ class Deliveries extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// Regulars who agreed to be kept here (added in schema 14).
+@DataClassName('CustomerRow')
+class Customers extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  DateTimeColumn get agreedAt => dateTime()();
+  TextColumn get phone => text().nullable()();
+  TextColumn get allergies => text().nullable()();
+  TextColumn get note => text().nullable()();
+
+  /// mm-dd.
+  TextColumn get birthday => text().nullable()();
+  BoolColumn get canCharge => boolean().withDefault(const Constant(false))();
+  IntColumn get creditLimit => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Stamps earned and used, one row for each order that changed them, plus
+/// changes made by hand (added in schema 14).
+@TableIndex(name: 'stamps_by_customer', columns: {#customerId})
+@TableIndex(name: 'stamps_by_order', columns: {#orderId})
+@DataClassName('StampRow')
+class Stamps extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get customerId => text()();
+  TextColumn get orderId => text().nullable()();
+  DateTimeColumn get at => dateTime()();
+  IntColumn get earned => integer().withDefault(const Constant(0))();
+  IntColumn get spent => integer().withDefault(const Constant(0))();
+  TextColumn get reason => text().nullable()();
+}
+
+/// Vouchers, store credit and deposits (added in schema 14). What is left
+/// is worked out from [HeldMoves] and the payments made with it.
+@TableIndex(name: 'held_by_customer', columns: {#customerId})
+@DataClassName('HeldAccountRow')
+class HeldAccounts extends Table {
+  TextColumn get id => text()();
+  TextColumn get kind => text()();
+  TextColumn get name => text()();
+  TextColumn get code => text().nullable().unique()();
+  TextColumn get customerId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Money paid in for later (more than zero) or given back (less).
+@TableIndex(name: 'held_moves_by_account', columns: {#heldId})
+@TableIndex.sql(
+  'CREATE INDEX held_moves_by_time ON held_moves (JULIANDAY("at"))',
+)
+@DataClassName('HeldMoveRow')
+class HeldMoves extends Table {
+  TextColumn get id => text()();
+  TextColumn get heldId => text().references(HeldAccounts, #id)();
+  DateTimeColumn get at => dateTime()();
+  IntColumn get amount => integer()();
+  TextColumn get methodId => text()();
+  TextColumn get methodName => text()();
+  TextColumn get methodKind => text()();
+  IntColumn get feeBasisPoints => integer().withDefault(const Constant(0))();
+  TextColumn get reference => text().nullable()();
+  TextColumn get reason => text().nullable()();
+  TextColumn get staffId => text().nullable()();
+  BoolColumn get verified => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Cakes made to order (added in schema 14).
+@DataClassName('CakeRow')
+class Cakes extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get name => text()();
+  TextColumn get customerId => text().nullable()();
+  TextColumn get phone => text().nullable()();
+  DateTimeColumn get pickupAt => dateTime()();
+  TextColumn get details => text()();
+  TextColumn get dedication => text().nullable()();
+  IntColumn get price => integer()();
+
+  /// A file in the photo store.
+  TextColumn get photo => text().nullable()();
+  BoolColumn get isReady => boolean().withDefault(const Constant(false))();
+  TextColumn get heldId => text().nullable().references(HeldAccounts, #id)();
+  DateTimeColumn get cancelledAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Beans, books and other things sold by the piece (added in schema 14).
+/// How many are left is worked out from the orders and loans.
+@DataClassName('ShelfRow')
+class ShelfItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get kind => text()();
+  TextColumn get name => text()();
+  TextColumn get detail => text().nullable()();
+  IntColumn get price => integer()();
+  IntColumn get cost => integer().nullable()();
+  DateTimeColumn get roastedOn => dateTime().nullable()();
+  IntColumn get count => integer().withDefault(const Constant(0))();
+  BoolColumn get hidden => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Books lent to readers (added in schema 14).
+@DataClassName('LoanRow')
+class BookLoans extends Table {
+  TextColumn get id => text()();
+  TextColumn get shelfId => text().references(ShelfItems, #id)();
+  TextColumn get borrower => text()();
+  TextColumn get customerId => text().nullable()();
+  DateTimeColumn get lentAt => dateTime()();
+  DateTimeColumn get dueOn => dateTime().nullable()();
+  TextColumn get heldId => text().nullable().references(HeldAccounts, #id)();
+  DateTimeColumn get returnedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Who worked when (added in schema 14).
+@TableIndex.sql(
+  'CREATE INDEX shifts_by_time ON shifts (JULIANDAY("started_at"))',
+)
+@DataClassName('ShiftRow')
+class Shifts extends Table {
+  TextColumn get id => text()();
+  TextColumn get staffId => text()();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get endedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@TableIndex(name: 'breaks_by_shift', columns: {#shiftId})
+@DataClassName('ShiftBreakRow')
+class ShiftBreaks extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get shiftId =>
+      text().references(Shifts, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get endedAt => dateTime().nullable()();
 }

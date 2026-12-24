@@ -4,6 +4,7 @@ import 'expense.dart';
 import 'menu.dart';
 import 'money.dart';
 import 'order.dart';
+import 'payment.dart';
 import 'refund.dart';
 import 'stock.dart';
 import 'tax.dart';
@@ -171,6 +172,9 @@ final class SalesReport {
   /// Expenses that paid for deliveries: a cost only once used.
   Money stockBought = Money.zero;
 
+  /// Unpaid orders given up on in this period, whenever they were made.
+  Money writtenOff = Money.zero;
+
   /// VAT on what was kept: money handed back carries its share of it.
   Money get vatOnNetSales =>
       sales.isZero
@@ -186,10 +190,11 @@ final class SalesReport {
       vatOnNetSales -
       costOfGoods -
       wasted -
+      writtenOff -
       (expensesTotal - stockBought);
 
   /// Net sales less expenses, before looking at ingredients.
-  Money get profitBeforeCostOfGoods => netSales - expensesTotal;
+  Money get profitBeforeCostOfGoods => netSales - expensesTotal - writtenOff;
 
   List<ItemSales> get topItems =>
       items.values.toList()..sort((a, b) {
@@ -208,6 +213,12 @@ final class SalesReport {
   }) {
     bool inRange(DateTime t) => !t.isBefore(start) && t.isBefore(end);
     final r = SalesReport.between(start, end);
+
+    for (final o in orders.where((o) => !o.isVoided)) {
+      for (final p in o.payments.where((p) => inRange(p.at))) {
+        if (p.method.kind == PaymentKind.writtenOff) r.writtenOff += p.amount;
+      }
+    }
 
     for (final o in orders.where((o) => inRange(o.createdAt))) {
       if (o.isVoided) {

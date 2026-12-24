@@ -17,7 +17,13 @@ enum PaymentKind {
   /// Gift voucher or store credit: money already received earlier.
   prepaid,
 
-  other;
+  other,
+
+  /// Not a payment at all: money the café has given up on collecting.
+  writtenOff;
+
+  /// Whether money changed hands when this was recorded.
+  bool get isMoney => this != prepaid && this != writtenOff;
 
   /// Whether the payment can be checked later against the wallet or bank
   /// app. A reference number and a receipt photo help but are optional.
@@ -69,6 +75,13 @@ final class PaymentMethod {
     id: 'bank',
     name: 'Bank transfer',
     kind: PaymentKind.bank,
+  );
+
+  /// Closes what is still owed on an order that will never be paid.
+  static const writtenOff = PaymentMethod(
+    id: 'written-off',
+    name: 'Written off',
+    kind: PaymentKind.writtenOff,
   );
 
   /// The methods a new install starts with.

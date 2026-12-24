@@ -92,7 +92,15 @@ final class StatutoryDiscount extends OrderDiscount {
 enum ManualDiscountKind {
   promo('Promo'),
   employeeMeal('Employee meal'),
-  other('Other');
+  other('Other'),
+  stampCard('Stamp card'),
+  birthday('Birthday treat');
+
+  /// The kinds a person picks and explains; the rest come from a
+  /// customer's card.
+  static const chosen = [promo, employeeMeal, other];
+
+  bool get isFreeDrink => this == stampCard || this == birthday;
 
   const ManualDiscountKind(this.label);
   final String label;

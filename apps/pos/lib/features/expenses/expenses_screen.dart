@@ -223,7 +223,6 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
                 decoration: const InputDecoration(
                   labelText: 'What was it for?',
                   hintText: 'e.g. 2 bags of ice',
-                  border: OutlineInputBorder(),
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -239,7 +238,6 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
                 decoration: const InputDecoration(
                   labelText: 'Amount',
                   prefixText: '₱ ',
-                  border: OutlineInputBorder(),
                 ),
                 onChanged: (_) => setState(() {}),
               ),

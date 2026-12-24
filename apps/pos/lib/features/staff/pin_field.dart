@@ -32,11 +32,7 @@ class PinField extends StatelessWidget {
         LengthLimitingTextInputFormatter(6),
       ],
       style: Theme.of(context).textTheme.headlineSmall,
-      decoration: InputDecoration(
-        labelText: label,
-        errorText: errorText,
-        border: const OutlineInputBorder(),
-      ),
+      decoration: InputDecoration(labelText: label, errorText: errorText),
       onChanged: onChanged,
       onSubmitted: onSubmitted,
     );

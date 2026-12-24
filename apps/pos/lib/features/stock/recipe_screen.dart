@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../common/forms.dart';
 import '../../data/problem_log.dart';
 import '../register/menu_provider.dart';
 import '../settings/settings_providers.dart';
@@ -152,7 +153,7 @@ class _RecipeScreenState extends ConsumerState<RecipeScreen> {
         if (_book.ingredients[p.ingredientId]?.cost == null)
           _book.ingredients[p.ingredientId]!.name,
     ];
-    return StockPage(
+    return FormPage(
       title: widget.item.name,
       actions: [BarSave(onPressed: _save)],
       children: [

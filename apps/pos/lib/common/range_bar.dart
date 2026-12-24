@@ -62,7 +62,14 @@ class ReportRangeChoice extends Notifier<ReportRange> {
 
 /// Today, Last 7 days, This month... and the dates that means.
 class RangeBar extends ConsumerWidget {
-  const RangeBar({super.key, required this.provider});
+  const RangeBar({
+    super.key,
+    required this.provider,
+    this.inset = NahumSpace.md,
+  });
+
+  /// Space at the sides, when the page around it has none.
+  final double inset;
 
   final NotifierProvider<ReportRangeChoice, ReportRange> provider;
 
@@ -73,12 +80,7 @@ class RangeBar extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final single = range.from == range.to;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        NahumSpace.md,
-        NahumSpace.sm,
-        NahumSpace.md,
-        NahumSpace.sm,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: inset, vertical: NahumSpace.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

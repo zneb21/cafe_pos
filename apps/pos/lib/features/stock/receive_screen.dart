@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../common/forms.dart';
 import '../../common/format.dart';
 import '../../data/problem_log.dart';
 import 'stock_fields.dart';
@@ -98,7 +99,7 @@ class _ReceiveScreenState extends ConsumerState<ReceiveScreen> {
       _rows.map((r) => parsePesos(r.paid.text) ?? Money.zero),
     );
     void changed() => setState(() {});
-    return StockPage(
+    return FormPage(
       title: 'Receive a delivery',
       bottom: FilledButton(
         onPressed: lines == null || _saving ? null : () => _save(lines),
@@ -214,7 +215,6 @@ class _ReceiveScreenState extends ConsumerState<ReceiveScreen> {
                         helperText: amount == null
                             ? null
                             : '= ${i.unit.format(amount)}',
-                        border: const OutlineInputBorder(),
                       ),
                       onChanged: (_) => changed(),
                     ),

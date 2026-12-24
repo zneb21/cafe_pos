@@ -7,6 +7,11 @@ import '../cart.dart';
 import '../checkout.dart';
 import '../quick_picks.dart';
 import '../../tables/table_providers.dart';
+import '../../customers/customer_picker.dart';
+import '../../customers/customer_strip.dart';
+import '../../settings/settings_providers.dart';
+import '../../shelf/shelf_providers.dart';
+import '../menu_provider.dart';
 import 'discount_sheet.dart';
 
 /// The order as a paper slip taped to the counter. It grows as items are
@@ -126,6 +131,12 @@ class CartPanel extends ConsumerWidget {
                   ?.table
                   .name ??
               'Table';
+    final apps = [
+      for (final a
+          in ref.watch(cafeSettingsProvider).value?.deliveryApps ??
+              const <DeliveryApp>[])
+        if (a.enabled) a,
+    ];
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
@@ -174,7 +185,11 @@ class CartPanel extends ConsumerWidget {
                 constraints: const BoxConstraints(maxWidth: 220),
                 child: TextButton.icon(
                   onPressed: () => _name(context, ref),
-                  icon: const Icon(Icons.person_outline),
+                  icon: Icon(
+                    cart.customerId == null
+                        ? Icons.person_outline
+                        : Icons.local_cafe,
+                  ),
                   label: Text(
                     cart.customerName ?? 'Add name',
                     maxLines: 1,
@@ -182,13 +197,32 @@ class CartPanel extends ConsumerWidget {
                   ),
                 ),
               ),
-              PopupMenuButton<OrderType>(
+              PopupMenuButton<({OrderType type, DeliveryApp? app})>(
                 tooltip: 'Order type',
-                initialValue: cart.type,
-                onSelected: ref.read(cartProvider.notifier).setType,
+                onSelected: (c) => ref
+                    .read(cartProvider.notifier)
+                    .setType(
+                      c.type,
+                      app: c.app,
+                      menu: switch (ref.read(menuProvider).value) {
+                        null => null,
+                        final menu => withShelf(
+                          menu,
+                          ref.read(shelfProvider).value ?? const [],
+                        ),
+                      },
+                    ),
                 itemBuilder: (_) => [
                   for (final t in OrderType.values)
-                    PopupMenuItem(value: t, child: Text(t.label)),
+                    PopupMenuItem(
+                      value: (type: t, app: null),
+                      child: Text(t.label),
+                    ),
+                  for (final a in apps)
+                    PopupMenuItem(
+                      value: (type: OrderType.delivery, app: a),
+                      child: Text(a.name),
+                    ),
                 ],
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -199,7 +233,7 @@ class CartPanel extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        cart.type.label,
+                        cart.channel ?? cart.type.label,
                         style: text.labelLarge!.copyWith(color: scheme.primary),
                       ),
                       Icon(Icons.arrow_drop_down, color: scheme.primary),
@@ -209,6 +243,7 @@ class CartPanel extends ConsumerWidget {
               ),
             ],
           ),
+          CustomerStrip(cart: cart),
           if (cart.isEmpty)
             Flexible(child: _EmptyOrder(onSameAgain: onSameAgain))
           else ...[
@@ -272,12 +307,16 @@ class CartPanel extends ConsumerWidget {
 
   Future<void> _name(BuildContext context, WidgetRef ref) async {
     final cart = ref.read(cartProvider.notifier);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) =>
-          _NameDialog(initial: ref.read(cartProvider).customerName ?? ''),
+    final who = await askWhoFor(
+      context,
+      initial: ref.read(cartProvider).customerName ?? '',
     );
-    if (name != null) cart.setName(name);
+    if (who == null) return;
+    if (who.customer case final customer?) {
+      cart.setCustomer(customer);
+    } else if (who.name.trim() != ref.read(cartProvider).customerName) {
+      cart.setName(who.name);
+    }
   }
 
   Future<void> _discount(BuildContext context, WidgetRef ref) async {
@@ -515,54 +554,6 @@ class _SmallRow extends StatelessWidget {
       children: [
         Expanded(child: Text(label, style: style)),
         Text(value, style: style.tabular),
-      ],
-    );
-  }
-}
-
-/// The name to call out when the order is ready.
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.initial});
-
-  final String initial;
-
-  @override
-  State<_NameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<_NameDialog> {
-  late final _name = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Name for the order'),
-      content: TextField(
-        controller: _name,
-        autofocus: true,
-        textCapitalization: TextCapitalization.words,
-        decoration: const InputDecoration(
-          labelText: 'Name to call out',
-          border: OutlineInputBorder(),
-        ),
-        onSubmitted: (v) => Navigator.pop(context, v),
-      ),
-      actions: [
-        if (widget.initial.isNotEmpty)
-          TextButton(
-            onPressed: () => Navigator.pop(context, ''),
-            child: const Text('Remove'),
-          ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _name.text),
-          child: const Text('Save'),
-        ),
       ],
     );
   }

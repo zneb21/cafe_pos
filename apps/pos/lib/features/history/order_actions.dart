@@ -157,7 +157,9 @@ void _failed(BuildContext context, String what, Object e) {
 /// What is left to give back, per method it was paid with.
 List<(PaymentMethod, Money)> refundable(Order order) {
   final methods = <String, PaymentMethod>{
-    for (final p in order.payments) p.method.id: p.method,
+    for (final p in order.payments)
+      // A debt given up on was never received.
+      if (p.method.kind != PaymentKind.writtenOff) p.method.id: p.method,
   };
   return [
     for (final m in methods.values)
@@ -201,10 +203,7 @@ class _ReasonField extends StatelessWidget {
         TextField(
           controller: controller,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Reason',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'Reason'),
           onChanged: (_) => onChanged(),
         ),
       ],
@@ -391,7 +390,6 @@ class _RefundDialogState extends State<_RefundDialog> {
                       ? 'Only ${_choice.$2.format()} was paid by '
                             '${_choice.$1.name}'
                       : null,
-                  border: const OutlineInputBorder(),
                 ),
                 onChanged: (_) => setState(() {}),
               ),

@@ -266,7 +266,6 @@ class _OpenDayState extends ConsumerState<_OpenDay> {
             helperText: last == null
                 ? null
                 : 'Last time you started with ${last.format()}.',
-            border: const OutlineInputBorder(),
           ),
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _open(),

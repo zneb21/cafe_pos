@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../common/forms.dart';
 import '../../common/problem.dart';
 import '../../common/range_bar.dart';
-import 'stock_fields.dart';
 import 'stock_providers.dart';
 
 /// Where stock went over some days: what the recipes say orders used, and

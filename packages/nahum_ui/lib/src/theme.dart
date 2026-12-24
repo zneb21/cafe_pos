@@ -272,6 +272,9 @@ abstract final class NahumTheme {
           borderRadius: BorderRadius.all(NahumRadius.card),
         ),
       ),
+      inputDecorationTheme: const InputDecorationTheme(
+        border: OutlineInputBorder(),
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: scheme.onSurface,

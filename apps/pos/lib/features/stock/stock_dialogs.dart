@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../common/forms.dart';
 import '../../data/problem_log.dart';
 import 'stock_fields.dart';
 import 'stock_providers.dart';
@@ -112,10 +113,7 @@ class _WasteDialogState extends ConsumerState<_WasteDialog> {
               TextField(
                 controller: _reason,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Why',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Why'),
                 onChanged: (_) => changed(),
               ),
             ],

@@ -19,13 +19,7 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
 Future<void> _open(WidgetTester tester, String entry) async {
   await tester.tap(find.byTooltip('Menu'));
   await tester.pumpAndSettle();
-  await _tap(
-    tester,
-    find.descendant(
-      of: find.byType(MenuItemButton),
-      matching: find.textContaining(entry),
-    ),
-  );
+  await _tap(tester, find.text(entry));
 }
 
 Future<void> _pick(WidgetTester tester, String field, String name) async {

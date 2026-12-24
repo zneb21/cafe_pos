@@ -10,6 +10,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 
 import 'package:nahum_pos/features/register/menu_provider.dart';
 
+import '../service_data.dart';
 import '../stock_data.dart';
 import '../support.dart';
 import 'camera.dart';
@@ -24,11 +25,8 @@ const _text = int.fromEnvironment('TEXT', defaultValue: 100);
 Future<void> _menu(WidgetTester tester, String entry) async {
   await tester.tap(find.byTooltip('Menu'));
   await tester.pumpAndSettle();
-  final item = find.descendant(
-    of: find.byType(MenuItemButton),
-    // "Stock" may say how many things are low.
-    matching: find.textContaining(RegExp('^$entry(  ·  .*)?\$')),
-  );
+  // The panel is on top of a category with the same name.
+  final item = find.text(entry).last;
   await tester.ensureVisible(item);
   await tester.pumpAndSettle();
   await tester.tap(item);
@@ -48,6 +46,7 @@ Future<void> _recipes(WidgetTester tester) async {
 Future<void> _shift(TestPos pos) async {
   final at = pos.now;
   await fillStock(pos);
+  await fillService(pos);
   final menu = MenuCatalog.fromJson(
     jsonDecode(await bundledMenuJson()) as Map<String, Object?>,
   ).items.toList();
@@ -179,6 +178,91 @@ void main() {
       );
       await t.tap(find.text('Oat milk'));
       await t.pumpAndSettle();
+    },
+    'more': (t, p) async {
+      await t.tap(find.byTooltip('Menu'));
+      await t.pumpAndSettle();
+    },
+    'regular': (t, p) async {
+      await _fill(t);
+      final view = find.textContaining('View order');
+      if (view.evaluate().isNotEmpty) {
+        await t.tap(view);
+        await t.pumpAndSettle();
+      }
+      await t.tap(find.text('Add name'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).last, 'an');
+      await t.pumpAndSettle();
+      await t.tap(find.text('Ana Test').last);
+      await t.pumpAndSettle();
+    },
+    'pay_credit': (t, p) async {
+      final c = (await p.db.customerCard('ana'))!.customer;
+      await p.db.addCredit(
+        c,
+        HeldMove(
+          id: 'cr',
+          heldId: 'crh',
+          at: p.now,
+          amount: const Money.pesos(200),
+          method: PaymentMethod.cash,
+        ),
+      );
+      final order = Order(
+        id: 'due',
+        number: 99,
+        createdAt: p.now,
+        lines: [(await p.db.order('o0'))!.lines.first],
+        customerId: 'ana',
+        payLater: PayLater.account,
+        customerName: 'Ana Test',
+      );
+      await p.db.saveOrder(order);
+      await t.pumpWidget(p.app());
+      await t.pumpAndSettle();
+      await _menu(t, 'Customers');
+      await t.tap(find.text('Ana Test'));
+      await t.pumpAndSettle();
+    },
+    'customers': (t, p) => _menu(t, 'Customers'),
+    'new_customer': (t, p) async {
+      await _menu(t, 'Customers');
+      await t.tap(find.text('Add a regular'));
+      await t.pumpAndSettle();
+    },
+    'vouchers': (t, p) async {
+      await _menu(t, 'Customers');
+      final words = find.text('Gift vouchers');
+      await t.tap(
+        words.evaluate().isEmpty ? find.byTooltip('Gift vouchers') : words,
+      );
+      await t.pumpAndSettle();
+    },
+    'cakes': (t, p) => _menu(t, 'Cakes'),
+    'new_cake': (t, p) async {
+      await _menu(t, 'Cakes');
+      await t.tap(find.text('Take a cake order'));
+      await t.pumpAndSettle();
+    },
+    'cake_pay': (t, p) async {
+      await _menu(t, 'Cakes');
+      await t.tap(find.text('Pick up').first);
+      await t.pumpAndSettle();
+    },
+    'shelf': (t, p) => _menu(t, 'Beans & books'),
+    'hours': (t, p) async {
+      await _menu(t, 'Time clock');
+      await t.tap(find.text('Last 7 days'));
+      await t.pumpAndSettle();
+    },
+    'service_settings': (t, p) async {
+      await _menu(t, 'Settings');
+      await t.scrollUntilVisible(
+        find.text('Delivery apps'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
     },
     'queue': (t, p) async {
       await t.tap(find.byIcon(Icons.coffee_maker_outlined));

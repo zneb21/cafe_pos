@@ -167,7 +167,6 @@ class _TableDialogState extends ConsumerState<_TableDialog> {
                 decoration: const InputDecoration(
                   labelText: 'Table name',
                   hintText: 'e.g. Table 4, Window bar',
-                  border: OutlineInputBorder(),
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -219,7 +218,6 @@ class _TableDialogState extends ConsumerState<_TableDialog> {
                   labelText: 'Minimum spend (optional)',
                   prefixText: '₱ ',
                   helperText: 'For long study sessions',
-                  border: OutlineInputBorder(),
                 ),
               ),
               if (_error != null) ...[

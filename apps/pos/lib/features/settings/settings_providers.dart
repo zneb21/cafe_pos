@@ -38,6 +38,15 @@ class SettingsActions {
         next.vatStatus == VatStatus.vatRegistered
             ? 'now VAT-registered'
             : 'now non-VAT',
+      if (before.stampsNeeded != next.stampsNeeded)
+        next.stampsNeeded == 0
+            ? 'stamp card off'
+            : '${next.stampsNeeded} stamps for a free drink',
+      if (before.birthdayTreat != next.birthdayTreat)
+        'birthday treat ${next.birthdayTreat ? 'on' : 'off'}',
+      if (DeliveryApp.encode(before.deliveryApps) !=
+          DeliveryApp.encode(next.deliveryApps))
+        'delivery apps',
     ];
     if (changes.isNotEmpty) {
       await _ref

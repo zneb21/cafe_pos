@@ -73,7 +73,7 @@ class ReportsScreen extends ConsumerWidget {
       r,
       from: range.from,
       to: range.to,
-      categoryNames: {for (final c in menu?.categories ?? []) c.id: c.name},
+      categoryNames: categoryNames(menu),
       staffNames: {for (final s in staff) s.id: s.name},
     );
     final saved = await ref
@@ -93,6 +93,13 @@ class ReportsScreen extends ConsumerWidget {
 
 String _fileDate(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// The names of the menu's categories, and of what is sold beside it.
+Map<String, String> categoryNames(MenuCatalog? menu) => {
+  for (final c in menu?.categories ?? const <MenuCategory>[]) c.id: c.name,
+  ShelfItem.categoryId: 'Beans & books',
+  CakeOrder.categoryId: 'Custom cakes',
+};
 
 class _ReportBody extends ConsumerWidget {
   const _ReportBody({required this.report, required this.range});
@@ -115,9 +122,7 @@ class _ReportBody extends ConsumerWidget {
     }
     final menu = ref.watch(menuProvider).value;
     final staff = ref.watch(allStaffProvider).value ?? const [];
-    final categoryName = {
-      for (final c in menu?.categories ?? const <MenuCategory>[]) c.id: c.name,
-    };
+    final categoryName = categoryNames(menu);
     final staffName = {for (final s in staff) s.id: s.name};
     final multiDay = range.from != range.to;
 
@@ -268,6 +273,12 @@ class _ReportBody extends ConsumerWidget {
                 const Divider(),
                 _Row('Net sales', '', r.netSales.format()),
                 _Row('Less expenses', '', '− ${r.expensesTotal.format()}'),
+                if (!r.writtenOff.isZero)
+                  _Row(
+                    'Less unpaid orders given up on',
+                    '',
+                    '− ${r.writtenOff.format()}',
+                  ),
                 _Row(
                   'Left over',
                   'before the cost of ingredients',
@@ -481,6 +492,12 @@ class _Profit extends StatelessWidget {
         _Row('Less ingredients used', '', '− ${r.costOfGoods.format()}'),
         if (!r.wasted.isZero)
           _Row('Less thrown away', '', '− ${r.wasted.format()}'),
+        if (!r.writtenOff.isZero)
+          _Row(
+            'Less unpaid orders given up on',
+            '',
+            '− ${r.writtenOff.format()}',
+          ),
         if (!other.isZero)
           _Row('Less other expenses', '', '− ${other.format()}'),
         const Divider(),

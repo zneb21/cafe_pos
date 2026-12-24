@@ -484,6 +484,18 @@ Branches: `feat/customers`, `feat/accounts`, `feat/loyalty`, `feat/cakes-books`,
 
 **Passes when:** utang, stamp card and cake deposit each run end to end, and the Money screen matches to the centavo.
 
+**Done.** Utang, stamp card, cake deposit, voucher, delivery app, shelf and time clock each run end to end in tests, with the drawer and the money held checked to the centavo. How it works:
+- **Regulars are saved only after they agree.** Everything kept about them can be saved to a file, or removed. Their orders stay, without their name.
+- **Money held is not a sale.** Voucher sales, credit and cake deposits go in the drawer the day they are paid, and count as sales only when used. A voided order gives a voucher its money back.
+- One payment on an account covers the oldest order first and can stop partway through one. Past the credit limit, "On their account" is not offered.
+- Giving up on a debt needs a reason. The sale stays a sale, and the amount shows as written off.
+- "The usual" appears once someone has ordered the same thing twice.
+- Delivery apps are off until the owner turns them on. Orders are paid in the app, never in the drawer, and its commission is counted as a fee.
+- Breaks of 20 minutes or less count as work. Correcting hours is written in Activity.
+- The long menu became one panel in three groups, with "Close the day" and "Lock" always in view.
+
+Limits to know: delivery prices are one percentage per app, with no separate price per size. The time clock counts hours; it does not work out pay.
+
 ### Stage E: Insight and menu extras
 Branches: `feat/insights`, `feat/menu-extras`.
 - "Today at Nahum" story page, peak-hours heatmap, monthly recap, and plain-sentence insights that always show the number behind them and stay silent when there is too little history.

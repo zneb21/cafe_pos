@@ -92,7 +92,6 @@ class _RecoveryCodeFormState extends ConsumerState<RecoveryCodeForm> {
           decoration: InputDecoration(
             labelText: 'Last 4 characters, from your paper',
             errorText: _error,
-            border: const OutlineInputBorder(),
           ),
           onChanged: (_) => setState(() => _error = null),
           onSubmitted: (_) => _save(),
@@ -207,7 +206,6 @@ class CodeField extends StatelessWidget {
       hintText: 'XXXX-XXXX-XXXX-XXXX-XXXX',
       errorText: errorText,
       errorMaxLines: 2,
-      border: const OutlineInputBorder(),
     ),
     onChanged: onChanged,
     onSubmitted: onSubmitted,

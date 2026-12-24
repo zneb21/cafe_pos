@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../common/forms.dart';
 import '../../data/problem_log.dart';
 import 'stock_fields.dart';
 import 'stock_providers.dart';
@@ -105,7 +106,7 @@ class _AddOnRecipeScreenState extends ConsumerState<AddOnRecipeScreen> {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final all = _book.ingredients.values;
-    return StockPage(
+    return FormPage(
       title: widget.modifier.name,
       actions: [BarSave(onPressed: _save)],
       children: [
@@ -160,7 +161,6 @@ class _AddOnRecipeScreenState extends ConsumerState<AddOnRecipeScreen> {
                         decoration: const InputDecoration(
                           labelText: 'As much',
                           suffixText: '%',
-                          border: OutlineInputBorder(),
                         ),
                       ),
                     ),

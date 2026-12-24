@@ -367,7 +367,7 @@ class QueueCard extends ConsumerWidget {
             ),
             Text(
               [
-                order.type.label,
+                order.typeLabel,
                 if (order.balance > Money.zero) 'Not paid yet',
               ].join('  ·  '),
               style: text.bodySmall!.copyWith(

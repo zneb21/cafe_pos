@@ -107,16 +107,35 @@ extension Days on PosDatabase {
                 ]),
           )
           ..orderBy([OrderingTerm.asc(payments.at)]);
-    return [
+    final list = [
       for (final r in await q.get())
         UncheckedPayment(
           paymentId: r.readTable(payments).id,
-          orderNumber: r.readTable(orders).number,
+          what: 'Order #${r.readTable(orders).number}',
           methodName: r.readTable(payments).methodName,
           amount: Money(r.readTable(payments).amount),
           at: r.readTable(payments).at,
           reference: r.readTable(payments).reference,
         ),
+      for (final m in await heldMovesBetween(
+        businessDay.startOf(date),
+        businessDay.endOf(date),
+      ))
+        if (!m.verified && !m.amount.isNegative && m.method.kind.hasReference)
+          UncheckedPayment(
+            paymentId: m.id,
+            what: await _heldLabel(m.heldId),
+            methodName: m.method.name,
+            amount: m.amount,
+            at: m.at,
+            reference: m.reference,
+          ),
     ];
+    return list..sort((a, b) => a.at.compareTo(b.at));
+  }
+
+  Future<String> _heldLabel(String id) async {
+    final h = await heldAccount(id);
+    return h == null ? 'Money for later' : '${h.kind.label} for ${h.name}';
   }
 }

@@ -19,6 +19,7 @@ class SaleDoneDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final payment = sale.payment;
     return AlertDialog(
       title: Text(
         'Order #${sale.order.number} paid',
@@ -28,17 +29,19 @@ class SaleDoneDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!sale.payment.change.isZero) ...[
+          if (payment == null)
+            Text('Nothing to pay.', style: text.bodyLarge)
+          else if (!payment.change.isZero) ...[
             Text('Give change', style: text.titleMedium),
             Text(
-              sale.payment.change.format(),
+              payment.change.format(),
               style: text.displaySmall!.tabular.copyWith(
                 color: scheme.secondary,
               ),
             ),
             const SizedBox(height: NahumSpace.md),
           ] else
-            Text('Paid by ${sale.payment.method.name}.', style: text.bodyLarge),
+            Text('Paid by ${payment.method.name}.', style: text.bodyLarge),
           if (!sale.photoSaved)
             Text(
               'The receipt photo could not be kept, but the sale is saved.',
