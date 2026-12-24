@@ -1,7 +1,13 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nahum_data/nahum_data.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 
+import '../../data/providers.dart';
 import '../settings/settings_providers.dart';
+import 'cart_draft.dart';
 
 /// The order being built at the register.
 final class CartState {
@@ -79,7 +85,42 @@ class Cart extends Notifier<CartState> {
         );
       }
     });
+    unawaited(_bringBackDraft());
     return CartState(vatStatus: _vat);
+  }
+
+  @override
+  set state(CartState next) {
+    super.state = next;
+    unawaited(_keepDraft(next));
+  }
+
+  /// Every change is saved, so an order survives the app or the device
+  /// stopping half-way.
+  Future<void> _keepDraft(CartState cart) async {
+    try {
+      await ref
+          .read(databaseProvider)
+          .setState(PosDatabase.draftKey, encodeDraft(cart));
+    } catch (e) {
+      debugPrint('Could not keep the order being built: $e');
+    }
+  }
+
+  Future<void> _bringBackDraft() async {
+    try {
+      final db = ref.read(databaseProvider);
+      final saved = await db.state(PosDatabase.draftKey);
+      if (saved == null) return;
+      final draft = await decodeDraft(saved, db);
+      if (draft == null || !ref.mounted) return;
+      // Someone already started a new order: theirs wins.
+      if (state.isEmpty && state.editing == null && state.tableId == null) {
+        super.state = draft;
+      }
+    } catch (e) {
+      debugPrint('Could not bring back the order being built: $e');
+    }
   }
 
   VatStatus get _vat =>

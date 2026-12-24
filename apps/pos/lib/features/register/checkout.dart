@@ -44,7 +44,11 @@ class Checkout {
 
   /// The order in the cart, paid now.
   Future<Sale> sell(CartState cart, PaymentResult result) async {
-    final sale = await _record(await _orderFrom(cart), result);
+    final sale = await _record(
+      await _orderFrom(cart),
+      result,
+      finishesDraft: true,
+    );
     await _logDiscount(sale.order);
     return sale;
   }
@@ -55,7 +59,7 @@ class Checkout {
     final order = (await _orderFrom(
       cart,
     )).savePayLater(PayLater.tab, customerName: customerName.trim());
-    await _ref.read(databaseProvider).saveOrder(order);
+    await _ref.read(databaseProvider).saveOrder(order, finishesDraft: true);
     await _logDiscount(order);
     _refresh();
     return order;
@@ -122,6 +126,7 @@ class Checkout {
     Order order,
     PaymentResult result, {
     Money? portion,
+    bool finishesDraft = false,
   }) async {
     final reference = result.reference?.trim();
     final paid = order.pay(
@@ -133,7 +138,9 @@ class Checkout {
       staffId: _ref.read(currentStaffProvider)?.id,
       portion: portion,
     );
-    await _ref.read(databaseProvider).saveOrder(paid);
+    await _ref
+        .read(databaseProvider)
+        .saveOrder(paid, finishesDraft: finishesDraft);
 
     var photoSaved = true;
     if (result.photo != null) {
