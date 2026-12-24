@@ -26,6 +26,16 @@ Future<String> bundledMenuJson() async {
   return utf8.decode(bytes.buffer.asUint8List());
 }
 
+/// Moves on each minute, for what is served only at some hours.
+final minuteProvider = NotifierProvider<Minute, int>(Minute.new);
+
+class Minute extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void tick() => state++;
+}
+
 /// Every change to the menu goes through here, so it is saved on the
 /// device and the register shows it at once.
 final menuEditorProvider = Provider<MenuEditor>(MenuEditor.new);
@@ -69,11 +79,15 @@ class MenuEditor {
         ),
       );
 
-  /// A new day starts with everything back on sale.
-  Future<void> clearSoldOut() async {
+  /// A new day starts with everything back on sale, and with the prices
+  /// planned for it.
+  Future<void> startDay(DateTime day) async {
     final current = await _ref.read(menuProvider.future);
     if (current.items.any((i) => i.soldOut)) {
       await update((m) => m.withNothingSoldOut(), log: false);
+    }
+    if (!identical(current.withPricesDue(day), current)) {
+      await update((m) => m.withPricesDue(day));
     }
   }
 }

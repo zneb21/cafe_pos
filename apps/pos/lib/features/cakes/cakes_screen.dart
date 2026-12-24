@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../menu_admin/menu_photo.dart';
 import '../../common/format.dart';
 import '../../common/problem.dart';
 import '../../data/problem_log.dart';
@@ -283,7 +284,7 @@ class _CakeCard extends ConsumerWidget {
                   ),
                 ),
                 if (cake.photo != null)
-                  if (ref.watch(cakePhotoProvider(cake.photo!)).value
+                  if (ref.watch(pictureProvider(cake.photo!)).value
                       case final bytes?)
                     Padding(
                       padding: const EdgeInsets.only(left: NahumSpace.sm),

@@ -505,6 +505,16 @@ Branches: `feat/insights`, `feat/menu-extras`.
 
 **Passes when:** every insight and export total matches Reports for the same dates.
 
+**Done.** Four weeks of sales with a void, a refund and an expense were exported, and orders, items, payments, VAT and expenses each add up to the report for the same days. How it works:
+- Insights need 7 days open and 50 orders on both sides, compare each day open (so a long month is not "better"), leave out today, and always show the numbers they rest on.
+- "Every record" is a zip of spreadsheets. It has no customer names or ID numbers in it. The PDF says it is the café's own record, not an official receipt or tax report.
+- Counting by bill is optional. The safe only ever gets bills of ₱50 and up, so change stays in the drawer.
+- Allergens nobody has listed are never shown as "none". With a regular who has allergies, the order says what clashes and which items are not listed yet. The owner still has to tick the allergens for each item: the app ships with none.
+- An item outside its hours shows the hours instead of a price, and a long press can still add it.
+- Planned prices start when that business day is opened, and are logged like any other change.
+- A menu spreadsheet can add and change prices but never removes anything.
+- Found and fixed on the way: adding a new menu category crashed.
+
 ### Stage F: Launch
 Branches: `feat/help-training`, `chore/release`, then `fix/pilot-*`.
 - Training mode in a separate practice database, offline help, short first-run tour, tips.

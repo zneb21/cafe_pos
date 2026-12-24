@@ -94,7 +94,7 @@ class FakeCamera implements ReceiptCamera {
   int shots = 0;
 
   @override
-  Future<Uint8List?> take() async {
+  Future<Uint8List?> take({int maxSide = 1600}) async {
     shots++;
     return Uint8List.fromList([shots]);
   }

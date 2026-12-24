@@ -1,3 +1,4 @@
+import 'allergen.dart';
 import 'menu.dart';
 import 'money.dart';
 
@@ -95,6 +96,41 @@ final class MenuCatalog {
                 soldOut: i['soldOut'] == true,
                 favourite: i['favourite'] == true,
                 upsellItemId: i['upsellItemId'] as String?,
+                photo: i['photo'] as String?,
+                allergens: switch (i['allergens']) {
+                  final List<Object?> names => {
+                    for (final a in Allergen.values)
+                      if (names.contains(a.name)) a,
+                  },
+                  _ => null,
+                },
+                served: switch (i['served']) {
+                  {
+                    'from': final int from,
+                    'to': final int to,
+                    'days': final List<Object?> days,
+                  } =>
+                    ServedHours(
+                      from: from,
+                      to: to,
+                      days: days.cast<int>().toSet(),
+                    ),
+                  _ => null,
+                },
+                planned: switch (i['planned']) {
+                  {
+                    'from': final String from,
+                    'prices': final Map<String, Object?> prices,
+                  } =>
+                    PlannedPrices(
+                      from: DateTime.parse(from),
+                      prices: {
+                        for (final MapEntry(:key, :value) in prices.entries)
+                          key: Money(value! as int),
+                      },
+                    ),
+                  _ => null,
+                },
                 modifierGroupIds: [
                   for (final id in (i['modifierGroupIds'] as List? ?? []))
                     id as String,
@@ -148,6 +184,23 @@ final class MenuCatalog {
                 if (i.soldOut) 'soldOut': true,
                 if (i.favourite) 'favourite': true,
                 if (i.upsellItemId != null) 'upsellItemId': i.upsellItemId,
+                if (i.photo != null) 'photo': i.photo,
+                if (i.allergens case final a?)
+                  'allergens': [for (final x in a) x.name],
+                if (i.served case final s?)
+                  'served': {
+                    'from': s.from,
+                    'to': s.to,
+                    'days': [...s.days],
+                  },
+                if (i.planned case final p?)
+                  'planned': {
+                    'from': p.from.toIso8601String().substring(0, 10),
+                    'prices': {
+                      for (final MapEntry(:key, :value) in p.prices.entries)
+                        key: value.centavos,
+                    },
+                  },
                 'modifierGroupIds': i.modifierGroupIds,
                 'variants': [
                   for (final v in i.variants)
@@ -170,9 +223,10 @@ final class MenuCatalog {
   MenuCatalog withCategory(MenuCategory category) {
     final i = categories.indexWhere((c) => c.id == category.id);
     return MenuCatalog(
-      categories:
-          i < 0 ? [...categories, category] : [...categories]
-            ..[i] = category,
+      categories: [
+        for (final c in categories) c.id == category.id ? category : c,
+        if (i < 0) category,
+      ],
       modifierGroups: modifierGroups,
     );
   }
@@ -273,6 +327,48 @@ final class MenuCatalog {
     modifierGroups: modifierGroups,
   );
 
+  MenuCatalog _mapItems(MenuItem Function(MenuItem) change) => MenuCatalog(
+    categories: [
+      for (final c in categories)
+        c.copyWith(items: [for (final i in c.items) change(i)]),
+    ],
+    modifierGroups: modifierGroups,
+  );
+
+  /// The menu as served at [now] on the business day [day].
+  MenuCatalog servedAt(DateTime now, DateTime day) =>
+      items.every((i) => i.served == null)
+          ? this
+          : _mapItems((i) {
+            final hours = i.served;
+            return hours == null || hours.isOpen(now, day)
+                ? i
+                : i.copyWith(notNow: () => hours.label);
+          });
+
+  /// Planned prices whose day has come, put in place. The same catalog when
+  /// there are none.
+  MenuCatalog withPricesDue(DateTime day) {
+    bool due(MenuItem i) => i.planned != null && !i.planned!.from.isAfter(day);
+    if (!items.any(due)) return this;
+    return _mapItems(
+      (i) =>
+          !due(i)
+              ? i
+              : i.copyWith(
+                planned: () => null,
+                variants: [
+                  for (final v in i.variants)
+                    Variant(
+                      id: v.id,
+                      name: v.name,
+                      price: i.planned!.prices[v.id] ?? v.price,
+                    ),
+                ],
+              ),
+    );
+  }
+
   MenuCatalog withGroup(ModifierGroup group) => MenuCatalog(
     categories: categories,
     modifierGroups: {...modifierGroups, group.id: group},
@@ -343,7 +439,9 @@ List<String> menuChanges(MenuCatalog before, MenuCatalog after) {
   for (final i in after.items) {
     final was = before.item(i.id);
     if (was == null) {
-      changes.add('Added ${i.name}');
+      changes.add(
+        'Added ${i.name}, ${[for (final v in i.variants) '${i.variants.length > 1 ? '${v.name} ' : ''}${v.price.format()}'].join(', ')}',
+      );
       continue;
     }
     if (was.name != i.name) changes.add('${was.name} is now ${i.name}');
@@ -357,6 +455,40 @@ List<String> menuChanges(MenuCatalog before, MenuCatalog after) {
     );
     if (was.soldOut != i.soldOut) {
       changes.add('${i.name}: ${i.soldOut ? 'sold out' : 'back on sale'}');
+    }
+    final contains = i.allergens;
+    if (contains != null &&
+        (was.allergens == null ||
+            was.allergens!.length != contains.length ||
+            !was.allergens!.containsAll(contains))) {
+      changes.add(
+        '${i.name}: contains '
+        '${contains.isEmpty ? 'no listed allergens' : allergenWords(contains)}',
+      );
+    } else if (contains == null && was.allergens != null) {
+      changes.add('${i.name}: allergens no longer listed');
+    }
+    if (was.served != i.served) {
+      changes.add(
+        '${i.name}: ${i.served == null ? 'served all day' : 'served ${i.served!.label}'}',
+      );
+    }
+    if (i.planned case final p? when !identical(p, was.planned)) {
+      final day = p.from.toIso8601String().substring(0, 10);
+      for (final v in i.variants) {
+        final next = p.prices[v.id];
+        final before = was.planned?.prices[v.id];
+        if (next == null || (next == before && was.planned!.from == p.from)) {
+          continue;
+        }
+        changes.add('${i.name}, ${v.name}: ${next.format()} from $day');
+      }
+    } else if (i.planned == null &&
+        (was.planned?.prices.entries.any(
+              (e) => i.variants.any((v) => v.id == e.key && v.price != e.value),
+            ) ??
+            false)) {
+      changes.add('${i.name}: planned prices dropped');
     }
     if (was.comingSoon != i.comingSoon) {
       changes.add('${i.name}: ${i.comingSoon ? 'coming soon' : 'now on sale'}');

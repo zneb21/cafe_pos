@@ -76,7 +76,7 @@ class DayActions {
 
   Future<void> open(Money float) async {
     await _db.openDay(_today, float, at: _ref.read(clockProvider)());
-    await _ref.read(menuEditorProvider).clearSoldOut();
+    await _ref.read(menuEditorProvider).startDay(_today);
     _refresh();
   }
 

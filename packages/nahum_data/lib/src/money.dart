@@ -74,6 +74,45 @@ extension MoneyRecords on PosDatabase {
     ];
   }
 
+  /// Cash in, pay-outs and safe drops, oldest first.
+  Future<List<CashMovement>> cashMovementsBetween(
+    DateTime start,
+    DateTime end,
+  ) async => [
+    for (final m
+        in await (select(cashMovements)
+              ..where((m) => m.at.isBetweenValues(start, end))
+              ..orderBy([(m) => OrderingTerm(expression: m.at)]))
+            .get())
+      CashMovement(
+        kind: CashMovementKind.values.byName(m.kind),
+        amount: Money(m.amount),
+        at: m.at,
+        reason: m.reason,
+      ),
+  ];
+
+  /// Money given back, whenever the order was made, oldest first.
+  Future<List<Refund>> refundsBetween(DateTime start, DateTime end) async => [
+    for (final r
+        in await (select(refunds)
+              ..where((r) => r.at.isBetweenValues(start, end))
+              ..orderBy([(r) => OrderingTerm(expression: r.at)]))
+            .get())
+      Refund(
+        orderId: r.orderId,
+        method: PaymentMethod(
+          id: r.methodId,
+          name: r.methodName,
+          kind: PaymentKind.values.byName(r.methodKind),
+        ),
+        amount: Money(r.amount),
+        at: r.at,
+        reason: r.reason,
+        staffId: r.staffId,
+      ),
+  ];
+
   /// "Where is the money?" for one business day, straight from the saved
   /// payments, cash movements and refunds.
   Future<MoneySummary> moneySummary(DateTime date) async {
@@ -93,42 +132,13 @@ extension MoneyRecords on PosDatabase {
           (_owed(o, until: end) & o.createdAt.isSmallerThanValue(end)),
     );
 
-    final movementRows =
-        await (select(cashMovements)
-          ..where((m) => m.at.isBetweenValues(start, end))).get();
-    final refundRows =
-        await (select(refunds)
-          ..where((r) => r.at.isBetweenValues(start, end))).get();
-
     return MoneySummary.compute(
       start: start,
       end: end,
       float: Money(dayRow?.float ?? 0),
       orders: relevant,
-      movements: [
-        for (final m in movementRows)
-          CashMovement(
-            kind: CashMovementKind.values.byName(m.kind),
-            amount: Money(m.amount),
-            at: m.at,
-            reason: m.reason,
-          ),
-      ],
-      refunds: [
-        for (final r in refundRows)
-          Refund(
-            orderId: r.orderId,
-            method: PaymentMethod(
-              id: r.methodId,
-              name: r.methodName,
-              kind: PaymentKind.values.byName(r.methodKind),
-            ),
-            amount: Money(r.amount),
-            at: r.at,
-            reason: r.reason,
-            staffId: r.staffId,
-          ),
-      ],
+      movements: await cashMovementsBetween(start, end),
+      refunds: await refundsBetween(start, end),
       expenses: await expensesBetween(start, end),
       heldMoves: await heldMovesBetween(start, end),
       held: await heldAt(end),
@@ -171,6 +181,7 @@ extension MoneyRecords on PosDatabase {
       r.byDay[day] = (r.byDay[day] ?? Money.zero) + total;
       final hour = row.read<int>('hour');
       r.byHour[hour] = (r.byHour[hour] ?? Money.zero) + total;
+      r.addWeekHour(day, hour, total);
       if (row.read<String?>('staff') case final staff?) {
         final s = r.byStaff[staff];
         r.byStaff[staff] = (

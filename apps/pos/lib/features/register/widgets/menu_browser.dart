@@ -310,6 +310,10 @@ class _ItemRow extends StatelessWidget {
         ? 'Coming soon'
         : item.canSell
         ? null
+        : item.notNow != null &&
+              !item.soldOut &&
+              !item.variants.every((v) => v.soldOut)
+        ? item.notNow
         : 'Sold out';
     final wide = cell > 60;
     final style = text.titleMedium!.copyWith(

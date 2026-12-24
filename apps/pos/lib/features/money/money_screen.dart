@@ -11,6 +11,7 @@ import '../day/day_providers.dart';
 import '../payments/payment_photos.dart';
 import '../payments/payment_photos_screen.dart';
 import '../unpaid/unpaid_screen.dart';
+import 'cash_history_screen.dart';
 import 'money_providers.dart';
 import '../../common/problem.dart';
 
@@ -206,6 +207,12 @@ class _CashCard extends ConsumerWidget {
 
     return _Section(
       title: 'Cash in the drawer',
+      action: TextButton(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const CashHistoryScreen()),
+        ),
+        child: const Text('Past counts'),
+      ),
       children: [
         Text(
           cash.expected.format(),

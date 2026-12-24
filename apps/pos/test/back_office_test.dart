@@ -175,7 +175,9 @@ void main() {
     expect(find.text('2 sold'), findsOneWidget);
     expect(find.text('Busiest hours'), findsOneWidget);
 
-    await tester.tap(find.text('Save as spreadsheet'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Totals (spreadsheet)'));
     await tester.pumpAndSettle();
     final csv = utf8.decode(
       pos.files.saved['cafe-nahum-sales-2026-12-11-to-2026-12-11.csv']!,

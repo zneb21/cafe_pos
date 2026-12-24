@@ -63,6 +63,38 @@ extension Days on PosDatabase {
     return [for (final r in rows) DateTime.parse(r.date)];
   }
 
+  /// The last [limit] closed days, newest first, with what the drawer
+  /// should have held beside what was counted.
+  Future<List<CashCount>> cashCounts({int limit = 30}) async {
+    final rows =
+        await (select(businessDays)
+              ..where((d) => d.closedAt.isNotNull() & d.countedCash.isNotNull())
+              ..orderBy([(d) => OrderingTerm.desc(d.date)])
+              ..limit(limit))
+            .get();
+    return [
+      for (final r in rows)
+        CashCount(
+          day: DateTime.parse(r.date),
+          expected: (await moneySummary(DateTime.parse(r.date))).cash.expected,
+          counted: Money(r.countedCash!),
+          note: r.closingNote,
+        ),
+    ];
+  }
+
+  /// Every day opened from [from] to [to], oldest first.
+  Future<List<BusinessDayRow>> daysBetween(DateTime from, DateTime to) =>
+      (select(businessDays)
+            ..where(
+              (d) => d.date.isBetweenValues(
+                PosDatabase.dateKey(from),
+                PosDatabase.dateKey(to),
+              ),
+            )
+            ..orderBy([(d) => OrderingTerm(expression: d.date)]))
+          .get();
+
   /// When the register was last used (an order made or a day opened), to
   /// notice a device clock that is wrong.
   Future<DateTime?> lastActivity() async {

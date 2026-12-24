@@ -134,6 +134,44 @@ final class SalesReport {
   /// on the day before, like the books.
   final Map<DateTime, Money> byDay = {};
 
+  /// Business weekday (1 is Monday) and hour of day → sales. Saturday at
+  /// 1 AM is still Friday night.
+  final Map<({int weekday, int hour}), Money> byWeekHour = {};
+
+  /// How many of each weekday had sales.
+  Map<int, int> get weekdaysOpen {
+    final n = <int, int>{};
+    for (final d in byDay.keys) {
+      n[d.weekday] = (n[d.weekday] ?? 0) + 1;
+    }
+    return n;
+  }
+
+  /// The weekday that sells the most on average, with how the other
+  /// weekdays do. Null until it was open twice, with two others to compare,
+  /// and only if it stands out by a tenth.
+  ({int weekday, int days, Money each, Money others})? get bestWeekday {
+    final open = weekdaysOpen;
+    if (open.length < 3) return null;
+    final total = <int, Money>{};
+    for (final MapEntry(:key, :value) in byDay.entries) {
+      total[key.weekday] = (total[key.weekday] ?? Money.zero) + value;
+    }
+    Money each(int d) => total[d]!.scale(1, open[d]!);
+    final best = open.keys.reduce((a, b) => each(b) > each(a) ? b : a);
+    final otherDays = byDay.length - open[best]!;
+    final others = (sales - total[best]!).scale(1, otherDays);
+    if (open[best]! < 2 || each(best).centavos * 10 < others.centavos * 11) {
+      return null;
+    }
+    return (weekday: best, days: open[best]!, each: each(best), others: others);
+  }
+
+  void addWeekHour(DateTime day, int hour, Money amount) {
+    final key = (weekday: day.weekday, hour: hour);
+    byWeekHour[key] = (byWeekHour[key] ?? Money.zero) + amount;
+  }
+
   /// Payment method name → amount paid, for this period's orders.
   final Map<String, Money> byMethod = {};
 
@@ -240,6 +278,7 @@ final class SalesReport {
       r.byHour[hour] = (r.byHour[hour] ?? Money.zero) + o.total;
       final day = businessDay.dateOf(o.createdAt);
       r.byDay[day] = (r.byDay[day] ?? Money.zero) + o.total;
+      r.addWeekHour(day, hour, o.total);
       if (o.staffId != null) {
         final s = r.byStaff[o.staffId!];
         r.byStaff[o.staffId!] = (

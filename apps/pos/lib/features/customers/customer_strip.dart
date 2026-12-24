@@ -61,6 +61,8 @@ class CustomerStrip extends ConsumerWidget {
               ],
             ),
           ),
+        if (card.customer.allergies case final a?)
+          ..._clashes(ref, a, text, scheme),
         if (card.customer.note case final n?)
           Text(n, style: text.bodySmall, maxLines: 2),
         if (usual != null &&
@@ -97,6 +99,45 @@ class CustomerStrip extends ConsumerWidget {
         const SizedBox(height: NahumSpace.xs),
       ],
     );
+  }
+
+  /// What on this order contains something they avoid, and what nobody has
+  /// listed allergens for. Says nothing until the menu lists any.
+  List<Widget> _clashes(
+    WidgetRef ref,
+    String allergies,
+    TextTheme text,
+    ColorScheme scheme,
+  ) {
+    final menu = ref.watch(menuProvider).value;
+    if (menu == null || menu.items.every((i) => i.allergens == null)) {
+      return const [];
+    }
+    final avoid = Allergen.namedIn(allergies);
+    final onMenu = {
+      for (final l in cart.lines) l.item.name: menu.item(l.item.id)?.allergens,
+    };
+    final unknown = [
+      for (final MapEntry(:key, :value) in onMenu.entries)
+        if (value == null) key,
+    ];
+    return [
+      for (final MapEntry(:key, :value) in onMenu.entries)
+        if (value?.intersection(avoid) case final bad? when bad.isNotEmpty)
+          Text(
+            '$key contains ${allergenWords(bad)}',
+            style: text.titleSmall!.copyWith(color: scheme.error),
+          ),
+      if (unknown.isNotEmpty)
+        Text(
+          'Allergens not listed for ${unknown.join(', ')}. Ask who makes it.',
+          style: text.bodySmall,
+        )
+      else if (avoid.isEmpty && cart.lines.isNotEmpty)
+        // Typed in words the list does not know, such as a fruit.
+        Text('The menu list cannot check this one.', style: text.bodySmall),
+      const SizedBox(height: NahumSpace.xs),
+    ];
   }
 
   static const _stamp = ManualDiscountKind.stampCard;

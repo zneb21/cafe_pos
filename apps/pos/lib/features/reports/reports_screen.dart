@@ -10,10 +10,15 @@ import '../../common/format.dart';
 import '../../data/file_access.dart';
 import '../register/menu_provider.dart';
 import '../staff/staff_providers.dart';
+import '../story/story_screen.dart';
+import 'everything.dart';
+import 'heat_map.dart';
 import 'report_csv.dart';
+import 'summary_pdf.dart';
 import 'report_providers.dart';
 import '../../common/problem.dart';
 import '../../common/range_bar.dart';
+import '../../data/problem_log.dart';
 
 /// Sales, the menu mix, discounts and spending for any stretch of days,
 /// worked out on this device from the café's own records.
@@ -31,11 +36,7 @@ class ReportsScreen extends ConsumerWidget {
           if (report.value != null)
             Padding(
               padding: const EdgeInsets.only(right: NahumSpace.sm),
-              child: BarAction(
-                onPressed: () => _export(context, ref, report.value!, range),
-                icon: Icons.download_outlined,
-                label: 'Save as spreadsheet',
-              ),
+              child: _SaveMenu(report: report.value!, range: range),
             ),
         ],
       ),
@@ -60,13 +61,72 @@ class ReportsScreen extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Future<void> _export(
+/// The three ways to save these days: a page to read, a spreadsheet of the
+/// totals, or every record behind them.
+class _SaveMenu extends ConsumerWidget {
+  const _SaveMenu({required this.report, required this.range});
+
+  final SalesReport report;
+  final ReportRange range;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => MenuAnchor(
+    menuChildren: [
+      for (final (icon, label, run) in [
+        (Icons.picture_as_pdf_outlined, 'Summary (PDF)', _pdf),
+        (Icons.table_chart_outlined, 'Totals (spreadsheet)', _totals),
+        (Icons.folder_zip_outlined, 'Every record (zip)', _all),
+      ])
+        MenuItemButton(
+          leadingIcon: Icon(icon),
+          onPressed: () => _run(context, ref, run),
+          child: Text(label),
+        ),
+    ],
+    builder: (context, menu, _) => BarAction(
+      onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      icon: Icons.download_outlined,
+      label: 'Save',
+    ),
+  );
+
+  Future<void> _run(
     BuildContext context,
     WidgetRef ref,
-    SalesReport r,
-    ReportRange range,
+    Future<bool> Function(WidgetRef) save,
   ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String words) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(words)));
+    try {
+      if (await save(ref)) say('Saved.');
+    } catch (e, s) {
+      ProblemLog.add(e, s);
+      say('Not saved. Try again.');
+    }
+  }
+
+  String get _dates => '${fileDate(range.from)}-to-${fileDate(range.to)}';
+
+  Future<bool> _pdf(WidgetRef ref) =>
+      saveSummaryPdf(ref, range.from, range.to, report: report);
+
+  Future<bool> _all(WidgetRef ref) async {
+    final zip = await everythingZip(ref, range.from, range.to);
+    return ref
+        .read(fileAccessProvider)
+        .save(
+          'cafe-nahum-records-$_dates.zip',
+          zip,
+          mimeType: 'application/zip',
+        );
+  }
+
+  Future<bool> _totals(WidgetRef ref) async {
+    final r = report;
     final menu = ref.read(menuProvider).value;
     final staff = ref.read(allStaffProvider).value ?? const [];
     final csv = reportCsv(
@@ -76,23 +136,15 @@ class ReportsScreen extends ConsumerWidget {
       categoryNames: categoryNames(menu),
       staffNames: {for (final s in staff) s.id: s.name},
     );
-    final saved = await ref
+    return ref
         .read(fileAccessProvider)
         .save(
-          'cafe-nahum-sales-${_fileDate(range.from)}-to-${_fileDate(range.to)}.csv',
+          'cafe-nahum-sales-$_dates.csv',
           Uint8List.fromList(utf8.encode(csv)),
           mimeType: 'text/csv',
         );
-    if (saved && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Report saved.')));
-    }
   }
 }
-
-String _fileDate(DateTime d) =>
-    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 /// The names of the menu's categories, and of what is sold beside it.
 Map<String, String> categoryNames(MenuCatalog? menu) => {
@@ -128,13 +180,19 @@ class _ReportBody extends ConsumerWidget {
 
     final sections = <Widget>[
       _Headline(report: r),
+      const _WorthKnowing(),
+      if (r.weekdaysOpen.length >= 5)
+        _Card(
+          title: 'When people come',
+          child: HeatMap(report: r),
+        ),
       if (r.byHour.isNotEmpty)
         _Card(
           title: 'Busiest hours',
           child: _Bars(
             entries: [
-              for (final h in _hoursInOrder(r.byHour.keys))
-                (label: _hourLabel(h), value: r.byHour[h]!),
+              for (final h in hoursInOrder(r.byHour.keys))
+                (label: hourName(h), value: r.byHour[h]!),
             ],
           ),
         ),
@@ -310,8 +368,8 @@ class _ReportBody extends ConsumerWidget {
             children: [
               for (final (i, s) in sections.indexed)
                 SizedBox(
-                  // The headline always spans the full width.
-                  width: i == 0 ? box.maxWidth - NahumSpace.md * 2 : width,
+                  // The headline and what stands out span the full width.
+                  width: i < 2 ? box.maxWidth - NahumSpace.md * 2 : width,
                   child: s,
                 ),
             ],
@@ -325,7 +383,7 @@ class _ReportBody extends ConsumerWidget {
     final saved = await ref
         .read(fileAccessProvider)
         .save(
-          'cafe-nahum-senior-pwd-${_fileDate(range.from)}-to-${_fileDate(range.to)}.csv',
+          'cafe-nahum-senior-pwd-${fileDate(range.from)}-to-${fileDate(range.to)}.csv',
           Uint8List.fromList(utf8.encode(statutoryCsv(report))),
           mimeType: 'text/csv',
         );
@@ -337,14 +395,52 @@ class _ReportBody extends ConsumerWidget {
   }
 }
 
-/// Hours from the 5 AM start of the business day, so late nights come last.
-List<int> _hoursInOrder(Iterable<int> hours) =>
-    hours.toList()..sort((a, b) => ((a - 5) % 24).compareTo((b - 5) % 24));
+/// What stands out in these days, and the way to the story page.
+class _WorthKnowing extends ConsumerWidget {
+  const _WorthKnowing();
 
-String _hourLabel(int h) {
-  final h12 = h % 12 == 0 ? 12 : h % 12;
-  return '$h12 ${h < 12 ? 'AM' : 'PM'}';
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final worth = ref.watch(insightsProvider).value;
+    final d = worth?.dates;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (worth != null && worth.found.isNotEmpty) ...[
+          _Card(
+            title: 'Worth knowing',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final i in worth.found) InsightLine(i),
+                _Note(
+                  '${formatDay(d!.from)} to ${formatDay(d.to)}, compared with '
+                  '${formatDay(d.was)} to ${formatDay(d.until)}.',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: NahumSpace.sm),
+        ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const StoryScreen()),
+            ),
+            icon: const Icon(Icons.auto_stories_outlined),
+            label: Text('Read it as a story', style: text.labelLarge),
+          ),
+        ),
+      ],
+    );
+  }
 }
+
+/// Hours from the 5 AM start of the business day, so late nights come last.
+List<int> hoursInOrder(Iterable<int> hours) =>
+    hours.toList()..sort((a, b) => ((a - 5) % 24).compareTo((b - 5) % 24));
 
 String _share(Money part, Money whole) =>
     whole.isZero ? '' : '${(part.centavos * 100 / whole.centavos).round()}%';
@@ -450,22 +546,31 @@ class _Row extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final style = strong ? text.titleMedium! : text.bodyLarge!;
+    final more = Text(
+      detail,
+      style: text.bodyMedium!.copyWith(color: scheme.onSurfaceVariant),
+    );
+    // Large letters leave no room beside the name.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: NahumSpace.xs),
       child: Row(
         children: [
           Expanded(
-            child: Text(label, style: style, overflow: TextOverflow.ellipsis),
+            child: large
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: style),
+                      if (detail.isNotEmpty) more,
+                    ],
+                  )
+                : Text(label, style: style, overflow: TextOverflow.ellipsis),
           ),
-          if (detail.isNotEmpty)
+          if (detail.isNotEmpty && !large)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: NahumSpace.sm),
-              child: Text(
-                detail,
-                style: text.bodyMedium!.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
+              child: more,
             ),
           Text(value, style: style.tabular),
         ],

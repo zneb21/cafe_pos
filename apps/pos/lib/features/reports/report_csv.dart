@@ -2,18 +2,8 @@ import 'package:nahum_domain/nahum_domain.dart';
 
 import '../../common/format.dart';
 
-String _cell(Object? v) {
-  final s = '${v ?? ''}';
-  return s.contains(RegExp(r'[",\n]')) ? '"${s.replaceAll('"', '""')}"' : s;
-}
-
-String _row(List<Object?> cells) => cells.map(_cell).join(',');
-
 /// Plain amounts with two decimals, so spreadsheets read them as numbers.
-String _amt(Money m) => (m.centavos / 100).toStringAsFixed(2);
-
-String _date(DateTime d) =>
-    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+String csvAmount(Money m) => (m.centavos / 100).toStringAsFixed(2);
 
 /// The report as one spreadsheet, section by section.
 String reportCsv(
@@ -24,32 +14,32 @@ String reportCsv(
   Map<String, String> staffNames = const {},
 }) {
   final out = <String>[
-    _row(['Café Nahum sales report', _date(from), _date(to)]),
+    csvRow(['Café Nahum sales report', fileDate(from), fileDate(to)]),
     '',
-    _row(['Summary', 'Amount']),
-    _row(['Sales', _amt(r.sales)]),
-    _row(['Orders', r.orderCount]),
-    _row(['Average order', _amt(r.averageTicket)]),
-    _row(['Menu prices before discounts', _amt(r.grossSales)]),
-    _row(['VAT included', _amt(r.vatAmount)]),
-    _row(['Refunds', _amt(r.refunded)]),
-    _row(['Net sales', _amt(r.netSales)]),
-    _row(['Expenses', _amt(r.expensesTotal)]),
+    csvRow(['Summary', 'Amount']),
+    csvRow(['Sales', csvAmount(r.sales)]),
+    csvRow(['Orders', r.orderCount]),
+    csvRow(['Average order', csvAmount(r.averageTicket)]),
+    csvRow(['Menu prices before discounts', csvAmount(r.grossSales)]),
+    csvRow(['VAT included', csvAmount(r.vatAmount)]),
+    csvRow(['Refunds', csvAmount(r.refunded)]),
+    csvRow(['Net sales', csvAmount(r.netSales)]),
+    csvRow(['Expenses', csvAmount(r.expensesTotal)]),
     if (!r.writtenOff.isZero)
-      _row(['Unpaid orders given up on', _amt(r.writtenOff)]),
-    _row(['Net sales less expenses', _amt(r.profitBeforeCostOfGoods)]),
+      csvRow(['Unpaid orders given up on', csvAmount(r.writtenOff)]),
+    csvRow(['Net sales less expenses', csvAmount(r.profitBeforeCostOfGoods)]),
     if (r.hasCosts) ...[
-      _row(['Ingredients used', _amt(r.costOfGoods)]),
-      _row(['Thrown away', _amt(r.wasted)]),
-      _row(['Expenses that bought stock', _amt(r.stockBought)]),
-      _row(['Sales with no cost yet', _amt(r.salesWithoutCost)]),
-      _row(['Estimated profit', _amt(r.estimatedProfit)]),
+      csvRow(['Ingredients used', csvAmount(r.costOfGoods)]),
+      csvRow(['Thrown away', csvAmount(r.wasted)]),
+      csvRow(['Expenses that bought stock', csvAmount(r.stockBought)]),
+      csvRow(['Sales with no cost yet', csvAmount(r.salesWithoutCost)]),
+      csvRow(['Estimated profit', csvAmount(r.estimatedProfit)]),
     ],
-    _row(['Still unpaid', _amt(r.unpaid)]),
-    _row(['Voided orders', r.voidCount]),
-    _row(['Voided amount', _amt(r.voided)]),
+    csvRow(['Still unpaid', csvAmount(r.unpaid)]),
+    csvRow(['Voided orders', r.voidCount]),
+    csvRow(['Voided amount', csvAmount(r.voided)]),
     '',
-    _row([
+    csvRow([
       'Item',
       'Quantity',
       'Sales',
@@ -61,35 +51,39 @@ String reportCsv(
       ],
     ]),
     for (final i in r.topItems)
-      _row([
+      csvRow([
         i.name,
         i.quantity,
-        _amt(i.sales),
+        csvAmount(i.sales),
         if (r.hasCosts) ...[
           i.costedQuantity,
-          _amt(i.costedSales),
-          _amt(i.cost),
-          _amt(i.margin),
+          csvAmount(i.costedSales),
+          csvAmount(i.cost),
+          csvAmount(i.margin),
         ],
       ]),
     '',
-    _row(['Category', 'Sales']),
+    csvRow(['Category', 'Sales']),
     for (final e in r.byCategory.entries)
-      _row([categoryNames[e.key] ?? e.key, _amt(e.value)]),
+      csvRow([categoryNames[e.key] ?? e.key, csvAmount(e.value)]),
     '',
-    _row(['Paid by', 'Amount']),
-    for (final e in r.byMethod.entries) _row([e.key, _amt(e.value)]),
+    csvRow(['Paid by', 'Amount']),
+    for (final e in r.byMethod.entries) csvRow([e.key, csvAmount(e.value)]),
     '',
-    _row(['Discount', 'Amount']),
-    for (final e in r.discounts.entries) _row([e.key, _amt(e.value)]),
+    csvRow(['Discount', 'Amount']),
+    for (final e in r.discounts.entries) csvRow([e.key, csvAmount(e.value)]),
     '',
-    _row(['Staff', 'Orders', 'Sales']),
+    csvRow(['Staff', 'Orders', 'Sales']),
     for (final e in r.byStaff.entries)
-      _row([staffNames[e.key] ?? e.key, e.value.orders, _amt(e.value.sales)]),
+      csvRow([
+        staffNames[e.key] ?? e.key,
+        e.value.orders,
+        csvAmount(e.value.sales),
+      ]),
     '',
-    _row(['Expense', 'Amount']),
+    csvRow(['Expense', 'Amount']),
     for (final e in r.expensesByCategory.entries)
-      _row([e.key.label, _amt(e.value)]),
+      csvRow([e.key.label, csvAmount(e.value)]),
   ];
   return '${out.join('\r\n')}\r\n';
 }
@@ -97,7 +91,7 @@ String reportCsv(
 /// The senior citizen / PWD sales list the bookkeeper files.
 String statutoryCsv(SalesReport r) {
   final out = <String>[
-    _row([
+    csvRow([
       'Date',
       'Time',
       'Order',
@@ -108,15 +102,15 @@ String statutoryCsv(SalesReport r) {
       'Discount',
     ]),
     for (final s in r.statutorySales)
-      _row([
-        _date(s.at),
+      csvRow([
+        fileDate(s.at),
         formatTime(s.at),
         s.orderNumber,
         s.type.code,
         s.idNumber,
         s.name,
-        _amt(s.vatExemptSales),
-        _amt(s.discount),
+        csvAmount(s.vatExemptSales),
+        csvAmount(s.discount),
       ]),
   ];
   return '${out.join('\r\n')}\r\n';

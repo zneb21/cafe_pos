@@ -10,6 +10,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 
 import 'package:nahum_pos/features/register/menu_provider.dart';
 
+import '../history_data.dart';
 import '../service_data.dart';
 import '../stock_data.dart';
 import '../support.dart';
@@ -46,6 +47,7 @@ Future<void> _recipes(WidgetTester tester) async {
 Future<void> _shift(TestPos pos) async {
   final at = pos.now;
   await fillStock(pos);
+  await fillHistory(pos.db);
   await fillService(pos);
   final menu = MenuCatalog.fromJson(
     jsonDecode(await bundledMenuJson()) as Map<String, Object?>,
@@ -264,6 +266,72 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
     },
+    'reports_month': (t, p) => _month(t),
+    'heat': (t, p) async {
+      await _month(t);
+      await _show(t, 'When people come');
+    },
+    'story': (t, p) => _menu(t, 'Story'),
+    'story_month': (t, p) async {
+      await _menu(t, 'Story');
+      await t.tap(find.text('Month'));
+      await t.pumpAndSettle();
+    },
+    'counts': (t, p) async {
+      await _menu(t, 'Money');
+      await _show(t, 'Past counts');
+      await t.tap(find.text('Past counts'));
+      await t.pumpAndSettle();
+    },
+    'pieces': (t, p) async {
+      await _menu(t, 'Close the day');
+      await _show(t, 'Keep the rest as unpaid');
+      await t.tap(find.text('Keep the rest as unpaid'));
+      await t.pumpAndSettle();
+      for (
+        var i = 0;
+        i < 2 && find.text('Count bills and coins').evaluate().isEmpty;
+        i++
+      ) {
+        final next = find.textContaining(RegExp('^Next'));
+        await t.ensureVisible(next.last);
+        await t.tap(next.last);
+        await t.pumpAndSettle();
+      }
+      await _show(t, 'Count bills and coins');
+      await t.tap(find.text('Count bills and coins'));
+      await t.pumpAndSettle();
+    },
+    'menu_admin': (t, p) => _menu(t, 'Menu'),
+    'item': (t, p) => _item(t),
+    'item_low': (t, p) async {
+      await _item(t);
+      await _show(t, 'Only at some hours');
+      await t.tap(find.text('Only at some hours'));
+      await t.pumpAndSettle();
+      await _show(t, 'None of these');
+    },
+    'plan': (t, p) async {
+      await _item(t);
+      await _show(t, 'Set new prices for later');
+      await t.tap(find.text('Set new prices for later'));
+      await t.pumpAndSettle();
+    },
+    'import': (t, p) async {
+      p.files.next = (
+        name: 'menu.csv',
+        bytes: utf8.encode(
+          'Category,Item,Size,Price\n'
+          'Nahum House Blends,Nahum Latte,Iced 16oz,180\n'
+          'Extras,Water,,25\nExtras,Ice,,free\n',
+        ),
+      );
+      await _menu(t, 'Menu');
+      await t.tap(find.byTooltip('More'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Load a spreadsheet'));
+      await t.pumpAndSettle();
+    },
     'queue': (t, p) async {
       await t.tap(find.byIcon(Icons.coffee_maker_outlined));
       await t.pumpAndSettle();
@@ -292,6 +360,32 @@ void main() {
       }
     }
   }
+}
+
+Future<void> _show(WidgetTester t, String text) async {
+  final f = find.text(text);
+  if (f.evaluate().isEmpty) {
+    await t.scrollUntilVisible(
+      f,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
+  await t.ensureVisible(f.last);
+  await t.pumpAndSettle();
+}
+
+Future<void> _month(WidgetTester t) async {
+  await _menu(t, 'Reports');
+  await _show(t, 'This month');
+  await t.tap(find.text('This month'));
+  await t.pumpAndSettle();
+}
+
+Future<void> _item(WidgetTester t) async {
+  await _menu(t, 'Menu');
+  await t.tap(find.text('Nahum Latte').last);
+  await t.pumpAndSettle();
 }
 
 Future<void> _pick(WidgetTester t, String name) async {

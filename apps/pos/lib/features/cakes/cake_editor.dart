@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../menu_admin/menu_photo.dart';
 import '../../common/format.dart';
 import '../../common/forms.dart';
 import '../../common/when_field.dart';
@@ -178,7 +179,7 @@ class _CakeEditorState extends ConsumerState<CakeEditor> {
         if (_photo != null)
           _Picture(MemoryImage(_photo!))
         else if (old != null)
-          if (ref.watch(cakePhotoProvider(old)).value case final bytes?)
+          if (ref.watch(pictureProvider(old)).value case final bytes?)
             _Picture(MemoryImage(bytes)),
         OutlinedButton.icon(
           onPressed: _takePhoto,
