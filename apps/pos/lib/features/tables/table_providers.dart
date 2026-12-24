@@ -24,11 +24,20 @@ class TableActions {
 
   Future<void> save(CafeTable table) async {
     await _db.saveTable(table);
+    await _ref
+        .read(auditProvider)
+        .record(AuditAction.settingsChanged, 'Floor plan: ${table.name} saved');
     _ref.invalidate(tableStatusesProvider);
   }
 
   Future<void> remove(CafeTable table) async {
     await _db.removeTable(table.id);
+    await _ref
+        .read(auditProvider)
+        .record(
+          AuditAction.settingsChanged,
+          'Floor plan: ${table.name} removed',
+        );
     _ref.invalidate(tableStatusesProvider);
   }
 

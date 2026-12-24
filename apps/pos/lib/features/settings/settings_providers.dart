@@ -48,5 +48,11 @@ class SettingsActions {
   Future<void> setQr(String methodId, Uint8List? image) async {
     await _ref.read(databaseProvider).setPaymentQr(methodId, image);
     _ref.invalidate(paymentQrsProvider);
+    await _ref
+        .read(auditProvider)
+        .record(
+          AuditAction.settingsChanged,
+          '${image == null ? 'Removed' : 'Changed'} the $methodId QR code',
+        );
   }
 }

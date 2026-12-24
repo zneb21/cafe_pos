@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 
 import '../../data/providers.dart';
+import '../audit/audit.dart';
 
 /// The menu: as edited in the app, or the bundled Café Nahum menu until
 /// it is first changed.
@@ -33,13 +34,21 @@ class MenuEditor {
 
   /// Applies [change] to the current menu and saves it. Throws (and saves
   /// nothing) if the change breaks a menu rule.
-  Future<MenuCatalog> update(MenuCatalog Function(MenuCatalog) change) async {
+  Future<MenuCatalog> update(
+    MenuCatalog Function(MenuCatalog) change, {
+    bool log = true,
+  }) async {
     final current = await _ref.read(menuProvider.future);
     final next = change(current);
     await _ref
         .read(databaseProvider)
         .saveMenuJson(jsonEncode(next.toJson()), _ref.read(clockProvider)());
     _ref.invalidate(menuProvider);
+    if (log) {
+      for (final what in menuChanges(current, next)) {
+        await _ref.read(auditProvider).record(AuditAction.menuChanged, what);
+      }
+    }
     return next;
   }
 
@@ -50,7 +59,7 @@ class MenuEditor {
   Future<void> clearSoldOut() async {
     final current = await _ref.read(menuProvider.future);
     if (current.items.any((i) => i.soldOut)) {
-      await update((m) => m.withNothingSoldOut());
+      await update((m) => m.withNothingSoldOut(), log: false);
     }
   }
 }
