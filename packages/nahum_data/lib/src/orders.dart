@@ -171,6 +171,55 @@ extension OrderRecords on PosDatabase {
       (p) => p.id.equals(paymentId),
     )).write(const PaymentsCompanion(verified: Value(true)));
 
+  /// What sold most since [since] within two hours of [at]'s time of day,
+  /// best first, so the register can offer what people order at this hour.
+  /// Empty until there is enough history to mean anything.
+  Future<List<String>> popularAround(
+    DateTime at, {
+    required DateTime since,
+    int limit = 6,
+    int leastOrders = 20,
+  }) async {
+    final hours = [
+      for (var h = -2; h <= 2; h++)
+        "'${((at.hour + h) % 24).toString().padLeft(2, '0')}'",
+    ].join(',');
+    final from =
+        'orders.void_reason IS NULL AND JULIANDAY(orders.created_at) >= '
+        'JULIANDAY(?1) AND SUBSTR(orders.created_at, 12, 2) IN ($hours)';
+    final start = Variable(since.toUtc().toIso8601String());
+    final n =
+        await customSelect(
+          'SELECT COUNT(*) AS n FROM orders WHERE $from',
+          variables: [start],
+        ).getSingle();
+    if (n.read<int>('n') < leastOrders) return const [];
+    final rows =
+        await customSelect(
+          'SELECT l.item_id AS id, SUM(l.quantity) AS sold FROM order_lines l '
+          'JOIN orders ON orders.id = l.order_id WHERE $from '
+          'GROUP BY l.item_id ORDER BY sold DESC, l.item_id LIMIT $limit',
+          variables: [start],
+        ).get();
+    return [for (final r in rows) r.read<String>('id')];
+  }
+
+  /// The order made most recently, for "same again".
+  Future<Order?> lastOrder() async {
+    final id =
+        await (selectOnly(orders)
+              ..addColumns([orders.id])
+              ..where(orders.voidReason.isNull())
+              ..orderBy([
+                OrderingTerm.desc(orders.businessDate),
+                OrderingTerm.desc(orders.number),
+              ])
+              ..limit(1))
+            .map((r) => r.read(orders.id)!)
+            .getSingleOrNull();
+    return id == null ? null : order(id);
+  }
+
   Future<Order?> order(String id) async {
     final list = await _load((o) => o.id.equals(id));
     return list.isEmpty ? null : list.single;

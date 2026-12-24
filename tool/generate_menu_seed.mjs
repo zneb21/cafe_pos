@@ -8,7 +8,8 @@ const S = {
   i16: 'Iced 16oz', i12: 'Iced 12oz', h12: 'Hot 12oz', h8: 'Hot 8oz',
   tea: 'Tea 16oz', soda: 'Soda 16oz', o20: '20oz', one: 'Regular',
 };
-const DRINK_MODS = ['milk', 'add-ons', 'extras'];
+const TASTE = ['sweetness', 'ice'];
+const DRINK_MODS = [...TASTE, 'milk', 'add-ons', 'extras'];
 
 const categories = [
   ['house-blends', 'Nahum House Blends', 'bar', ['i16', 'i12', 'h12'], DRINK_MODS, [
@@ -29,10 +30,10 @@ const categories = [
   ['milk-drinks', 'Milk Drinks', 'bar', ['i16', 'h12'], DRINK_MODS, [
     ['Biscoff Milk', 119, 119], ['Nutella Milk', 119, 119], ['Strawberry Milk', 119, 119],
     ['Dark Chocolate Milk', 119, 119], ['White Chocolate Milk', 119, 119]]],
-  ['fruit-tea', 'Fruit Tea Series', 'bar', ['tea', 'soda'], ['add-ons'], [
+  ['fruit-tea', 'Fruit Tea Series', 'bar', ['tea', 'soda'], [...TASTE, 'add-ons'], [
     ['Menta Cubano', 119, 135], ['Strawberry', 119, 135], ['Lemon Blue Ocean', 129, 145],
     ['Passionfruit', 119, 135], ['Lychee', 119, 135]]],
-  ['frappes-shakes', 'Milkshakes & Frappés', 'bar', ['o20'], ['add-ons', 'extras'], [
+  ['frappes-shakes', 'Milkshakes & Frappés', 'bar', ['o20'], ['sweetness', 'add-ons', 'extras'], [
     ['Biscoff Frappé', 225], ['Nutella Frappé', 225], ['Dark Mocha Frappé', 225], ['White Mocha Frappé', 225],
     ['Biscoff Milkshake', 185], ['Nutella Milkshake', 185], ['Dark Choco Milkshake', 185],
     ['Strawberry Milkshake', 185], ['Matcha Milkshake', 185]]],
@@ -58,6 +59,14 @@ const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 const peso = (n) => n * 100;
 
 const modifierGroups = [
+  { id: 'sweetness', name: 'Sweetness', minSelected: 0, maxSelected: 1, modifiers: [
+    { id: 'no-sugar', name: 'No sugar', price: 0 },
+    { id: 'less-sweet', name: 'Less sweet', price: 0 },
+    { id: 'extra-sweet', name: 'Extra sweet', price: 0 }] },
+  { id: 'ice', name: 'Ice', minSelected: 0, maxSelected: 1, icedOnly: true, modifiers: [
+    { id: 'no-ice', name: 'No ice', price: 0 },
+    { id: 'less-ice', name: 'Less ice', price: 0 },
+    { id: 'extra-ice', name: 'Extra ice', price: 0 }] },
   { id: 'milk', name: 'Milk substitute', minSelected: 0, maxSelected: 1, modifiers: [
     { id: 'regular-milk', name: 'Regular milk', price: peso(45) },
     { id: 'oat-milk', name: 'Oat milk', price: peso(50) },

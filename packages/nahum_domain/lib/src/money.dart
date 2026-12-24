@@ -66,6 +66,12 @@ final class Money implements Comparable<Money> {
     return '${negative ? '-' : ''}${symbol ? '₱' : ''}$grouped.$cents';
   }
 
+  /// Shortest form, for menus: `175`, or `175.50` when there are centavos.
+  String formatShort() {
+    final s = format(symbol: false);
+    return s.endsWith('.00') ? s.substring(0, s.length - 3) : s;
+  }
+
   @override
   int compareTo(Money other) => centavos.compareTo(other.centavos);
 

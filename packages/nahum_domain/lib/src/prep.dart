@@ -29,7 +29,7 @@ final class PrepGroup {
   final int quantity;
 }
 
-/// Groups identical lines (same item, size and extras) across [orders],
+/// Groups identical lines (same item, size, extras and note) across [orders],
 /// most first, then in the order they were first seen.
 List<PrepGroup> groupIdentical(
   Iterable<Order> orders, {
@@ -39,11 +39,7 @@ List<PrepGroup> groupIdentical(
   for (final o in orders) {
     for (final l in o.lines) {
       if (where != null && !where(l)) continue;
-      final key = [
-        l.item.id,
-        l.variant.id,
-        ...(l.modifiers.map((m) => m.id).toList()..sort()),
-      ].join('|');
+      final key = l.choiceKey;
       final g = groups[key];
       groups[key] = PrepGroup(g?.sample ?? l, (g?.quantity ?? 0) + l.quantity);
     }

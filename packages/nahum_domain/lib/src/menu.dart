@@ -10,6 +10,8 @@ final class Variant {
   final String id;
   final String name;
   final Money price;
+
+  bool get isHot => name.toLowerCase().startsWith('hot');
 }
 
 /// One choice in a modifier group, e.g. "Oat milk +₱50".
@@ -33,6 +35,7 @@ final class ModifierGroup {
     required this.modifiers,
     this.minSelected = 0,
     this.maxSelected = 1,
+    this.icedOnly = false,
   }) : assert(minSelected >= 0),
        assert(maxSelected >= minSelected);
 
@@ -41,6 +44,11 @@ final class ModifierGroup {
   final List<Modifier> modifiers;
   final int minSelected;
   final int maxSelected;
+
+  /// Makes no sense for a hot drink, e.g. how much ice.
+  final bool icedOnly;
+
+  bool fits(Variant variant) => !icedOnly || !variant.isHot;
 
   bool get isRequired => minSelected > 0;
 }
@@ -56,6 +64,7 @@ final class MenuItem {
     this.station = Station.bar,
     this.comingSoon = false,
     this.soldOut = false,
+    this.favourite = false,
     this.upsellItemId,
   });
 
@@ -72,6 +81,9 @@ final class MenuItem {
   /// Ran out today: shown greyed out and cannot be added.
   final bool soldOut;
 
+  /// Kept at the top of the register, under Quick picks.
+  final bool favourite;
+
   /// Another item to suggest when this one is added, e.g. a biscuit with
   /// coffee. Never blocks the sale.
   final String? upsellItemId;
@@ -86,6 +98,7 @@ final class MenuItem {
     Station? station,
     bool? comingSoon,
     bool? soldOut,
+    bool? favourite,
     String? Function()? upsellItemId,
   }) => MenuItem(
     id: id,
@@ -96,6 +109,7 @@ final class MenuItem {
     station: station ?? this.station,
     comingSoon: comingSoon ?? this.comingSoon,
     soldOut: soldOut ?? this.soldOut,
+    favourite: favourite ?? this.favourite,
     upsellItemId: upsellItemId == null ? this.upsellItemId : upsellItemId(),
   );
 

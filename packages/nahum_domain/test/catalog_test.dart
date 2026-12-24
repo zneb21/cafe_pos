@@ -47,6 +47,8 @@ void main() {
   test('drinks get the milk, add-on and extra groups', () {
     final latte = catalog.items.firstWhere((i) => i.id == 'spanish-latte');
     expect(catalog.groupsFor(latte).map((g) => g.name), [
+      'Sweetness',
+      'Ice',
       'Milk substitute',
       'Add-ons',
       'More choices',

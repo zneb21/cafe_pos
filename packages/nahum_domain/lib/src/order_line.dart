@@ -45,6 +45,17 @@ final class OrderLine {
     quantity: quantity ?? this.quantity,
     note: note ?? this.note,
   );
+
+  /// Made exactly the same way: same item, size, extras and note. Compares
+  /// ids, so a line saved earlier matches one picked from today's menu.
+  bool sameChoiceAs(OrderLine other) => choiceKey == other.choiceKey;
+
+  String get choiceKey => [
+    item.id,
+    variant.id,
+    ...(modifiers.map((m) => m.id).toList()..sort()),
+    'note:${note ?? ''}',
+  ].join('|');
 }
 
 /// Checks a set of chosen modifiers against a group's min/max rules.
