@@ -19,13 +19,21 @@ class OrderActions {
 
   final Ref _ref;
 
-  Future<Order> voidOrder(Order order, String reason) async {
+  /// [wasMade] says its ingredients are gone and count as waste.
+  Future<Order> voidOrder(
+    Order order,
+    String reason, {
+    bool wasMade = false,
+  }) async {
+    final now = _ref.read(clockProvider)();
     final voided = order.voidWithRefunds(
       reason,
-      at: _ref.read(clockProvider)(),
+      at: now,
       staffId: _ref.read(currentStaffProvider)?.id,
     );
-    await _ref.read(databaseProvider).saveOrder(voided);
+    await _ref
+        .read(databaseProvider)
+        .saveOrder(voided, wasMade: wasMade, at: now);
     final refunded = voided.refunded - order.refunded;
     await _ref
         .read(auditProvider)
@@ -34,6 +42,7 @@ class OrderActions {
           [
             'Order #${order.number}: ${reason.trim()}',
             if (refunded > Money.zero) 'Gave back ${refunded.format()}',
+            if (wasMade) 'It was already made',
           ].join('. '),
           orderId: order.id,
           amount: order.total,
@@ -85,13 +94,15 @@ Future<void> voidOrderFlow(
   WidgetRef ref,
   Order order,
 ) async {
-  final reason = await showDialog<String>(
+  final result = await showDialog<({String reason, bool wasMade})>(
     context: context,
     builder: (_) => _VoidDialog(order: order),
   );
-  if (reason == null || !context.mounted) return;
+  if (result == null || !context.mounted) return;
   try {
-    await ref.read(orderActionsProvider).voidOrder(order, reason);
+    await ref
+        .read(orderActionsProvider)
+        .voidOrder(order, result.reason, wasMade: result.wasMade);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Order #${order.number} is voided.')),
@@ -213,6 +224,9 @@ class _VoidDialog extends StatefulWidget {
 class _VoidDialogState extends State<_VoidDialog> {
   final _reason = TextEditingController();
 
+  /// Guessed from the making queue, and easy to change.
+  late bool _wasMade = widget.order.prepStage != PrepStage.queued;
+
   @override
   void dispose() {
     _reason.dispose();
@@ -254,6 +268,17 @@ class _VoidDialogState extends State<_VoidDialog> {
                 options: _voidReasons,
                 onChanged: () => setState(() {}),
               ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('It was already made'),
+                subtitle: Text(
+                  _wasMade
+                      ? 'What went into it counts as thrown away.'
+                      : 'What it needs goes back into stock.',
+                ),
+                value: _wasMade,
+                onChanged: (v) => setState(() => _wasMade = v),
+              ),
             ],
           ),
         ),
@@ -270,7 +295,10 @@ class _VoidDialogState extends State<_VoidDialog> {
           ),
           onPressed: _reason.text.trim().isEmpty
               ? null
-              : () => Navigator.pop(context, _reason.text.trim()),
+              : () => Navigator.pop(context, (
+                  reason: _reason.text.trim(),
+                  wasMade: _wasMade,
+                )),
           child: const Text('Void order'),
         ),
       ],
