@@ -40,7 +40,6 @@ dependencies:
   nahum_ui:
     path: ../../packages/nahum_ui
   drift: ^2.36.0
-  drift_flutter: ^0.3.1
   path_provider: ^2.1.6
   path: ^1.9.1
   image_picker: ^1.2.4
@@ -48,6 +47,9 @@ dependencies:
     path: ../../packages/nahum_data
   file_picker: ^13.6.3
   archive: ^4.7.1
+  cryptography: ^2.9.0
+  ffi: ^2.2.0
+  sqlite3: ^3.5.2
 
 dev_dependencies:
   flutter_test:
@@ -104,3 +106,9 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# SQLite with encryption built in, instead of the plain build.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

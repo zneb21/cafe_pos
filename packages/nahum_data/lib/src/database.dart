@@ -35,8 +35,10 @@ class PosDatabase extends _$PosDatabase {
 
   final BusinessDay businessDay;
 
+  static const currentSchema = 11;
+
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => currentSchema;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
