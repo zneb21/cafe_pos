@@ -1,3 +1,5 @@
+import 'allergen.dart';
+import 'insight.dart' show weekdayNames;
 import 'money.dart';
 
 /// Where a ticket for an item is made.
@@ -65,6 +67,70 @@ final class ModifierGroup {
   bool get isRequired => minSelected > 0;
 }
 
+/// When an item is served, e.g. breakfast until 11 AM. Times are minutes
+/// after midnight; an end before the start goes past midnight.
+final class ServedHours {
+  const ServedHours({
+    required this.from,
+    required this.to,
+    this.days = const {},
+  });
+
+  final int from;
+  final int to;
+
+  /// Weekdays it is served, 1 for Monday. Empty means every day.
+  final Set<int> days;
+
+  /// Whether it is served at [now] on the business day [day]: 1 AM on
+  /// Saturday is still Friday night.
+  bool isOpen(DateTime now, DateTime day) {
+    if (days.isNotEmpty && !days.contains(day.weekday)) return false;
+    final t = now.hour * 60 + now.minute;
+    if (from == to) return true;
+    return from < to ? t >= from && t < to : t >= from || t < to;
+  }
+
+  static String _time(int minutes) {
+    final h = minutes ~/ 60 % 24;
+    final m = minutes % 60;
+    return '${h % 12 == 0 ? 12 : h % 12}'
+        '${m == 0 ? '' : ':${m.toString().padLeft(2, '0')}'} '
+        '${h < 12 ? 'AM' : 'PM'}';
+  }
+
+  /// "6 AM to 11 AM, Sat and Sun"
+  String get label {
+    final names = [
+      for (final d in days.toList()..sort())
+        weekdayNames[d - 1].substring(0, 3),
+    ];
+    return [
+      if (from != to) '${_time(from)} to ${_time(to)}',
+      if (names.length == 1)
+        names.single
+      else if (names.isNotEmpty)
+        '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}',
+    ].join(', ');
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ServedHours && other.label == label;
+
+  @override
+  int get hashCode => label.hashCode;
+}
+
+/// New prices decided ahead of time, by variant id. They take over when the
+/// business day [from] is opened.
+final class PlannedPrices {
+  const PlannedPrices({required this.from, required this.prices});
+
+  final DateTime from;
+  final Map<String, Money> prices;
+}
+
 /// A sellable menu item.
 final class MenuItem {
   const MenuItem({
@@ -78,6 +144,11 @@ final class MenuItem {
     this.soldOut = false,
     this.favourite = false,
     this.upsellItemId,
+    this.photo,
+    this.allergens,
+    this.served,
+    this.planned,
+    this.notNow,
   });
 
   final String id;
@@ -100,8 +171,27 @@ final class MenuItem {
   /// coffee. Never blocks the sale.
   final String? upsellItemId;
 
+  /// The picture's file name.
+  final String? photo;
+
+  /// What it contains. Empty means none of them; null means nobody has
+  /// said, which is not the same.
+  final Set<Allergen>? allergens;
+
+  /// When it is served; null for always.
+  final ServedHours? served;
+
+  /// Prices that change on a later day.
+  final PlannedPrices? planned;
+
+  /// Why it is not served at this hour. Worked out, never saved.
+  final String? notNow;
+
   bool get canSell =>
-      !comingSoon && !soldOut && !variants.every((v) => v.soldOut);
+      notNow == null &&
+      !comingSoon &&
+      !soldOut &&
+      !variants.every((v) => v.soldOut);
 
   MenuItem copyWith({
     String? name,
@@ -113,6 +203,11 @@ final class MenuItem {
     bool? soldOut,
     bool? favourite,
     String? Function()? upsellItemId,
+    String? Function()? photo,
+    Set<Allergen>? Function()? allergens,
+    ServedHours? Function()? served,
+    PlannedPrices? Function()? planned,
+    String? Function()? notNow,
   }) => MenuItem(
     id: id,
     name: name ?? this.name,
@@ -124,6 +219,11 @@ final class MenuItem {
     soldOut: soldOut ?? this.soldOut,
     favourite: favourite ?? this.favourite,
     upsellItemId: upsellItemId == null ? this.upsellItemId : upsellItemId(),
+    photo: photo == null ? this.photo : photo(),
+    allergens: allergens == null ? this.allergens : allergens(),
+    served: served == null ? this.served : served(),
+    planned: planned == null ? this.planned : planned(),
+    notNow: notNow == null ? this.notNow : notNow(),
   );
 
   Variant variant(String variantId) => variants.firstWhere(
