@@ -562,7 +562,11 @@ extension StockRecords on PosDatabase {
             value: (was?.value ?? 0) + value.value,
           );
         }
-        share.add(more, used, book.costOfLine(extra)?.centavos);
+        final cost =
+            line.item.categoryId == ShelfItem.categoryId
+                ? await _shelfCost(line.variant.id, more)
+                : book.costOfLine(extra)?.centavos;
+        share.add(more, used, cost);
       } else if (more > 0) {
         share.cost = null;
       }

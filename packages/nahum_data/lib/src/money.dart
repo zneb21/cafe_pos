@@ -130,6 +130,8 @@ extension MoneyRecords on PosDatabase {
           ),
       ],
       expenses: await expensesBetween(start, end),
+      heldMoves: await heldMovesBetween(start, end),
+      held: await heldAt(end),
     );
   }
 
@@ -186,6 +188,21 @@ extension MoneyRecords on PosDatabase {
         ..voidCount = row.read<int>('n')
         ..voided = money(row, 'total');
     }
+
+    r.writtenOff = Money(
+      (await customSelect(
+            'SELECT COALESCE(SUM(p.amount), 0) AS n FROM payments p '
+            'JOIN orders o ON o.id = p.order_id WHERE o.void_reason IS NULL '
+            "AND p.method_id = 'written-off' "
+            'AND JULIANDAY(p.at) >= JULIANDAY(?1) '
+            'AND JULIANDAY(p.at) < JULIANDAY(?2)',
+            variables: [
+              Variable(start.toUtc().toIso8601String()),
+              Variable(end.toUtc().toIso8601String()),
+            ],
+          ).getSingle())
+          .read<int>('n'),
+    );
 
     var paid = Money.zero;
     for (final row in await sum(

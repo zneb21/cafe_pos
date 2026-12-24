@@ -8,13 +8,18 @@ import 'tables.dart';
 
 part 'activity.dart';
 part 'backup.dart';
+part 'cakes.dart';
+part 'customers.dart';
 part 'database.g.dart';
 part 'days.dart';
 part 'floor.dart';
+part 'held.dart';
 part 'money.dart';
 part 'orders.dart';
 part 'settings.dart';
 part 'staff.dart';
+part 'shelf.dart';
+part 'shifts.dart';
 part 'stock.dart';
 
 /// The café's on-device database. Nothing here talks to a network.
@@ -46,6 +51,15 @@ part 'stock.dart';
     AddOnParts,
     StockMovements,
     Deliveries,
+    Customers,
+    Stamps,
+    HeldAccounts,
+    HeldMoves,
+    Cakes,
+    ShelfItems,
+    BookLoans,
+    Shifts,
+    ShiftBreaks,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -53,7 +67,7 @@ class PosDatabase extends _$PosDatabase {
 
   final BusinessDay businessDay;
 
-  static const currentSchema = 13;
+  static const currentSchema = 14;
 
   @override
   int get schemaVersion => currentSchema;
@@ -146,6 +160,36 @@ class PosDatabase extends _$PosDatabase {
         await m.createIndex(stockByDate);
         await m.createIndex(stockByIngredient);
       }
+      if (from < 14) {
+        await m.addColumn(orders, orders.channel);
+        for (final table in <TableInfo<Table, Object?>>[
+          customers,
+          stamps,
+          heldAccounts,
+          heldMoves,
+          cakes,
+          shelfItems,
+          bookLoans,
+          shifts,
+          shiftBreaks,
+        ]) {
+          await m.createTable(table);
+        }
+        for (final index in [
+          ordersByCustomer,
+          paymentsByMethod,
+          stampsByCustomer,
+          stampsByOrder,
+          heldByCustomer,
+          heldMovesByAccount,
+          heldMovesByTime,
+          linesByItem,
+          shiftsByTime,
+          breaksByShift,
+        ]) {
+          await m.createIndex(index);
+        }
+      }
       // Reads whole orders, so it needs every newer column in place.
       if (from < 12) await fillTotals();
     },
@@ -203,7 +247,7 @@ final class PaymentPhotoEntry {
 final class UncheckedPayment {
   const UncheckedPayment({
     required this.paymentId,
-    required this.orderNumber,
+    required this.what,
     required this.methodName,
     required this.amount,
     required this.at,
@@ -211,7 +255,9 @@ final class UncheckedPayment {
   });
 
   final String paymentId;
-  final int orderNumber;
+
+  /// What it paid for: "Order #12" or "Gift voucher for Ana".
+  final String what;
   final String methodName;
   final Money amount;
   final DateTime at;
