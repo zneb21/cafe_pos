@@ -25,10 +25,6 @@ final pastCakesProvider = FutureProvider<List<CakeOrder>>(
   (ref) => ref.watch(databaseProvider).pastCakes(),
 );
 
-final cakePhotoProvider = FutureProvider.family<Uint8List, String>(
-  (ref, name) => ref.watch(photoStoreProvider).read(name),
-);
-
 final cakeActionsProvider = Provider<CakeActions>(CakeActions.new);
 
 class CakeActions {

@@ -47,20 +47,3 @@ Money? parsePesos(String text) {
   }
   return Money((pesos * 100).round());
 }
-
-/// A readable id from a name, e.g. "Spanish Latte" → "spanish-latte",
-/// with a number added if it is already taken.
-String slugId(String name, Iterable<String> taken) {
-  final base = name
-      .toLowerCase()
-      .replaceAll('é', 'e')
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
-  final root = base.isEmpty ? 'item' : base;
-  final used = taken.toSet();
-  var id = root;
-  for (var n = 2; used.contains(id); n++) {
-    id = '$root-$n';
-  }
-  return id;
-}
