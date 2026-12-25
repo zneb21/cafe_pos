@@ -27,6 +27,7 @@ enum AuditAction {
   cakeCancelled('Cancelled a cake order'),
   shelfChanged('Changed beans or books'),
   hoursChanged('Changed working hours'),
+  practised('Practised'),
   dataRestored('Restored a backup');
 
   const AuditAction(this.label);

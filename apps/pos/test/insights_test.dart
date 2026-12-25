@@ -60,6 +60,7 @@ void main() {
     addTearDown(pos.db.close);
     await fillHistory(pos.db);
     await fillService(pos);
+    await pos.db.setReceiptNumber('h200', '0451', at: pos.now);
     final from = DateTime(2026, 11, 20);
     final to = DateTime(2026, 12, 10);
     final r = await pos.db.report(from, to);
@@ -71,6 +72,13 @@ void main() {
 
     expect(r.voidCount + r.orderCount, 21 * 9);
     expect(file('orders.csv'), hasLength(21 * 9 + 1));
+    expect(
+      [
+        for (final row in file('orders.csv').skip(1))
+          if (row.last.isNotEmpty) row.last,
+      ],
+      ['0451'],
+    );
     expect(_sum(file('orders.csv'), 'Total', skipVoided: true), r.sales);
     expect(
       _sum(file('orders.csv'), 'VAT included', skipVoided: true),

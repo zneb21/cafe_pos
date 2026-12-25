@@ -8,6 +8,8 @@ import 'package:nahum_ui/nahum_ui.dart';
 import '../../data/device_prefs.dart';
 import '../../data/file_access.dart';
 import '../../data/problem_log.dart';
+import '../../version.dart';
+import '../practice/practice.dart';
 import '../recovery/recovery.dart';
 import '../recovery/recovery_code_form.dart';
 import 'service_sections.dart';
@@ -69,7 +71,13 @@ class SettingsScreen extends ConsumerWidget {
                 const SizedBox(height: NahumSpace.xl),
                 DeliverySection(settings: s),
                 const SizedBox(height: NahumSpace.xl),
-                const _SafetySection(),
+                if (!ref.watch(practiceProvider).isOn) const _SafetySection(),
+                const SizedBox(height: NahumSpace.xl),
+                Text(
+                  'Café Nahum $appVersion. Works without the internet; '
+                  'everything stays on this device.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
               ],
             ),
           ),

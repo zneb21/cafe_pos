@@ -303,6 +303,25 @@ extension OrderRecords on PosDatabase {
             ..where((r) => r.orderId.equals(orderId))).getSingleOrNull())
           ?.number;
 
+  /// Order id → booklet number, for orders made on these business days.
+  Future<Map<String, String>> receiptNumbersBetween(
+    DateTime from,
+    DateTime to,
+  ) async {
+    final q = select(receiptNumbers).join([
+      innerJoin(orders, orders.id.equalsExp(receiptNumbers.orderId)),
+    ])..where(
+      orders.businessDate.isBetweenValues(
+        PosDatabase.dateKey(from),
+        PosDatabase.dateKey(to),
+      ),
+    );
+    return {
+      for (final r in await q.get())
+        r.readTable(receiptNumbers).orderId: r.readTable(receiptNumbers).number,
+    };
+  }
+
   /// The booklet number recorded most recently, to suggest the next one.
   Future<String?> lastReceiptNumber() async =>
       (await (select(receiptNumbers)

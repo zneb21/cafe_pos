@@ -5,6 +5,7 @@ import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
 import '../day/day_gate.dart';
+import '../help/first_look.dart';
 import '../queue/queue_providers.dart';
 import '../queue/queue_dock.dart';
 import '../queue/queue_screen.dart';
@@ -63,8 +64,10 @@ class RegisterScreen extends ConsumerWidget {
                     );
                   }
                   final sold = withShelf(book.asSold(today), shelf);
-                  return _RegisterLayout(
-                    catalog: app == null ? sold : app.onMenu(sold),
+                  return FirstLook(
+                    child: _RegisterLayout(
+                      catalog: app == null ? sold : app.onMenu(sold),
+                    ),
                   );
                 },
                 loading: () => const Center(child: CircularProgressIndicator()),

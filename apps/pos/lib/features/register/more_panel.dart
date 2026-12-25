@@ -10,10 +10,12 @@ import '../cakes/cakes_screen.dart';
 import '../customers/customers_screen.dart';
 import '../day/closing_screen.dart';
 import '../expenses/expenses_screen.dart';
+import '../help/help_screen.dart';
 import '../history/history_screen.dart';
 import '../menu_admin/menu_admin_screen.dart';
 import '../money/money_screen.dart';
 import '../payments/payment_photos_screen.dart';
+import '../practice/practice.dart';
 import '../reports/reports_screen.dart';
 import '../settings/settings_screen.dart';
 import '../shelf/shelf_screen.dart';
@@ -110,8 +112,11 @@ class _MorePanel extends ConsumerWidget {
           const _Place('Staff', Icons.badge_outlined, StaffScreen()),
         if (role?.canChangeSettings ?? false) ...[
           const _Place('Settings', Icons.settings_outlined, SettingsScreen()),
-          const _Place('Backups', Icons.backup_outlined, BackupScreen()),
+          // Practice has no records worth keeping.
+          if (!ref.watch(practiceProvider).isOn)
+            const _Place('Backups', Icons.backup_outlined, BackupScreen()),
         ],
+        const _Place('Help', Icons.help_outline, HelpScreen()),
       ],
     };
 
