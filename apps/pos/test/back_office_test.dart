@@ -343,6 +343,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Open the day'));
     await tester.pumpAndSettle();
+    // The short tour, the first time.
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
     await addCarbonara(tester);
     await tester.tap(find.text('Pay  ·  ₱220.00'));
     await tester.pumpAndSettle();

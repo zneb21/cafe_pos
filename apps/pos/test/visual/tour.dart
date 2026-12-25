@@ -266,6 +266,36 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
     },
+    'help': (t, p) => _menu(t, 'Help'),
+    'help_topic': (t, p) async {
+      await _menu(t, 'Help');
+      await t.enterText(find.byType(TextField), 'senior');
+      await t.pumpAndSettle();
+      await t.tap(find.text('Give a senior or PWD discount'));
+      await t.pumpAndSettle();
+    },
+    'tour': (t, p) async {
+      await _menu(t, 'Help');
+      await _show(t, 'Take the short tour');
+      await t.tap(find.text('Take the short tour'));
+      await t.pumpAndSettle();
+    },
+    'practice': (t, p) async {
+      await _menu(t, 'Help');
+      await _show(t, 'Practise');
+      await t.tap(find.text('Practise'));
+      await t.pumpAndSettle();
+      await _fill(t);
+    },
+    'open_day': (t, p) async {
+      p.now = p.now.add(const Duration(days: 1));
+      await p.db.closeDay(
+        DateTime(2026, 12, 11),
+        counted: const Money.pesos(1000),
+      );
+      await t.pumpWidget(p.app());
+      await t.pumpAndSettle();
+    },
     'reports_month': (t, p) => _month(t),
     'heat': (t, p) async {
       await _month(t);
