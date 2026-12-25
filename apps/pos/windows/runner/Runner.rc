@@ -89,8 +89,10 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
+            // CompanyName and ProductName also name the folder the records are
+            // kept in. Changing either would hide every sale made so far.
             VALUE "CompanyName", "ph.cafenahum" "\0"
-            VALUE "FileDescription", "nahum_pos" "\0"
+            VALUE "FileDescription", "Cafe Nahum" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "nahum_pos" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 ph.cafenahum. All rights reserved." "\0"
