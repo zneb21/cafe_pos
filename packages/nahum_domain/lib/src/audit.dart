@@ -9,7 +9,7 @@ enum AuditAction {
   dayClosed('Closed the day'),
   staffAdded('Added staff'),
   staffChanged('Changed staff'),
-  wrongPin('Wrong PIN'),
+  wrongPin('Wrong password'),
   expenseRemoved('Removed an expense'),
   menuChanged('Changed the menu'),
   settingsChanged('Changed settings'),

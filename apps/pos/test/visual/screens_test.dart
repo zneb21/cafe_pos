@@ -48,4 +48,37 @@ void main() {
       );
     });
   }
+
+  for (final name in ['phone', 'tablet_landscape']) {
+    testWidgets('passcode, $name', (tester) async {
+      await tester.runAsync(loadRealFonts);
+      await TestPos().pump(tester, sizes[name]!);
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lock'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('digit-1')));
+      await tester.tap(find.byKey(const ValueKey('digit-2')));
+      await tester.pumpAndSettle();
+      await developImages(tester);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/passcode_$name.png'),
+      );
+    });
+  }
+
+  testWidgets('first password, phone', (tester) async {
+    await tester.runAsync(loadRealFonts);
+    await TestPos(
+      signedIn: null,
+      openDay: false,
+      setupDone: false,
+    ).pump(tester, sizes['phone']!);
+    await developImages(tester);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/first_password_phone.png'),
+    );
+  });
 }

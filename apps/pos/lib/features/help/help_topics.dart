@@ -127,7 +127,8 @@ const helpTopics = <String, List<HelpTopic>>{
       'The app shows if it is over or short, and what to put in the safe.',
     ], also: 'end cash count short over safe'),
     HelpTopic('Clock in and out', [
-      'Open *Time clock* and tap *Clock in*, *Start a break* or *Clock out*.',
+      'Open *Time clock*, tap your name, then *Clock in*, *Start a break* or *Clock out*.',
+      'Not on the list? Add the name under *Staff*.',
     ], also: 'hours shift attendance break'),
   ],
   'For the owner and managers': [
@@ -143,17 +144,17 @@ const helpTopics = <String, List<HelpTopic>>{
     ], also: 'backup restore usb lost'),
     HelpTopic('Move to another device', [
       'On the old device, open *Backups* and tap *Save a copy*.',
-      'Install the app on the new one and tap *Moving here? Restore a backup*.',
+      'Install the app on the new one and tap *Restore a backup*.',
       'Type the recovery code when it asks. Then stop selling on the old device.',
     ], also: 'new phone tablet transfer'),
     HelpTopic('See how the café is doing', [
       'Open *Reports* and choose the days. *Story* tells the same day in a few lines.',
       'Tap Save in Reports for a PDF or a spreadsheet, for example for the accountant.',
     ], also: 'sales profit pdf export accountant'),
-    HelpTopic('Someone forgot their PIN', [
-      'The owner opens *Staff*, taps the person and gives a new PIN.',
-      'If the owner forgot theirs, tap *Forgot your PIN?* on the lock screen and use the recovery code.',
-    ], also: 'password locked'),
+    HelpTopic('Change or reset the password', [
+      'Open *Settings* and tap *Change the password*. Do it when someone leaves.',
+      'Forgotten? Tap *Forgot it?* on the lock screen and use the recovery code.',
+    ], also: 'pin login locked'),
   ],
 };
 

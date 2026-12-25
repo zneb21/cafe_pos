@@ -147,7 +147,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('₱175.00'), findsOneWidget);
-    expect(find.text('Wrong PIN'), findsOneWidget);
+    expect(find.text('Wrong password'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Day before'));
     await tester.pumpAndSettle();

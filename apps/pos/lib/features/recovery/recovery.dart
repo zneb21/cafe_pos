@@ -56,19 +56,23 @@ class RecoveryActions {
     _ref.invalidate(offerCodeProvider);
   }
 
-  /// Gives [owner] a new PIN and signs them in. False if [code] is wrong.
+  /// Whether [code] is the recovery code. A wrong one is written down.
+  Future<bool> checkCode(String code) async {
+    if (await _ref.read(protectionProvider).isCode(code)) return true;
+    await _ref
+        .read(auditProvider)
+        .record(AuditAction.wrongPin, 'Wrong recovery code');
+    return false;
+  }
+
+  /// Gives [owner] a new password and signs them in. False if [code] is
+  /// wrong.
   Future<bool> resetPin(StaffMember owner, String code, String pin) async {
     final audit = _ref.read(auditProvider);
-    if (!await _ref.read(protectionProvider).isCode(code)) {
-      await audit.record(
-        AuditAction.wrongPin,
-        '${owner.name}, wrong recovery code',
-      );
-      return false;
-    }
+    if (!await checkCode(code)) return false;
     await audit.record(
       AuditAction.staffChanged,
-      '${owner.name}: PIN reset with the recovery code',
+      'Password reset with the recovery code',
     );
     await _ref.read(staffActionsProvider).update(owner, pin: pin);
     return await _ref.read(currentStaffProvider.notifier).signIn(owner, pin) ==

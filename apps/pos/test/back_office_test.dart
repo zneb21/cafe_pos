@@ -12,7 +12,6 @@ import 'package:nahum_pos/features/register/register_screen.dart';
 
 import 'order_flow_test.dart' show addCarbonara, payWith;
 import 'register_flow_test.dart' show openMenu;
-import 'staff_test.dart' show typePin;
 import 'support.dart';
 
 final day = DateTime(2026, 12, 11);
@@ -255,7 +254,7 @@ void main() {
       await settleFiles(tester);
 
       // Back to signing in, with the backup's data.
-      expect(find.text('Hi, Mara!'), findsOneWidget);
+      expect(find.text('Enter the password'), findsOneWidget);
       final restored = await pos.db.ordersOn(day);
       expect(restored.map((o) => o.id), saved.map((o) => o.id));
       expect(restored.single.total, const Money.pesos(220));
@@ -267,9 +266,7 @@ void main() {
       final kept = await tester.runAsync(() => folder!.list().toList());
       expect(kept!.single.path, endsWith('before-restore.zip'));
 
-      await typePin(tester, 'PIN', TestPos.pin);
-      await tester.tap(find.text('Sign in'));
-      await tester.pumpAndSettle();
+      await typeCode(tester, TestPos.pin);
       expect(find.text('Pasta'), findsWidgets);
     });
   });
@@ -279,11 +276,8 @@ void main() {
   ) async {
     final pos = TestPos(signedIn: null, openDay: false, setupDone: false);
     await pos.pump(tester, const Size(1440, 900));
-    await tester.enterText(find.widgetWithText(TextField, 'Your name'), 'Mara');
-    await typePin(tester, 'PIN (4 to 6 digits)', '2580');
-    await typePin(tester, 'PIN again', '2580');
-    await tester.tap(find.text('Start using Café Nahum'));
-    await tester.pumpAndSettle();
+    await typeCode(tester, '2580');
+    await typeCode(tester, '2580');
 
     expect(find.text('Setting up  ·  step 1 of 5'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'Café name'), findsOneWidget);

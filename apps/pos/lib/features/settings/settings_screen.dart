@@ -12,6 +12,7 @@ import '../../version.dart';
 import '../practice/practice.dart';
 import '../recovery/recovery.dart';
 import '../recovery/recovery_code_form.dart';
+import 'password_section.dart';
 import 'service_sections.dart';
 import 'settings_providers.dart';
 import '../../common/problem.dart';
@@ -63,6 +64,11 @@ class SettingsScreen extends ConsumerWidget {
                   },
                 ),
                 const SizedBox(height: NahumSpace.xl),
+                // The practice password is always the same.
+                if (!ref.watch(practiceProvider).isOn) ...const [
+                  PasswordSection(),
+                  SizedBox(height: NahumSpace.xl),
+                ],
                 const _LookSection(),
                 const SizedBox(height: NahumSpace.xl),
                 const PaymentQrSection(),
@@ -140,7 +146,7 @@ class _SafetySection extends ConsumerWidget {
           has
               ? 'Set. If the paper is lost or someone else saw it, make a new '
                     'one.'
-              : 'Not set. Without one, a forgotten owner PIN cannot be reset '
+              : 'Not set. Without one, a forgotten password cannot be reset '
                     'and backups are not locked.',
           style: muted,
         ),

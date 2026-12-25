@@ -48,9 +48,9 @@ class RegisterScreen extends ConsumerWidget {
     final book = ref.watch(recipeBookProvider).value ?? const RecipeBook();
     final shelf = ref.watch(shelfProvider).value ?? const <ShelfItem>[];
     final app = _app(ref, ref.watch(cartProvider.select((c) => c.channel)));
-    return Scaffold(
-      body: SafeArea(
-        child: StaffGate(
+    return StaffGate(
+      child: Scaffold(
+        body: SafeArea(
           child: SetupGate(
             child: DayGate(
               child: menu.when(

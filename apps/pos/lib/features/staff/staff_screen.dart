@@ -3,11 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
-import 'pin_field.dart';
 import 'staff_providers.dart';
 import '../../common/problem.dart';
 
-/// The owner adds people, sets their role and resets PINs.
+/// The people on the time clock. They all share the café's password.
 class StaffScreen extends ConsumerWidget {
   const StaffScreen({super.key});
 
@@ -44,13 +43,20 @@ class StaffScreen extends ConsumerWidget {
                       ),
                       title: Text(m.name),
                       subtitle: Text(
-                        m.active ? m.role.label : '${m.role.label}  ·  Off',
+                        m.id == loginOf(list)?.id
+                            ? 'Named on every sale'
+                            : m.active
+                            ? 'Works here'
+                            : 'No longer here',
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       enabled: true,
                       onTap: () => showDialog<void>(
                         context: context,
-                        builder: (_) => StaffDialog(member: m, all: list),
+                        builder: (_) => StaffDialog(
+                          member: m,
+                          isLogin: m.id == loginOf(list)?.id,
+                        ),
                       ),
                     ),
                   ),
@@ -72,56 +78,43 @@ class StaffScreen extends ConsumerWidget {
 
 /// Adds someone, or edits [member].
 class StaffDialog extends ConsumerStatefulWidget {
-  const StaffDialog({super.key, this.member, this.all = const []});
+  const StaffDialog({super.key, this.member, this.isLogin = false});
 
   final StaffMember? member;
-  final List<StaffMember> all;
+
+  /// The one the password belongs to, who always stays.
+  final bool isLogin;
 
   @override
   ConsumerState<StaffDialog> createState() => _StaffDialogState();
 }
 
 class _StaffDialogState extends ConsumerState<StaffDialog> {
-  final _name = TextEditingController();
-  final _pin = TextEditingController();
-  late StaffRole _role = widget.member?.role ?? StaffRole.cashier;
+  late final _name = TextEditingController(text: widget.member?.name);
   late bool _active = widget.member?.active ?? true;
   bool _saving = false;
 
   bool get _isNew => widget.member == null;
 
-  /// The last active owner must stay an active owner, or nobody could
-  /// manage staff again.
-  bool get _isLastOwner =>
-      !_isNew &&
-      widget.member!.role == StaffRole.owner &&
-      widget.member!.active &&
-      widget.all.where((m) => m.active && m.role == StaffRole.owner).length ==
-          1;
-
   @override
   void dispose() {
     _name.dispose();
-    _pin.dispose();
     super.dispose();
   }
 
-  bool get _valid => _isNew
-      ? _name.text.trim().isNotEmpty && isValidPin(_pin.text)
-      : _pin.text.isEmpty || isValidPin(_pin.text);
+  bool get _valid => _name.text.trim().isNotEmpty;
 
   Future<void> _save() async {
     if (!_valid || _saving) return;
     setState(() => _saving = true);
     final actions = ref.read(staffActionsProvider);
     if (_isNew) {
-      await actions.add(_name.text, _role, _pin.text);
+      await actions.add(_name.text);
     } else {
       await actions.update(
         widget.member!,
-        role: _role,
+        name: _name.text.trim(),
         active: _active,
-        pin: _pin.text.isEmpty ? null : _pin.text,
       );
     }
     if (mounted) Navigator.pop(context);
@@ -137,53 +130,22 @@ class _StaffDialogState extends ConsumerState<StaffDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_isNew) ...[
-              TextField(
-                controller: _name,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Name'),
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: NahumSpace.md),
-            ],
-            Text('Role', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: NahumSpace.sm),
-            Wrap(
-              spacing: NahumSpace.sm,
-              runSpacing: NahumSpace.sm,
-              children: [
-                for (final r in StaffRole.values)
-                  ChoiceChip(
-                    label: Text(r.label),
-                    selected: _role == r,
-                    showCheckmark: false,
-                    onSelected: _isLastOwner && r != StaffRole.owner
-                        ? null
-                        : (_) => setState(() => _role = r),
-                  ),
-              ],
-            ),
-            const SizedBox(height: NahumSpace.md),
-            PinField(
-              controller: _pin,
-              label: _isNew ? 'PIN (4 to 6 digits)' : 'New PIN (optional)',
+            TextField(
+              controller: _name,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Name'),
               onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _save(),
             ),
-            if (!_isNew) ...[
+            if (!_isNew && !widget.isLogin) ...[
               const SizedBox(height: NahumSpace.sm),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Can sign in'),
-                subtitle: Text(
-                  _isLastOwner
-                      ? 'The only owner always can.'
-                      : 'Turn off for someone who has left.',
-                ),
+                title: const Text('Works here'),
+                subtitle: const Text('Turn off for someone who has left.'),
                 value: _active,
-                onChanged: _isLastOwner
-                    ? null
-                    : (v) => setState(() => _active = v),
+                onChanged: (v) => setState(() => _active = v),
               ),
             ],
           ],

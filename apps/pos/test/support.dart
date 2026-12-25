@@ -100,6 +100,15 @@ class FakeCamera implements ReceiptCamera {
   }
 }
 
+/// Taps [digits] on the passcode screen; the last one sends them.
+Future<void> typeCode(WidgetTester tester, String digits) async {
+  for (final d in digits.split('')) {
+    await tester.tap(find.byKey(ValueKey('digit-$d')));
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
 /// A register on a fresh in-memory database.
 class TestPos {
   TestPos({

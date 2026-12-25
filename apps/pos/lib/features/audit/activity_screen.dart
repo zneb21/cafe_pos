@@ -46,7 +46,7 @@ class ActivityScreen extends ConsumerWidget {
                       ? const EmptyNote(
                           title: 'A quiet day',
                           body:
-                              'Voids, refunds, discounts and wrong PINs '
+                              'Voids, refunds, discounts and wrong passwords '
                               'appear here.',
                         )
                       : ListView.separated(

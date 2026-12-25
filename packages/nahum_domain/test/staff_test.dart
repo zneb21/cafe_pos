@@ -4,11 +4,11 @@ import 'package:nahum_domain/nahum_domain.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('PINs are 4 to 6 digits', () {
-    for (final ok in ['1234', '00000', '987654']) {
+  test('PINs are 4 digits', () {
+    for (final ok in ['1234', '0000']) {
       expect(isValidPin(ok), isTrue, reason: ok);
     }
-    for (final bad in ['123', '1234567', '12a4', '', ' 1234']) {
+    for (final bad in ['123', '12345', '12a4', '', ' 1234']) {
       expect(isValidPin(bad), isFalse, reason: bad);
     }
   });

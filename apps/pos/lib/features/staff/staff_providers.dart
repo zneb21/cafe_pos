@@ -6,10 +6,16 @@ import '../../data/ids.dart';
 import '../../data/providers.dart';
 import '../audit/audit.dart';
 
-/// Everyone who can sign in, in the order they were added.
+/// Everyone who works here now, in the order they were added.
 final staffListProvider = FutureProvider<List<StaffMember>>(
   (ref) => ref.watch(databaseProvider).staff(),
 );
+
+/// Whose password opens the register. The whole café shares it, so it is
+/// always the first owner, whoever else is on the staff list.
+StaffMember? loginOf(List<StaffMember> staff) =>
+    staff.where((m) => m.active && m.role == StaffRole.owner).firstOrNull ??
+    staff.where((m) => m.active).firstOrNull;
 
 /// Everyone, including former staff, for the Staff screen.
 final allStaffProvider = FutureProvider<List<StaffMember>>(
@@ -67,7 +73,7 @@ class CurrentStaff extends Notifier<StaffMember?> {
     if (hash == null || !member.active || !hash.matches(pin)) {
       await ref
           .read(auditProvider)
-          .record(AuditAction.wrongPin, '${member.name}, signing in');
+          .record(AuditAction.wrongPin, 'Unlocking the register');
       final wrong = (await _tries(member)).wrong + 1;
       final wait = pinWait(wrong);
       final until = ref.read(clockProvider)().add(wait);
@@ -101,22 +107,30 @@ class StaffActions {
 
   final Ref _ref;
 
-  /// Adds someone and returns them.
-  Future<StaffMember> add(String name, StaffRole role, String pin) async {
-    final member = StaffMember(id: newId(), name: name.trim(), role: role);
+  /// Sets up the one login of a new register, and returns it.
+  Future<StaffMember> addLogin(String password) => _add(
+    StaffMember(id: newId(), name: 'Owner', role: StaffRole.owner),
+    PinHash.create(password),
+  );
+
+  /// Adds someone to the time clock.
+  Future<StaffMember> add(String name) => _add(
+    StaffMember(id: newId(), name: name.trim(), role: StaffRole.cashier),
+    PinHash.none,
+  );
+
+  Future<StaffMember> _add(StaffMember member, PinHash pin) async {
     await _ref
         .read(databaseProvider)
-        .addStaff(member, PinHash.create(pin), at: _ref.read(clockProvider)());
-    await _ref
-        .read(auditProvider)
-        .record(AuditAction.staffAdded, '${member.name}, ${role.label}');
+        .addStaff(member, pin, at: _ref.read(clockProvider)());
+    await _ref.read(auditProvider).record(AuditAction.staffAdded, member.name);
     _refresh();
     return member;
   }
 
   Future<void> update(
     StaffMember member, {
-    StaffRole? role,
+    String? name,
     bool? active,
     String? pin,
   }) async {
@@ -124,7 +138,7 @@ class StaffActions {
         .read(databaseProvider)
         .updateStaff(
           member.id,
-          role: role,
+          name: name,
           active: active,
           pin: pin == null ? null : PinHash.create(pin),
         );
@@ -132,10 +146,10 @@ class StaffActions {
       await _ref.read(currentStaffProvider.notifier).forgetTries(member);
     }
     final changes = [
-      if (role != null && role != member.role) 'now ${role.label}',
+      if (name != null && name != member.name) 'now $name',
       if (active == false && member.active) 'removed',
       if (active == true && !member.active) 'back on staff',
-      if (pin != null) 'new PIN',
+      if (pin != null) 'new password',
     ];
     if (changes.isNotEmpty) {
       await _ref
@@ -150,8 +164,8 @@ class StaffActions {
         .refresh(
           StaffMember(
             id: member.id,
-            name: member.name,
-            role: role ?? member.role,
+            name: name ?? member.name,
+            role: member.role,
             active: active ?? member.active,
           ),
         );

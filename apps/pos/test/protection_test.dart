@@ -20,7 +20,6 @@ import 'package:nahum_pos/features/recovery/recovery.dart';
 import 'package:sqlite3/sqlite3.dart' as sql;
 
 import 'register_flow_test.dart' show openMenu;
-import 'staff_test.dart' show typePin;
 import 'support.dart';
 
 const code = TestPos.code;
@@ -375,15 +374,11 @@ void main() {
       await openMenu(tester, 'Lock');
       await tester.pumpAndSettle();
       for (var i = 0; i < 5; i++) {
-        await typePin(tester, 'PIN', '9999');
-        await tester.tap(find.text('Sign in'));
-        await tester.pumpAndSettle();
+        await typeCode(tester, '9999');
       }
       expect(find.textContaining('Try again in 0:'), findsOneWidget);
-      await typePin(tester, 'PIN', TestPos.pin);
-      await tester.tap(find.text('Sign in'));
-      await tester.pumpAndSettle();
-      expect(find.text('Hi, Mara!'), findsOneWidget);
+      await typeCode(tester, TestPos.pin);
+      expect(find.text('Enter the password'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(pos.app(locked: true));
@@ -393,32 +388,31 @@ void main() {
       pos.now = pos.now.add(const Duration(seconds: 31));
       await tester.pump(const Duration(seconds: 31));
       await tester.pumpAndSettle();
-      await typePin(tester, 'PIN', TestPos.pin);
-      await tester.tap(find.text('Sign in'));
-      await tester.pumpAndSettle();
+      await typeCode(tester, TestPos.pin);
       expect(find.text('Pasta'), findsWidgets);
     });
 
-    testWidgets('a forgotten owner PIN is set again with the code', (
+    testWidgets('a forgotten password is set again with the code', (
       tester,
     ) async {
       final pos = TestPos();
       await pos.pump(tester, wide);
       await openMenu(tester, 'Lock');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Forgot your PIN?'));
+      await tester.tap(find.text('Forgot it?'));
       await tester.pumpAndSettle();
       final field = find.widgetWithText(TextField, 'Recovery code');
       await tester.enterText(field, wrongCode);
-      await typePin(tester, 'New PIN (4 to 6 digits)', '7777');
-      await typePin(tester, 'New PIN again', '7777');
-      await tester.tap(find.text('Set the new PIN'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       expect(find.textContaining('not the recovery code'), findsOneWidget);
       await tester.enterText(field, code.toLowerCase());
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Set the new PIN'));
+      await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
+      await typeCode(tester, '7777');
+      await typeCode(tester, '7777');
       expect(find.text('Pasta'), findsWidgets);
       expect((await pos.db.staffPin('owner'))!.matches('7777'), isTrue);
     });

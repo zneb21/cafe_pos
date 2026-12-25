@@ -10,7 +10,7 @@ import '../../data/photo_store.dart';
 import '../../data/problem_log.dart';
 import '../register/menu_provider.dart';
 
-/// The PIN of everyone in practice; the real ones stay where they are.
+/// The password in practice; the real one stays where it is.
 const practicePin = '1234';
 
 /// Orders already there when practice starts.
@@ -31,7 +31,7 @@ final practiceProvider = Provider<PracticeMode>(
 );
 
 /// Fills an empty practice café: the real menu, tables and settings, with
-/// made-up orders and one made-up regular. No real customer, sale, PIN or
+/// made-up orders and one made-up regular. No real customer, sale, password or
 /// payment QR code is copied.
 Future<void> fillPractice({
   required PosDatabase from,
