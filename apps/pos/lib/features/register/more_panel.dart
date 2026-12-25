@@ -29,11 +29,15 @@ import '../tables/tables_screen.dart';
 import '../unpaid/unpaid_screen.dart';
 
 /// Opens every other part of the app, in three groups. Each person sees
-/// only what their role can use.
-Future<void> showMorePanel(BuildContext context) async {
+/// only what their role can use. After closing, the parts that take or give
+/// money are left out, so the count stays true.
+Future<void> showMorePanel(
+  BuildContext context, {
+  bool dayClosed = false,
+}) async {
   final go = await showDialog<Widget>(
     context: context,
-    builder: (_) => const _MorePanel(),
+    builder: (_) => _MorePanel(dayClosed: dayClosed),
   );
   if (go != null && context.mounted) {
     await Navigator.of(
@@ -43,7 +47,9 @@ Future<void> showMorePanel(BuildContext context) async {
 }
 
 class _MorePanel extends ConsumerWidget {
-  const _MorePanel();
+  const _MorePanel({required this.dayClosed});
+
+  final bool dayClosed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,30 +70,40 @@ class _MorePanel extends ConsumerWidget {
     final reports = role?.canSeeReports ?? false;
 
     final groups = <String, List<_Place>>{
-      'At the counter': [
-        const _Place('Tables', Icons.table_restaurant_outlined, TablesScreen()),
-        const _Place('Orders', Icons.history, HistoryScreen()),
-        const _Place(
-          'Unpaid orders',
-          Icons.receipt_long_outlined,
-          UnpaidScreen(),
-        ),
-        const _Place('Customers', Icons.people_outline, CustomersScreen()),
-        _Place(
-          'Cakes',
-          Icons.cake_outlined,
-          const CakesScreen(),
-          note: cakes == 0 ? null : '$cakes today',
-        ),
-        const _Place('Beans & books', Icons.menu_book_outlined, ShelfScreen()),
-      ],
+      if (!dayClosed)
+        'At the counter': [
+          const _Place(
+            'Tables',
+            Icons.table_restaurant_outlined,
+            TablesScreen(),
+          ),
+          const _Place('Orders', Icons.history, HistoryScreen()),
+          const _Place(
+            'Unpaid orders',
+            Icons.receipt_long_outlined,
+            UnpaidScreen(),
+          ),
+          const _Place('Customers', Icons.people_outline, CustomersScreen()),
+          _Place(
+            'Cakes',
+            Icons.cake_outlined,
+            const CakesScreen(),
+            note: cakes == 0 ? null : '$cakes today',
+          ),
+          const _Place(
+            'Beans & books',
+            Icons.menu_book_outlined,
+            ShelfScreen(),
+          ),
+        ],
       'Money & records': [
         if (money)
           const _Place('Money', Icons.payments_outlined, MoneyScreen()),
         if (reports) ...[
           const _Place('Reports', Icons.insights_outlined, ReportsScreen()),
           const _Place('Story', Icons.auto_stories_outlined, StoryScreen()),
-          const _Place('Expenses', Icons.receipt_outlined, ExpensesScreen()),
+          if (!dayClosed)
+            const _Place('Expenses', Icons.receipt_outlined, ExpensesScreen()),
         ],
         const _Place(
           'Payment photos',
@@ -179,7 +195,7 @@ class _MorePanel extends ConsumerWidget {
               padding: const EdgeInsets.all(NahumSpace.md),
               child: Row(
                 children: [
-                  if (role?.canCloseDay ?? false) ...[
+                  if (!dayClosed && (role?.canCloseDay ?? false)) ...[
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () =>

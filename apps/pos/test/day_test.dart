@@ -121,6 +121,22 @@ void main() {
     expect(find.text('Today is closed'), findsOneWidget);
     expect(find.text('Nahum Latte'), findsNothing);
 
+    // Reports, backups and the time clock are still there, but nothing
+    // that would change what was counted.
+    await tester.tap(find.text('Open the menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reports'), findsOneWidget);
+    expect(find.text('Time clock'), findsOneWidget);
+    expect(find.text('Backups'), findsOneWidget);
+    for (final gone in ['Orders', 'Customers', 'Expenses', 'Close the day']) {
+      expect(find.text(gone), findsNothing);
+    }
+    await tester.tap(find.text('Money'));
+    await tester.pumpAndSettle();
+    expect(find.text('should have been there'), findsOneWidget);
+    expect(find.text('Pay out'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Reopen the day'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Reopen'));
