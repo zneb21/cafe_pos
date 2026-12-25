@@ -10,6 +10,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 import '../../common/format.dart';
 import '../../data/providers.dart';
 import '../money/money_screen.dart';
+import '../help/help_topics.dart';
 import '../register/cart.dart';
 import '../register/menu_provider.dart';
 import '../staff/staff_providers.dart';
@@ -295,6 +296,14 @@ class _OpenDayState extends ConsumerState<_OpenDay> {
         FilledButton(
           onPressed: _money == null || _saving ? null : _open,
           child: const Text('Open the day'),
+        ),
+        const SizedBox(height: NahumSpace.lg),
+        Text(
+          'Tip: ${tipFor(today)}',
+          style: text.bodyMedium!.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          textAlign: TextAlign.center,
         ),
       ],
     );
