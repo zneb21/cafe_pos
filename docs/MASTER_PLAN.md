@@ -527,6 +527,15 @@ Branches: `feat/help-training`, `chore/release`, then `fix/pilot-*`.
 
 **Passes when:** seven pilot days match with no blocking problem.
 
+**Built; the pilot has not happened.** How it works:
+- Practice copies the menu, tables and settings into a database that is only in memory, with made-up orders. It has no real customer, PIN, QR code, key or backup in it, saves files with PRACTICE in the name, and stops by itself after 15 quiet minutes. A bar on every screen says so. Starting and stopping are in the Activity log with the number of orders made, so practice cannot be used to hide a sale.
+- Help is searchable, in plain words including Tagalog ones such as *utang*. A test fails if it names a button that is not in the app.
+- The tour shows once to each person.
+- A sample file of each of the 13 older database versions, made by that version's own code, upgrades with the same totals and exactly the shape of a new database.
+- Without the owner's key a release build is left unsigned on purpose: one signed with a test key could never be updated without losing its records.
+
+Still to do by people: the signing key, a run on a real Android device, the accountant's answers, and the pilot week.
+
 ### Rules for every stage
 - Task branch → small conventional commits → build all of the stage's features → tests in one pass → full checks → merge and push. No AI mentions.
 - Checks: format, analyze and tests in all four packages, then the Windows build, then the Android build, one at a time with exit codes read.
