@@ -168,10 +168,8 @@ void main() {
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     await _tapText(tester, 'Lock');
-    expect(find.text('The practice PIN is 1234.'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '1234');
-    await tester.pumpAndSettle();
-    await _tapText(tester, 'Sign in');
+    expect(find.text('The practice password is 1234.'), findsOneWidget);
+    await typeCode(tester, '1234');
 
     pos.now = pos.now.add(const Duration(minutes: 9));
     await _tapText(tester, 'Stop practising');

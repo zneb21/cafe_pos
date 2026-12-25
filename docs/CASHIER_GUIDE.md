@@ -3,7 +3,7 @@
 One page to keep at the counter. The same answers, and more, are in the app under **Menu button (☰) → Help**, which also has a practice café where nothing is saved.
 
 ## Start of the day
-1. Choose your name and type your PIN.
+1. Type the password. To clock in, open **☰ → Time clock** and tap your name.
 2. Count the drawer, type the total, tap **Open the day**.
 
 ## Every order
@@ -33,5 +33,5 @@ One page to keep at the counter. The same answers, and more, are in the app unde
 ## If something goes wrong
 - **The app closed or the device restarted:** open it again. Every sale is there, and so is the order you were making.
 - **The device died:** write orders on paper. Type them in when it is back, and tell the owner.
-- **"Too many wrong PINs":** wait for the countdown, or ask the owner for a new PIN.
+- **"Too many wrong passwords":** wait for the countdown, or ask the owner.
 - **Orange bar at the top:** you are in practice. Tap **Stop practising** before serving anyone.

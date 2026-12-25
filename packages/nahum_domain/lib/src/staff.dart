@@ -50,12 +50,15 @@ final class StaffMember {
   final String name;
   final StaffRole role;
 
-  /// Former staff stay on old sales but can no longer sign in.
+  /// Former staff stay on old sales and hours.
   final bool active;
 }
 
-/// PINs are 4 to 6 digits.
-bool isValidPin(String pin) => RegExp(r'^\d{4,6}$').hasMatch(pin);
+/// The register's password has this many digits, so it can open by itself
+/// at the last one.
+const pinLength = 4;
+
+bool isValidPin(String pin) => RegExp(r'^\d{4}$').hasMatch(pin);
 
 /// How long to wait after the [wrong]th wrong PIN in a row. The first
 /// four are free: everyone mistypes.
@@ -74,13 +77,16 @@ final class PinHash {
 
   /// Hashes [pin] with a new random salt.
   factory PinHash.create(String pin, {Random? random}) {
-    if (!isValidPin(pin)) throw ArgumentError('A PIN is 4 to 6 digits');
+    if (!isValidPin(pin)) throw ArgumentError('A PIN is 4 digits');
     final r = random ?? Random.secure();
     final salt = Uint8List.fromList([
       for (var i = 0; i < 16; i++) r.nextInt(256),
     ]);
     return PinHash(salt: _hex(salt), hash: _hex(_derive(pin, salt)));
   }
+
+  /// For someone who is only on the time clock: no PIN opens it.
+  static const none = PinHash(salt: '', hash: '');
 
   final String salt;
   final String hash;

@@ -121,6 +121,12 @@ Future<void> _type(WidgetTester tester, String field, String value) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _code(WidgetTester tester, String digits) async {
+  for (final d in digits.split('')) {
+    await _tap(tester, find.byKey(ValueKey('digit-$d')));
+  }
+}
+
 Future<void> _menu(WidgetTester tester, String entry) async {
   await _tap(tester, find.byTooltip('Menu'));
   await _tapText(tester, entry);
@@ -151,10 +157,9 @@ void main() {
     await first.start(tester);
 
     // Setting up.
-    await _type(tester, 'Your name', 'Mara');
-    await _type(tester, 'PIN (4 to 6 digits)', '2580');
-    await _type(tester, 'PIN again', '2580');
-    await _tapText(tester, 'Start using Café Nahum');
+    await _code(tester, '2580');
+    await _wait(tester, find.text('Type it again'));
+    await _code(tester, '2580');
     await _tapText(tester, 'Save and continue');
     final paper = find.byKey(const ValueKey('recovery-code'));
     await _wait(tester, paper);
@@ -195,10 +200,9 @@ void main() {
     await first.stop(tester);
     expect(await isPlainDatabase(first.database), isTrue);
     await first.start(tester);
-    await _wait(tester, find.text('Hi, Mara!'));
+    await _wait(tester, find.text('Enter the password'));
     expect(await isPlainDatabase(first.database), isFalse);
-    await _type(tester, 'PIN', '2580');
-    await _tapText(tester, 'Sign in');
+    await _code(tester, '2580');
 
     // Closing the day.
     await _menu(tester, 'Close the day');
@@ -244,7 +248,7 @@ void main() {
       files,
     );
     await second.start(tester);
-    await _tapText(tester, 'Moving here? Restore a backup');
+    await _tapText(tester, 'Restore a backup');
     await _wait(tester, find.text('This backup is locked'));
     await tester.enterText(
       find.descendant(
@@ -256,14 +260,13 @@ void main() {
     await tester.pumpAndSettle();
     await _tapText(tester, 'Unlock');
     await _tapText(tester, 'Replace and restore');
-    await _wait(tester, find.text('Hi, Mara!'));
+    await _wait(tester, find.text('Enter the password'));
     final moved = (await second.db.ordersOn(day)).single;
     expect(moved.id, sold.id);
     expect(moved.total, const Money.pesos(175));
     expect(await second.db.receiptNumberOf(moved.id), '0451');
     expect((await second.db.day(day))!.closedAt, isNotNull);
-    await _type(tester, 'PIN', '2580');
-    await _tapText(tester, 'Sign in');
+    await _code(tester, '2580');
     await second.stop(tester);
   });
 }

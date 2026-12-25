@@ -79,7 +79,7 @@ class _RecoveryCodeFormState extends ConsumerState<RecoveryCodeForm> {
         ),
         const SizedBox(height: NahumSpace.md),
         Text(
-          'It sets a new PIN if you forget yours, and opens your backups on '
+          'It sets a new password if you forget it, and opens your backups on '
           'another device. Without it, a backup cannot be opened if this '
           'device is lost. Nobody else has a copy.',
           style: text.bodyMedium!.copyWith(color: scheme.onSurfaceVariant),

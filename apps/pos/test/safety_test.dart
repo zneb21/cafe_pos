@@ -198,10 +198,10 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pump(const Duration(minutes: 2));
     await tester.pumpAndSettle();
-    expect(find.text('Hi, Mara!'), findsNothing);
+    expect(find.text('Enter the password'), findsNothing);
     await tester.pump(idleLock);
     await tester.pumpAndSettle();
-    expect(find.text('Hi, Mara!'), findsOneWidget);
+    expect(find.text('Enter the password'), findsOneWidget);
   });
 
   group('restoring', () {

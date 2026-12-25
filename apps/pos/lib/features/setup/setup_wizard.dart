@@ -54,7 +54,7 @@ enum _Step {
   final String label;
 }
 
-/// Five short steps after the owner's PIN is set: the café's details and
+/// Five short steps after the password is set: the café's details and
 /// VAT, the recovery code, QR codes, staff, and a look at the menu.
 class SetupWizard extends ConsumerStatefulWidget {
   const SetupWizard({super.key, required this.settings});
@@ -156,20 +156,20 @@ class _StaffStep extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Give each person their own PIN, so every sale, void and drawer '
-          'count shows who did it. You can add people later in Staff.',
+          'Add the people who clock in and out. Everyone uses the same '
+          'password. You can skip this and add them later in Staff.',
           style: text.bodyLarge,
         ),
         const SizedBox(height: NahumSpace.md),
         for (final m in staff)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: CircleAvatar(
-              child: Text(m.name.characters.first.toUpperCase()),
+          if (m.id != loginOf(staff)?.id)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                child: Text(m.name.characters.first.toUpperCase()),
+              ),
+              title: Text(m.name),
             ),
-            title: Text(m.name),
-            subtitle: Text(m.role.label),
-          ),
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(

@@ -153,12 +153,7 @@ class _MorePanel extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      me == null ? '' : '${me.name}  ·  ${me.role.label}',
-                      style: text.titleMedium,
-                    ),
-                  ),
+                  Expanded(child: Text('Café Nahum', style: text.titleMedium)),
                   IconButton(
                     tooltip: 'Close',
                     onPressed: () => Navigator.pop(context),

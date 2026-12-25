@@ -185,7 +185,7 @@ Main navigation is a side rail on desktop and tablet landscape, and a bottom bar
 
 ### 5.7 Staff (on the device)
 - Owner, Manager, Cashier and Barista roles, with an editable permission list.
-- Quick PIN switching on the shared device, with auto-lock when idle.
+- One password for the whole café, changed in Settings, with auto-lock when idle. The owner chose this on 25 Dec 2026 over a PIN for each person, so sales and the Activity log no longer say which person did something. Staff names are only for the time clock.
 - Time clock (in, out, breaks) with hours and night-differential totals for payroll (10PM–6AM).
 - Sales per staff member.
 - An audit log of sensitive actions.
@@ -242,8 +242,8 @@ Main navigation is a side rail on desktop and tablet landscape, and a bottom bar
 - VAT-registered and non-VAT are both supported in Settings.
 
 ### 5.14 Settings, security and data safety
-- First-run setup wizard: café details, VAT status, staff and PINs, payment QR images, menu check.
-- The app locks with a PIN, and the database is encrypted.
+- First-run setup wizard: café details, VAT status, staff, payment QR images, menu check.
+- The app locks with a password, and the database is encrypted.
 - **Backups:**
   - automatic daily backups kept on the device (last 14 days);
   - a "Back up now" button that saves an encrypted backup file to the device, an SD card or USB, or anywhere the owner chooses to share it;
