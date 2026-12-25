@@ -109,13 +109,19 @@ class HoursActions {
   }
 }
 
-/// The time clock for whoever is signed in, and for the owner everyone's
-/// hours.
-class HoursScreen extends ConsumerWidget {
+/// The time clock: tap a name, then clock in or out. Below it, the hours.
+class HoursScreen extends ConsumerStatefulWidget {
   const HoursScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HoursScreen> createState() => _HoursScreenState();
+}
+
+class _HoursScreenState extends ConsumerState<HoursScreen> {
+  String? _who;
+
+  @override
+  Widget build(BuildContext context) {
     final me = ref.watch(currentStaffProvider);
     final open = ref.watch(openShiftsProvider);
     final names = {
@@ -123,14 +129,16 @@ class HoursScreen extends ConsumerWidget {
           in ref.watch(allStaffProvider).value ?? const <StaffMember>[])
         m.id: m.name,
     };
+    final staff = ref.watch(staffListProvider).value ?? const <StaffMember>[];
+    final who = staff.where((m) => m.id == _who).firstOrNull ?? me;
     final now = ref.watch(clockProvider)();
     final text = Theme.of(context).textTheme;
     final others = [
       for (final s in open.value ?? const <Shift>[])
-        if (s.staffId != me?.id) s,
+        if (s.staffId != who?.id) s,
     ];
     final mine = (open.value ?? const <Shift>[])
-        .where((s) => s.staffId == me?.id)
+        .where((s) => s.staffId == who?.id)
         .firstOrNull;
     final manages = me?.role.canManageAccounts ?? false;
 
@@ -145,8 +153,25 @@ class HoursScreen extends ConsumerWidget {
             stack: open.stackTrace,
             onRetry: () => ref.invalidate(openShiftsProvider),
           )
-        else if (me != null && open.hasValue)
-          _MyClock(name: me.name, staffId: me.id, shift: mine, now: now),
+        else if (who != null && open.hasValue) ...[
+          if (staff.length > 1) ...[
+            Wrap(
+              spacing: NahumSpace.sm,
+              runSpacing: NahumSpace.sm,
+              children: [
+                for (final m in staff)
+                  ChoiceChip(
+                    label: Text(m.name),
+                    selected: m.id == who.id,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _who = m.id),
+                  ),
+              ],
+            ),
+            const SizedBox(height: NahumSpace.md),
+          ],
+          _MyClock(name: who.name, staffId: who.id, shift: mine, now: now),
+        ],
         if (others.isNotEmpty) ...[
           const SizedBox(height: NahumSpace.lg),
           Text('Also at work', style: text.titleLarge),
