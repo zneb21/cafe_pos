@@ -9,7 +9,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../common/format.dart';
 import '../../data/providers.dart';
-import '../money/money_screen.dart';
+import '../register/more_panel.dart';
 import '../help/help_topics.dart';
 import '../register/cart.dart';
 import '../register/menu_provider.dart';
@@ -361,14 +361,14 @@ class _ClosedDay extends ConsumerWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: NahumSpace.lg),
+        // Reports and backups for the owner, clocking out for everyone.
+        OutlinedButton.icon(
+          onPressed: () => showMorePanel(context, dayClosed: true),
+          icon: const Icon(Icons.menu),
+          label: const Text('Open the menu'),
+        ),
+        const SizedBox(height: NahumSpace.sm),
         if (canManage) ...[
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const MoneyScreen()),
-            ),
-            child: const Text('See the money'),
-          ),
-          const SizedBox(height: NahumSpace.sm),
           TextButton(
             onPressed: () => _reopen(context, ref),
             child: const Text('Reopen the day'),

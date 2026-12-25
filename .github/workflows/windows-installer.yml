@@ -19,6 +19,9 @@ jobs:
         with:
           flutter-version: 3.41.6
           cache: true
+      - name: A whole day in the real app
+        working-directory: apps/pos
+        run: flutter test integration_test -d windows
       - name: Build the app
         working-directory: apps/pos
         run: flutter build windows --release

@@ -26,6 +26,13 @@ This repository is public. `key.properties`, `*.jks` and `*.keystore` are ignore
 1. Raise `version` in `apps/pos/pubspec.yaml` (both parts, such as `1.1.0+2`) and `lib/version.dart`. A test checks that they match.
 2. If the database changed, add a sample of the old version: see `tool/fill_old_versions.py`.
 3. Run all the checks, and wait for GitHub to pass.
+   Then run a whole day on a real device: setup, a sale, a restart, closing, a backup, and restoring it. It uses a folder of its own and leaves the café's records alone.
+
+   ```powershell
+   cd apps/pos; flutter test integration_test -d windows
+   ```
+
+   For Android, plug the device in and use its name from `flutter devices` instead of `windows`. Use a spare device: installing a test build over the café's app is refused, and removing the app to make room deletes its records.
 4. **Android:**
 
    ```powershell

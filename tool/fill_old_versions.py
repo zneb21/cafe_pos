@@ -13,6 +13,9 @@ OUT = pathlib.Path(__file__).resolve().parent.parent / (
     'packages/nahum_data/test/old_versions')
 DAY = '2026-12-01'
 
+# Sales are in the afternoon: that is the same business day in UTC, which is
+# the clock of the computer that runs the checks on GitHub.
+
 
 def at(hour, minute=0):
     return f'{DAY}T{hour:02}:{minute:02}:00.000+08:00'
@@ -40,7 +43,7 @@ def fill(db, version):
     def order(n, price, quantity, method, tendered, total, vat, extra=0):
         gross = (price + extra) * quantity
         add('orders', id=f'o{n}', number=n, business_date=DAY,
-            created_at=at(10 + n), customer_name=f'Guest {n}', staff_id='ana',
+            created_at=at(13 + n), customer_name=f'Guest {n}', staff_id='ana',
             gross=gross, total=total, vat=vat)
         add('order_lines', id=n, order_id=f'o{n}', position=0, item_id='latte',
             item_name='Latte', category_id='coffee', station='bar',
@@ -49,14 +52,14 @@ def fill(db, version):
         add('payments', id=f'p{n}', order_id=f'o{n}', method_id=method,
             method_name='Cash' if method == 'cash' else 'GCash',
             method_kind='cash' if method == 'cash' else 'eWallet',
-            amount=total, tendered=tendered, at=at(10 + n, 5), staff_id='ana')
+            amount=total, tendered=tendered, at=at(13 + n, 5), staff_id='ana')
 
     order(1, 17500, 2, 'cash', 50000, 43000, 4607, extra=4000)
     add('line_modifiers', id=1, line_id=1, position=0, modifier_id='oat',
         name='Oat milk', price=4000)
     order(2, 17500, 1, 'gcash', 17500, 17500, 1875)
     add('refunds', id=1, order_id='o2', method_id='gcash', method_name='GCash',
-        method_kind='eWallet', amount=5000, at=at(13), reason='Spilled')
+        method_kind='eWallet', amount=5000, at=at(18), reason='Spilled')
     if version >= 5:
         # A senior: 112 with the VAT off is 100, less 20% is 80.
         order(3, 11200, 1, 'gcash', 8000, 8000, 0)

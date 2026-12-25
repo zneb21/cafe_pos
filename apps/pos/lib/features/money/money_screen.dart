@@ -204,6 +204,8 @@ class _CashCard extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final isToday = ref.read(moneyDayProvider.notifier).isToday;
+    // The drawer was counted: moving cash now would make that count wrong.
+    final counted = ref.watch(todayRowProvider).value?.closedAt != null;
 
     return _Section(
       title: 'Cash in the drawer',
@@ -218,7 +220,10 @@ class _CashCard extends ConsumerWidget {
           cash.expected.format(),
           style: text.displaySmall!.tabular.copyWith(color: scheme.primary),
         ),
-        Text('should be there now', style: text.bodyMedium),
+        Text(
+          isToday && counted ? 'should have been there' : 'should be there now',
+          style: text.bodyMedium,
+        ),
         const SizedBox(height: NahumSpace.sm),
         _Line('Starting cash', cash.float),
         _Line('Cash sales, after change', cash.cashSales, sign: '+ '),
@@ -231,7 +236,7 @@ class _CashCard extends ConsumerWidget {
           _Line('Moved to the safe', cash.safeDrops, sign: '− '),
         if (!cash.cashRefunds.isZero)
           _Line('Cash refunds', cash.cashRefunds, sign: '− '),
-        if (isToday) ...[
+        if (isToday && !counted) ...[
           const SizedBox(height: NahumSpace.sm),
           Wrap(
             spacing: NahumSpace.sm,
