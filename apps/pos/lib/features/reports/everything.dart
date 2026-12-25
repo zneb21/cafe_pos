@@ -35,6 +35,7 @@ Future<Uint8List> recordsZip(
   final start = db.businessDay.startOf(from);
   final end = db.businessDay.endOf(to);
   final orders = await db.ordersBetween(from, to);
+  final booklet = await db.receiptNumbersBetween(from, to);
   final numbers = {for (final o in orders) o.id: o.number};
   String who(String? id) => id == null ? '' : staffNames[id] ?? 'Former staff';
   String at(DateTime t) => '${fileDate(t)} ${formatTime(t)}';
@@ -45,7 +46,7 @@ Future<Uint8List> recordsZip(
       [
         'Business day', 'Order', 'Made', 'Type', 'Staff', //
         'Menu prices', 'Total', 'VAT included', 'Paid', 'Still owed',
-        'Voided because',
+        'Voided because', 'Booklet number',
       ],
       for (final o in orders)
         [
@@ -60,6 +61,7 @@ Future<Uint8List> recordsZip(
           csvAmount(o.paid),
           csvAmount(o.balance),
           o.voidReason,
+          booklet[o.id],
         ],
     ],
     'items.csv': [
