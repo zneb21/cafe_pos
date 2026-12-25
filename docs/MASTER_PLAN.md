@@ -532,6 +532,8 @@ Branches: `feat/help-training`, `chore/release`, then `fix/pilot-*`.
 - Help is searchable, in plain words including Tagalog ones such as *utang*. A test fails if it names a button that is not in the app.
 - The tour shows once to each person.
 - A sample file of each of the 13 older database versions, made by that version's own code, upgrades with the same totals and exactly the shape of a new database.
+- A whole day runs in the real app on Windows, with real files, key and encryption: setup, sale, booklet number, restart, closing, report, backup, and restoring on a second device. The same test can run on Android once a device is available. It showed that Reports and Backups could not be reached after closing; now they can.
+- The Windows installer is built on GitHub, which installs, updates and removes it.
 - Without the owner's key a release build is left unsigned on purpose: one signed with a test key could never be updated without losing its records.
 
 Still to do by people: the signing key, a run on a real Android device, the accountant's answers, and the pilot week.

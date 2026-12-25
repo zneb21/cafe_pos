@@ -20,7 +20,7 @@ Everything the app knows stays on one device. There is no account, no internet a
 6. Check the prices under **Menu**, and tick what each item **contains** (milk, nuts, and so on). None are ticked when the app is new, and it cannot warn about what it has not been told.
 
 ## Every day
-Open with a count, close with a count. **Reports** and **Story** show how it went. **Activity** shows every void, refund, discount, price change and wrong PIN, with who and when. Practice sessions are there too.
+Open with a count, close with a count. **Reports** and **Story** show how it went. **Activity** shows every void, refund, discount, price change and wrong PIN, with who and when. Practice sessions are there too. After closing, all of these are still under **Open the menu**.
 
 ## Every week: a copy off the device
 The app keeps the last 14 daily copies on the device itself. They do not help if the device is lost, stolen or broken.
