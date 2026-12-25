@@ -19,6 +19,11 @@ packages/*/pubspec.lock
 .DS_Store
 Thumbs.db
 
+# The Android signing key and its password
+key.properties
+*.jks
+*.keystore
+
 # Secrets
 .env
 .env.*
