@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
 import 'data/device_prefs.dart';
+import 'features/practice/practice.dart';
 import 'features/register/register_screen.dart';
 
 /// Night Shift turns on automatically from 10 PM until the 5 AM cutoff.
@@ -73,7 +74,7 @@ class _NahumPosAppState extends ConsumerState<NahumPosApp>
       // Pay buttons on the right.
       builder: (context, child) {
         final width = MediaQuery.sizeOf(context).width;
-        if (width < 960) return child!;
+        if (width < 960) return PracticeBanner(child: child!);
         final theme = Theme.of(context);
         return Theme(
           data: theme.copyWith(
@@ -82,7 +83,7 @@ class _NahumPosAppState extends ConsumerState<NahumPosApp>
               width: (width - 800).clamp(300, 440),
             ),
           ),
-          child: child!,
+          child: PracticeBanner(child: child!),
         );
       },
     );

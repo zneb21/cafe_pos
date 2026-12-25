@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nahum_data/nahum_data.dart';
 import 'package:nahum_domain/nahum_domain.dart';
@@ -15,6 +14,7 @@ import 'package:nahum_pos/data/providers.dart';
 import 'package:nahum_pos/data/receipt_camera.dart';
 import 'package:nahum_pos/data/store/protection.dart';
 import 'package:nahum_pos/features/backup/backup_service.dart';
+import 'package:nahum_pos/features/practice/practice_host.dart';
 import 'package:nahum_pos/features/staff/staff_providers.dart';
 
 /// Keeps photos in memory so widget tests need no real file access.
@@ -113,6 +113,7 @@ class TestPos {
     this.addStaff = true,
     this.setupDone = true,
     this.hasCode = true,
+    this.newHere = false,
   }) : now = now ?? DateTime(2026, 12, 11, 14) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   }
@@ -135,6 +136,9 @@ class TestPos {
   /// The owner has made a recovery code. False for an older register.
   final bool hasCode;
 
+  /// They have never seen the register, so the short tour shows.
+  final bool newHere;
+
   static const pin = '1234';
 
   /// The recovery code of a register that is set up.
@@ -156,6 +160,7 @@ class TestPos {
     addTearDown(db.close);
     if (addStaff && signedIn != null) {
       await db.addStaff(signedIn!, PinHash.create(pin));
+      if (!newHere) await db.setState('tour.${signedIn!.id}', 'seen');
     }
     if (setupDone && hasCode) await protection.useCode(code);
     if (setupDone) {
@@ -169,14 +174,18 @@ class TestPos {
   }
 
   /// The app on this register's data; a new one each time, like a restart.
-  Widget app({bool locked = false}) => ProviderScope(
+  Widget app({bool locked = false}) => PracticeHost(
     key: UniqueKey(),
-    overrides: [
-      databaseProvider.overrideWithValue(db),
-      protectionProvider.overrideWithValue(protection),
-      photoStoreProvider.overrideWithValue(photos),
+    db: db,
+    protection: protection,
+    photos: photos,
+    practicePhotos: () async => MemoryPhotoStore(),
+    clock: () => now,
+    shared: [
       receiptCameraProvider.overrideWithValue(camera),
       clockProvider.overrideWithValue(() => now),
+    ],
+    realOnly: [
       initialStaffProvider.overrideWithValue(locked ? null : signedIn),
       fileAccessProvider.overrideWithValue(files),
       autoBackupFolderProvider.overrideWith((ref) async => backupFolder),

@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -10,10 +9,10 @@ import 'app.dart';
 import 'common/problem.dart';
 import 'data/photo_store.dart';
 import 'data/problem_log.dart';
-import 'data/providers.dart';
 import 'data/store/open_store.dart';
 import 'data/store/protection.dart';
 import 'features/backup/backup_service.dart';
+import 'features/practice/practice_host.dart';
 import 'features/recovery/locked_store_screen.dart';
 
 Future<void> main() async {
@@ -44,12 +43,13 @@ Future<void> _start(Directory folder, {Protection? protection}) async {
     final photos = await PhotoStore.open();
     await finishRestoringPhotos(store.db, photos);
     runApp(
-      ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(store.db),
-          protectionProvider.overrideWithValue(store.protection),
-          photoStoreProvider.overrideWithValue(photos),
-        ],
+      PracticeHost(
+        key: UniqueKey(),
+        db: store.db,
+        protection: store.protection,
+        photos: photos,
+        practicePhotos: () async =>
+            PhotoStore(await Directory.systemTemp.createTemp('nahum-practice')),
         child: const NahumPosApp(),
       ),
     );

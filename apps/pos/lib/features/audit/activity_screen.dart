@@ -125,6 +125,7 @@ class ActivityScreen extends ConsumerWidget {
     AuditAction.cakeCancelled => Icons.cancel_outlined,
     AuditAction.shelfChanged => Icons.menu_book_outlined,
     AuditAction.hoursChanged => Icons.schedule,
+    AuditAction.practised => Icons.school_outlined,
     AuditAction.dataRestored => Icons.settings_backup_restore,
   };
 }

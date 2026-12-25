@@ -9,6 +9,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../common/problem.dart';
 import '../backup/restore_flow.dart';
+import '../practice/practice.dart';
 import '../recovery/forgot_pin_screen.dart';
 import '../recovery/recovery.dart';
 import 'pin_field.dart';
@@ -332,6 +333,13 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
             onChanged: (_) => setState(() => _error = null),
             onSubmitted: (_) => _signIn(),
           ),
+          if (ref.watch(practiceProvider).isOn) ...[
+            const SizedBox(height: NahumSpace.sm),
+            const Text(
+              'The practice PIN is $practicePin.',
+              textAlign: TextAlign.center,
+            ),
+          ],
           const SizedBox(height: NahumSpace.md),
           FilledButton(
             onPressed:

@@ -8,6 +8,7 @@ import '../../common/format.dart';
 import '../../data/providers.dart';
 import '../backup/backup_screen.dart';
 import '../backup/backup_service.dart';
+import '../practice/practice.dart';
 import '../register/checkout.dart';
 import '../staff/staff_providers.dart';
 import '../unpaid/unpaid_screen.dart';
@@ -443,7 +444,9 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
             .value
             ?.copyIsDue(ref.watch(clockProvider)()) ??
         false;
-    if (_backedUp && !(due && canBackUp)) return const [];
+    if (ref.watch(practiceProvider).isOn || _backedUp && !(due && canBackUp)) {
+      return const [];
+    }
     return [
       Text(
         _backedUp
