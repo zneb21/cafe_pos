@@ -42,8 +42,40 @@
   <script>
     addEventListener('flutter-first-frame', () => document.getElementById('splash').remove());
     // Keeps the whole app on the device, so it opens without internet.
+    // A new version opens by itself while nobody has touched the app yet.
+    // After that the app shows a message instead (see new_version.dart).
     if ('serviceWorker' in navigator) {
-      addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+      const offline = navigator.serviceWorker;
+      let touched = false;
+      for (const kind of ['pointerdown', 'keydown']) {
+        addEventListener(kind, () => { touched = true; }, { once: true, capture: true });
+      }
+      const use = (worker) => {
+        // Only after asking: a first visit is taken over without one.
+        offline.addEventListener('controllerchange', () => location.reload(), { once: true });
+        worker.postMessage('use this version');
+      };
+      const ready = (worker) => {
+        if (!offline.controller) return;
+        if (!touched) return use(worker);
+        window.useNewVersion = () => use(worker);
+        dispatchEvent(new Event('new-version'));
+      };
+      addEventListener('load', async () => {
+        const saved = await offline.register('sw.js');
+        if (saved.waiting) ready(saved.waiting);
+        const watch = (worker) => worker?.addEventListener('statechange', () => {
+          if (worker.state === 'installed') ready(worker);
+        });
+        watch(saved.installing);
+        saved.addEventListener('updatefound', () => watch(saved.installing));
+        // The app can stay open for days, so it looks again now and then.
+        const look = () => {
+          if (!document.hidden && navigator.onLine) saved.update().catch(() => {});
+        };
+        document.addEventListener('visibilitychange', look);
+        setInterval(look, 60 * 60 * 1000);
+      });
     }
   </script>
   <script src="flutter_bootstrap.js" async></script>

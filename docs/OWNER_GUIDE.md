@@ -42,7 +42,7 @@ Copies are locked with your recovery code. **A locked copy and a lost code means
 3. Use only one device from then on. Two devices do not share sales.
 
 ## Updating the app
-On an iPad or iPhone the app updates itself: when it is online it fetches the new version, and uses it the next time it is closed and opened.
+On an iPad or iPhone the app updates itself: when it is online it fetches the new version and says **A new version is ready**. Tap **Update now** when it suits you; nothing is lost. Otherwise it is used the next time the app is closed and opened.
 
 Everywhere else, install the new version over the old one. Never uninstall first: on Android that deletes the records. Save a copy before every update.
 

@@ -133,4 +133,28 @@ void main() {
     await _tap(tester, find.text('Sell'));
     expect(find.text('Search the menu'), findsOneWidget);
   });
+
+  testWidgets('a new version waits for the order, then is one tap', (
+    tester,
+  ) async {
+    final pos = await pumpRegister(tester, _ipad);
+    final note = find.text('A new version is ready.');
+    await _tap(tester, _price('Nahum Latte, Iced 16oz'));
+    pos.newVersion.value = true;
+    await tester.pumpAndSettle();
+    expect(note, findsNothing);
+    await _tap(tester, find.text('Clear'));
+    expect(note, findsOneWidget);
+    await _tap(tester, find.text('Update now'));
+    expect(pos.updated, 1);
+  });
+
+  testWidgets('a new version can be left for later', (tester) async {
+    final pos = await pumpRegister(tester, const Size(390, 844));
+    pos.newVersion.value = true;
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Later'));
+    expect(find.text('A new version is ready.'), findsNothing);
+    expect(pos.updated, 0);
+  });
 }

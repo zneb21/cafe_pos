@@ -16,6 +16,7 @@ import 'package:nahum_pos/data/store/protection.dart';
 import 'package:nahum_pos/features/backup/backup_service.dart';
 import 'package:nahum_pos/features/practice/practice_host.dart';
 import 'package:nahum_pos/features/staff/staff_providers.dart';
+import 'package:nahum_pos/features/shell/new_version.dart';
 
 /// Keeps photos in memory so widget tests need no real file access.
 class MemoryPhotoStore extends PhotoStore {
@@ -183,6 +184,10 @@ class TestPos {
   }
 
   /// The app on this register's data; a new one each time, like a restart.
+  /// Set to true when a newer version has been fetched.
+  final newVersion = ValueNotifier(false);
+  int updated = 0;
+
   Widget app({bool locked = false}) => PracticeHost(
     key: UniqueKey(),
     db: db,
@@ -191,6 +196,8 @@ class TestPos {
     practicePhotos: () async => MemoryPhotoStore(),
     clock: () => now,
     shared: [
+      newVersionProvider.overrideWithValue(newVersion),
+      useNewVersionProvider.overrideWithValue(() async => updated++),
       receiptCameraProvider.overrideWithValue(camera),
       clockProvider.overrideWithValue(() => now),
     ],

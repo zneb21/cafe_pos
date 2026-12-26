@@ -18,6 +18,7 @@ import '../register/checkout.dart';
 import '../unpaid/unpaid_screen.dart';
 import 'counter_navigator.dart';
 import 'more_screen.dart';
+import 'new_version.dart';
 
 /// Screens at least this wide have the bar at the side; phones have it
 /// along the bottom.
@@ -145,7 +146,10 @@ class _CounterShellState extends ConsumerState<CounterShell> {
                 media.size.height,
               ),
             ),
-        child: screens,
+        child: NewVersionNote(
+          mayLeave: () async => !_watcher.unsaved || await askToLeave(context),
+          child: screens,
+        ),
       ),
     );
 
