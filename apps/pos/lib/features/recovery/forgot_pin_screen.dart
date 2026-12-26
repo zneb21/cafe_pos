@@ -60,11 +60,11 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
         right: (label: 'Cancel', onTap: () => Navigator.pop(context)),
       );
     }
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Forgot the password?')),
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
+        child: PaperSheet(
+          maxWidth: 480,
           child: ListView(
             padding: const EdgeInsets.all(NahumSpace.lg),
             children: [

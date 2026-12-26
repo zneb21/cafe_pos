@@ -30,7 +30,7 @@ class OrderDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(orderDetailProvider(orderId));
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(
         title: Text(
           detail.value == null
@@ -94,8 +94,8 @@ class _Detail extends ConsumerWidget {
         staff.where((s) => s.id == id).firstOrNull?.name ?? 'someone';
 
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
+      child: PaperSheet(
+        maxWidth: 860,
         child: ListView(
           padding: const EdgeInsets.all(NahumSpace.md),
           children: [
@@ -132,7 +132,7 @@ class _Detail extends ConsumerWidget {
                     if (order.discount case final StatutoryDiscount d)
                       for (final h in d.holders)
                         Text(
-                          '${h.type.code} ID No. ${h.idNumber}  ·  ${h.name}',
+                          h.label,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                     if (order.refunds.isNotEmpty) ...[

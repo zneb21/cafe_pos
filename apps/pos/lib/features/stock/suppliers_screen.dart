@@ -13,9 +13,9 @@ class SuppliersScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(suppliersProvider).value ?? const <Supplier>[];
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Suppliers')),
-      floatingActionButton: FloatingActionButton.extended(
+      addButton: FloatingActionButton.extended(
         onPressed: () => editSupplier(context, null),
         icon: const Icon(Icons.add),
         label: const Text('Add supplier'),
@@ -26,8 +26,8 @@ class SuppliersScreen extends ConsumerWidget {
               body: 'Add who you buy from to group the shopping list.',
             )
           : Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
+              child: PaperSheet(
+                maxWidth: 760,
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(
                     NahumSpace.md,

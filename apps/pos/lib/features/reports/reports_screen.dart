@@ -29,7 +29,7 @@ class ReportsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final report = ref.watch(reportProvider);
     final range = ref.watch(reportRangeProvider);
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(
         title: const Text('Reports'),
         actions: [

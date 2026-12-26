@@ -26,9 +26,9 @@ class MenuAdminScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final menu = ref.watch(menuProvider);
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(
-        title: const Text('Menu'),
+        title: const Text('Menu & prices'),
         actions: [
           BarAction(
             onPressed: () => Navigator.of(context).push(
@@ -61,7 +61,7 @@ class MenuAdminScreen extends ConsumerWidget {
           const SizedBox(width: NahumSpace.sm),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      addButton: FloatingActionButton.extended(
         onPressed: () => openItemEditor(context, null),
         icon: const Icon(Icons.add),
         label: const Text('Add item'),
@@ -84,19 +84,43 @@ void openItemEditor(BuildContext context, MenuItem? item) => Navigator.of(
   context,
 ).push(MaterialPageRoute<void>(builder: (_) => ItemEditorScreen(item: item)));
 
-class _MenuList extends ConsumerWidget {
+class _MenuList extends StatefulWidget {
   const _MenuList({required this.catalog});
 
   final MenuCatalog catalog;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  State<_MenuList> createState() => _MenuListState();
+}
+
+class _MenuListState extends State<_MenuList> {
+  String _query = '';
+
+  /// The category to show, or null for all of them.
+  String? _only;
+
+  @override
+  Widget build(BuildContext context) {
+    final catalog = widget.catalog;
+    final query = _query.trim().toLowerCase();
+    final shown = [
+      for (final (i, c) in catalog.categories.indexed)
+        if (_only == null || c.id == _only || query.isNotEmpty)
+          (
+            at: i,
+            category: c,
+            items: [
+              for (final item in c.items)
+                if (item.name.toLowerCase().contains(query)) item,
+            ],
+          ),
+    ]..removeWhere((s) => query.isNotEmpty && s.items.isEmpty);
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final soldOut = catalog.items.where((i) => i.soldOut).length;
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
+      child: PaperSheet(
+        maxWidth: 860,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             NahumSpace.md,
@@ -112,7 +136,54 @@ class _MenuList extends ConsumerWidget {
               'when the next day is opened.',
               style: text.bodyMedium!.copyWith(color: scheme.onSurfaceVariant),
             ),
-            for (final (i, c) in catalog.categories.indexed) ...[
+            const SizedBox(height: NahumSpace.md),
+            TextField(
+              decoration: const InputDecoration(
+                labelText: 'Find an item',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (v) => setState(() => _query = v),
+            ),
+            if (query.isEmpty) ...[
+              const SizedBox(height: NahumSpace.sm),
+              Builder(
+                builder: (context) {
+                  final chips = [
+                    ChoiceChip(
+                      label: const Text('All'),
+                      selected: _only == null,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _only = null),
+                    ),
+                    for (final c in catalog.categories)
+                      ChoiceChip(
+                        label: Text(c.name),
+                        selected: _only == c.id,
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _only = c.id),
+                      ),
+                  ];
+                  // On a phone, one row that scrolls: all of them would
+                  // fill the screen before the first item.
+                  return MediaQuery.sizeOf(context).width < 600
+                      ? SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(spacing: NahumSpace.xs, children: chips),
+                        )
+                      : Wrap(spacing: NahumSpace.xs, children: chips);
+                },
+              ),
+            ],
+            if (shown.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: NahumSpace.lg),
+                child: EmptyNote(
+                  compact: true,
+                  title: 'Nothing called “${_query.trim()}”',
+                  body: 'Check the spelling, or add it as a new item.',
+                ),
+              ),
+            for (final (at: i, category: c, :items) in shown) ...[
               const SizedBox(height: NahumSpace.lg),
               Row(
                 children: [
@@ -144,7 +215,7 @@ class _MenuList extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(vertical: NahumSpace.sm),
                   child: Text('No items yet.', style: text.bodyMedium),
                 ),
-              for (final item in c.items) _ItemRow(item: item),
+              for (final item in items) _ItemRow(item: item),
             ],
           ],
         ),

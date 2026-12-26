@@ -1,7 +1,7 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -16,6 +16,11 @@ Future<Directory> openDevice({required void Function() onStopped}) async {
 }
 
 Future<Directory> appFolder() => getApplicationSupportDirectory();
+
+/// Installed apps are updated from outside.
+final ValueListenable<bool> newVersionReady = ValueNotifier(false);
+
+Future<void> useNewVersion() async {}
 
 /// Only a browser needs its page loaded again.
 void reloadApp() {}

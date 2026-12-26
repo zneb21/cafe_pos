@@ -21,11 +21,11 @@ class ActivityScreen extends ConsumerWidget {
     String nameOf(String? id) =>
         staff.where((s) => s.id == id).firstOrNull?.name ?? 'Someone';
 
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Activity')),
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+        child: PaperSheet(
+          maxWidth: 860,
           child: Column(
             children: [
               Padding(

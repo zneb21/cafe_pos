@@ -128,7 +128,7 @@ Future<void> _code(WidgetTester tester, String digits) async {
 }
 
 Future<void> _menu(WidgetTester tester, String entry) async {
-  await _tap(tester, find.byTooltip('Menu'));
+  await _tap(tester, find.text('More'));
   await _tapText(tester, entry);
 }
 
@@ -193,7 +193,7 @@ void main() {
     await _tapText(tester, 'Write the receipt');
     await _type(tester, 'Booklet receipt number', '0451');
     await _tapText(tester, 'Written, save the number');
-    await _wait(tester, find.byTooltip('Menu'));
+    await _wait(tester, find.text('More'));
 
     // The device turns off. Next time the records are encrypted, and the
     // sale is there.
@@ -231,7 +231,6 @@ void main() {
     await _wait(tester, find.text('₱175.00'));
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await _tapText(tester, 'Open the menu');
     await _tapText(tester, 'Backups');
     await _tapText(tester, 'Back up now');
     final saving = DateTime.now().add(const Duration(seconds: 60));

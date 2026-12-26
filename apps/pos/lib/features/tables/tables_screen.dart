@@ -10,6 +10,7 @@ import '../history/history_screen.dart' show orderStatusLabel;
 import '../history/order_detail_screen.dart';
 import '../register/cart.dart';
 import '../staff/staff_providers.dart';
+import '../shell/counter_navigator.dart';
 import 'floor_plan_screen.dart';
 import 'table_providers.dart';
 import '../../common/problem.dart';
@@ -47,7 +48,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
     final now = ref.watch(clockProvider)();
     final text = Theme.of(context).textTheme;
 
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(
         title: const Text('Tables'),
         actions: [
@@ -164,12 +165,13 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
 
   void _takeOrder(BuildContext context, CafeTable table) {
     ref.read(cartProvider.notifier).startForTable(table.id);
-    Navigator.of(context).popUntil((r) => r.isFirst);
+    backToRegister(context, ref);
   }
 
   Future<void> _open(BuildContext context, TableStatus s) =>
       showModalBottomSheet<void>(
         context: context,
+        useRootNavigator: true,
         isScrollControlled: true,
         useSafeArea: true,
         constraints: const BoxConstraints(maxWidth: 600),
@@ -318,8 +320,9 @@ class _TableSheet extends ConsumerWidget {
                   subtitle: Text(orderStatusLabel(o)),
                   trailing: Text(o.total.format(), style: text.titleMedium),
                   onTap: () {
+                    final screens = counterNavigator(context, ref);
                     Navigator.pop(context);
-                    Navigator.of(context).push(
+                    screens.push(
                       MaterialPageRoute<void>(
                         builder: (_) => OrderDetailScreen(orderId: o.id),
                       ),

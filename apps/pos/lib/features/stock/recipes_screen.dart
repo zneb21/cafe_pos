@@ -48,14 +48,14 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         ref.watch(cafeSettingsProvider).value?.vatStatus ??
         VatStatus.vatRegistered;
     if (menu == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const NahumPage(body: Center(child: CircularProgressIndicator()));
     }
     bool missing(MenuItem i) =>
         i.variants.any((v) => marginText(book, i, v, vat) == null);
     final left = menu.items.where(missing).length;
     return FormPage(
       title: 'Recipes and costs',
-      maxWidth: 720,
+      maxWidth: 860,
       children: [
         Wrap(
           spacing: NahumSpace.sm,

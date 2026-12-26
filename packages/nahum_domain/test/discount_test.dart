@@ -99,23 +99,26 @@ void main() {
       expect(holder.name, 'Ben');
     });
 
-    test('the ID number and name are required', () {
+    test('the ID number and name may be left out', () {
+      final unknown = DiscountHolder(type: SpecialDiscountType.pwd);
+      expect(unknown.label, 'PWD ID');
       expect(
-        () => DiscountHolder(
-          type: SpecialDiscountType.pwd,
-          idNumber: ' ',
-          name: 'Ben',
-        ),
-        throwsArgumentError,
+        DiscountHolder(type: SpecialDiscountType.pwd, name: ' Ben ').label,
+        'PWD ID  ·  Ben',
       );
-      expect(
-        () => DiscountHolder(
-          type: SpecialDiscountType.pwd,
-          idNumber: '1',
-          name: '',
+      final given = orderOf([
+        OrderLine(item: latte, variant: latte.variants.first),
+      ], discount: StatutoryDiscount(holders: [senior()]));
+      final left = orderOf(
+        [OrderLine(item: latte, variant: latte.variants.first)],
+        discount: StatutoryDiscount(
+          holders: [DiscountHolder(type: SpecialDiscountType.seniorCitizen)],
         ),
-        throwsArgumentError,
       );
+      expect(left.total, given.total);
+    });
+
+    test('a discount needs someone, and enough people at the table', () {
       expect(() => StatutoryDiscount(holders: []), throwsArgumentError);
       expect(
         () => StatutoryDiscount(holders: [senior(), senior()], diners: 1),
@@ -160,15 +163,12 @@ void main() {
       expect(o.total, Money.zero);
     });
 
-    test('a reason and exactly one of percent or amount are required', () {
-      expect(
-        () => ManualDiscount(
-          kind: ManualDiscountKind.other,
-          reason: '',
-          percentBasisPoints: 500,
-        ),
-        throwsArgumentError,
+    test('a reason is optional; one of percent or amount is not', () {
+      final d = ManualDiscount(
+        kind: ManualDiscountKind.promo,
+        percentBasisPoints: 1000,
       );
+      expect(d.label, ManualDiscountKind.promo.label);
       expect(
         () => ManualDiscount(kind: ManualDiscountKind.other, reason: 'x'),
         throwsArgumentError,

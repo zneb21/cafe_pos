@@ -83,10 +83,10 @@ class _LockedStoreScreenState extends State<LockedStoreScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final ready = CodeField.complete(_code.text) && !_busy;
-    return Scaffold(
+    return NahumPage(
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
+        child: PaperSheet(
+          maxWidth: 480,
           child: ListView(
             shrinkWrap: true,
             padding: const EdgeInsets.all(NahumSpace.lg),

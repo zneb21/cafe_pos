@@ -31,7 +31,7 @@ Open with a count, close with a count. **Reports** and **Story** show how it wen
 ## Every week: a copy off the device
 The app keeps the last 14 daily copies on the device itself (5 in a browser). They do not help if the device is lost, stolen or broken.
 
-1. **☰ → Backups → Save a copy.** Choose a USB drive or another device.
+1. **More → Backups → Save a copy.** Choose a USB drive or another device.
 2. On a computer you can choose a second folder, and each day's copy goes there by itself.
 
 Copies are locked with your recovery code. **A locked copy and a lost code means the records are gone. Nobody can open it, including whoever made the app.**
@@ -42,12 +42,12 @@ Copies are locked with your recovery code. **A locked copy and a lost code means
 3. Use only one device from then on. Two devices do not share sales.
 
 ## Updating the app
-On an iPad or iPhone the app updates itself: when it is online it fetches the new version, and uses it the next time it is closed and opened.
+On an iPad or iPhone the app updates itself: when it is online it fetches the new version and says **A new version is ready**. Tap **Update now** when it suits you; nothing is lost. Otherwise it is used the next time the app is closed and opened.
 
 Everywhere else, install the new version over the old one. Never uninstall first: on Android that deletes the records. Save a copy before every update.
 
 ## Good habits
-- Change the password when someone leaves: **☰ → Settings → Change the password**. Everyone who knows it can open everything, including Money and Settings, and Activity cannot tell people apart.
+- Change the password when someone leaves: **More → Settings → Change the password**. Everyone who knows it can open everything, including Money and Settings, and Activity cannot tell people apart.
 - Look at **Past counts** under Money once a month. One short day is a mistake; the same amount every week is not.
 - Customers saved in the app must have agreed to it. **Save all we keep about them** and **Remove them** are on each customer's page, as the Data Privacy Act asks.
 - Lock the device itself with a passcode too.

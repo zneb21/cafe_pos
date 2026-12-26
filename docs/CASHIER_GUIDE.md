@@ -1,10 +1,13 @@
 # Cashier guide
 
-One page to keep at the counter. The same answers, and more, are in the app under **Menu button (☰) → Help**, which also has a practice café where nothing is saved.
+One page to keep at the counter. The same answers, and more, are in the app under **More → Help**, which also has a practice café where nothing is saved.
 
 ## Start of the day
-1. Type the password. To clock in, open **☰ → Time clock** and tap your name.
+1. Type the password. To clock in, open **More → Time clock** and tap your name.
 2. Count the drawer, type the total, tap **Open the day**.
+
+## Getting around
+The bar is always there: at the side on a tablet, along the bottom on a phone. **Sell** always takes you back to the order you were making. Everything else is under **More**. The queue can stay open next to the menu: tap the button beside the search.
 
 ## Every order
 1. Tap a **price** to add it. Tap the **name** first if they want less sugar, no ice or an add-on.
@@ -17,15 +20,15 @@ One page to keep at the counter. The same answers, and more, are in the app unde
 ## Often needed
 | They say | You do |
 |---|---|
-| "I'm a senior / PWD" | **Discount → Senior / PWD**. Type the name and number from the ID. Sharing the bill? Set how many people. |
+| "I'm a senior / PWD" | **Discount → Senior / PWD**. The ID number and name are optional in the app; write them in the booklet when you can. Sharing the bill? Set how many people. |
 | "We'll pay separately" | **Split**, then equally, by item or by amount |
-| "I'll pay later" | **Pay later**, with their name. Find it again under Unpaid orders. |
+| "I'll pay later" | **Pay later**, with their name. Find it again under **Unpaid** in the bar. |
 | "We don't have that" (you) | Hold the item down, tap **Sold out today** |
 | "Wrong order" after paying | **Orders →** the order **→ Void order**, with a reason |
 | "I spilled it" | **Orders →** the order **→ Refund**, or remake it |
 
 ## End of the day (manager or owner)
-1. **☰ → Close the day.**
+1. **More → Close the day.**
 2. Settle the open tabs or keep them as unpaid. Check the online payments.
 3. Count the drawer **before** looking at what should be there.
 4. Put in the safe what the app says. Leave the small bills for change.

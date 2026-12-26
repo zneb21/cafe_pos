@@ -24,7 +24,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(cafeSettingsProvider);
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Settings')),
       body: settings.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -36,49 +36,52 @@ class SettingsScreen extends ConsumerWidget {
         ),
         data: (s) => Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
               padding: const EdgeInsets.all(NahumSpace.md),
               children: [
-                CafeDetailsForm(
-                  initial: s,
-                  submitLabel: 'Save details',
-                  onSubmit: (next) async {
-                    // The switches below may have changed meanwhile.
-                    final now = await ref.read(cafeSettingsProvider.future);
-                    await ref
-                        .read(settingsActionsProvider)
-                        .save(
-                          now.copyWith(
-                            name: next.name,
-                            address: next.address,
-                            tin: () => next.tin,
-                            vatStatus: next.vatStatus,
-                          ),
+                PaperCard(
+                  child: CafeDetailsForm(
+                    initial: s,
+                    submitLabel: 'Save details',
+                    onSubmit: (next) async {
+                      // The switches below may have changed meanwhile.
+                      final now = await ref.read(cafeSettingsProvider.future);
+                      await ref
+                          .read(settingsActionsProvider)
+                          .save(
+                            now.copyWith(
+                              name: next.name,
+                              address: next.address,
+                              tin: () => next.tin,
+                              vatStatus: next.vatStatus,
+                            ),
+                          );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Details saved.')),
                         );
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Details saved.')),
-                      );
-                    }
-                  },
+                      }
+                    },
+                  ),
                 ),
-                const SizedBox(height: NahumSpace.xl),
+                const SizedBox(height: NahumSpace.md),
                 // The practice password is always the same.
                 if (!ref.watch(practiceProvider).isOn) ...const [
-                  PasswordSection(),
-                  SizedBox(height: NahumSpace.xl),
+                  PaperCard(child: PasswordSection()),
+                  SizedBox(height: NahumSpace.md),
                 ],
-                const _LookSection(),
-                const SizedBox(height: NahumSpace.xl),
-                const PaymentQrSection(),
-                const SizedBox(height: NahumSpace.xl),
-                RegularsSection(settings: s),
-                const SizedBox(height: NahumSpace.xl),
-                DeliverySection(settings: s),
-                const SizedBox(height: NahumSpace.xl),
-                if (!ref.watch(practiceProvider).isOn) const _SafetySection(),
-                const SizedBox(height: NahumSpace.xl),
+                const PaperCard(child: _LookSection()),
+                const SizedBox(height: NahumSpace.md),
+                const PaperCard(child: PaymentQrSection()),
+                const SizedBox(height: NahumSpace.md),
+                PaperCard(child: RegularsSection(settings: s)),
+                const SizedBox(height: NahumSpace.md),
+                PaperCard(child: DeliverySection(settings: s)),
+                const SizedBox(height: NahumSpace.md),
+                if (!ref.watch(practiceProvider).isOn)
+                  const PaperCard(child: _SafetySection()),
+                const SizedBox(height: NahumSpace.md),
                 Text(
                   'Café Nahum $appVersion. Works without the internet; '
                   'everything stays on this device.',

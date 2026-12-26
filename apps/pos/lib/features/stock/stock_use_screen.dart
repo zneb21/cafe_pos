@@ -17,7 +17,7 @@ class StockUseScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final use = ref.watch(stockUseProvider);
     final book = ref.watch(recipeBookProvider).value ?? const RecipeBook();
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Where it went')),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -50,8 +50,8 @@ class StockUseScreen extends ConsumerWidget {
                   return const EmptyNote(title: 'No stock moved in these days');
                 }
                 return Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
+                  child: PaperSheet(
+                    maxWidth: 860,
                     child: ListView(
                       padding: const EdgeInsets.all(NahumSpace.md),
                       children: [

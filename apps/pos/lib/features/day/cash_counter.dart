@@ -10,6 +10,7 @@ Future<Map<Money, int>?> countPieces(
   Map<Money, int> start = const {},
 }) => showModalBottomSheet<Map<Money, int>>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   constraints: const BoxConstraints(maxWidth: 520),

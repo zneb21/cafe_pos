@@ -20,7 +20,7 @@ class PaymentPhotosScreen extends ConsumerWidget {
     final photos = ref.watch(paymentPhotosProvider);
     final filter = ref.watch(photoFilterProvider);
 
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Payment photos')),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

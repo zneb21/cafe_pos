@@ -35,6 +35,23 @@ Future<Directory> openDevice({required void Function() onStopped}) async {
 
 Future<Directory> appFolder() async => Directory(BrowserFiles.appFolder);
 
+/// Whether a newer version has been fetched and is waiting. The page finds
+/// out; see web/index.html.
+final ValueListenable<bool> newVersionReady = () {
+  final ready = ValueNotifier(window.has('useNewVersion'));
+  window.addEventListener(
+    'new-version',
+    ((Event _) => ready.value = true).toJS,
+  );
+  return ready;
+}();
+
+/// Starts the app again as the new version, once everything is kept.
+Future<void> useNewVersion() async {
+  await browserRecords.saved();
+  window.callMethod<JSAny?>('useNewVersion'.toJS);
+}
+
 void reloadApp() => window.location.reload();
 
 bool get canPickFolder => false;

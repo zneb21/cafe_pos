@@ -32,7 +32,7 @@ class CakesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cakes = ref.watch(openCakesProvider);
     final now = ref.watch(clockProvider)();
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(
         title: const Text('Cakes'),
         actions: [
@@ -45,7 +45,7 @@ class CakesScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      addButton: FloatingActionButton.extended(
         onPressed: () => _new(context, ref),
         icon: const Icon(Icons.cake_outlined),
         label: const Text('Take a cake order'),
@@ -74,7 +74,7 @@ class CakesScreen extends ConsumerWidget {
           }
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
+              constraints: const BoxConstraints(maxWidth: 860),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
                   NahumSpace.md,
@@ -383,7 +383,7 @@ class _PastCakes extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cakes = ref.watch(pastCakesProvider).value;
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Past cakes')),
       body: cakes == null
           ? const Center(child: CircularProgressIndicator())
@@ -391,7 +391,7 @@ class _PastCakes extends ConsumerWidget {
           ? const EmptyNote(title: 'None yet')
           : Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
+                constraints: const BoxConstraints(maxWidth: 860),
                 child: ListView(
                   children: [
                     for (final c in cakes)

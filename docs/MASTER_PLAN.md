@@ -122,6 +122,13 @@ These rules come before any feature and win any conflict with one.
 ---
 
 ## 5. App sections and features
+**Changed on 26 Dec 2026, asked for by the owner:**
+- ID number, name and reason are optional on every discount. BIR rules still ask the café to record a senior or PWD's name and ID number, so the app suggests writing them in the booklet.
+- A bar that never goes away leads to Sell, Queue, Unpaid, Tables, Orders, Money and More. It replaces the menu panel, and More lists every place with a line about it.
+- The categories have a column of their own, so they stay in view when the queue is open beside the menu.
+- Screens away from the register share the café's look: a tan counter, a sign with the name, and paper to read from.
+- Menu & prices has a search and a filter by category.
+
 Main navigation is a side rail on desktop and tablet landscape, and a bottom bar on phones and tablet portrait. Each role sees only its own sections.
 
 ### 5.1 Sell (register)

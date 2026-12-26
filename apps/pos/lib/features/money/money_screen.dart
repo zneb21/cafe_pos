@@ -22,11 +22,11 @@ class MoneyScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(moneySummaryProvider);
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Money')),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: const BoxConstraints(maxWidth: 860),
           child: ListView(
             padding: const EdgeInsets.all(NahumSpace.md),
             children: [

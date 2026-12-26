@@ -3,21 +3,22 @@ import 'order_line.dart';
 import 'tax.dart';
 
 /// Someone whose ID gives a statutory discount: senior citizen, PWD and
-/// the like. The ID number and name are recorded for the BIR.
+/// the like. The ID number and name are kept when they were given; a busy
+/// counter may leave either of them empty.
 final class DiscountHolder {
-  DiscountHolder({
-    required this.type,
-    required String idNumber,
-    required String name,
-  }) : idNumber = idNumber.trim(),
-       name = name.trim() {
-    if (this.idNumber.isEmpty) throw ArgumentError('An ID number is required');
-    if (this.name.isEmpty) throw ArgumentError('A name is required');
-  }
+  DiscountHolder({required this.type, String idNumber = '', String name = ''})
+    : idNumber = idNumber.trim(),
+      name = name.trim();
 
   final SpecialDiscountType type;
   final String idNumber;
   final String name;
+
+  /// What is known of them, e.g. "SC ID No. 123  ·  Lola Remy".
+  String get label => [
+    idNumber.isEmpty ? '${type.code} ID' : '${type.code} ID No. $idNumber',
+    if (name.isNotEmpty) name,
+  ].join('  ·  ');
 }
 
 /// The one discount an order can have. A statutory discount and a promo
@@ -110,11 +111,10 @@ enum ManualDiscountKind {
 final class ManualDiscount extends OrderDiscount {
   ManualDiscount({
     required this.kind,
-    required String reason,
+    String reason = '',
     this.percentBasisPoints,
     this.amount,
   }) : reason = reason.trim() {
-    if (this.reason.isEmpty) throw ArgumentError('A reason is required');
     if ((percentBasisPoints == null) == (amount == null)) {
       throw ArgumentError('Give either a percent or an amount');
     }
@@ -128,7 +128,11 @@ final class ManualDiscount extends OrderDiscount {
   }
 
   final ManualDiscountKind kind;
+
+  /// Empty when nobody wrote one.
   final String reason;
+
+  String get label => reason.isEmpty ? kind.label : '${kind.label}: $reason';
 
   /// 1000 = 10%.
   final int? percentBasisPoints;

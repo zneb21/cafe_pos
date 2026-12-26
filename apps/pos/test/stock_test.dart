@@ -17,9 +17,9 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
 }
 
 Future<void> _open(WidgetTester tester, String entry) async {
-  await tester.tap(find.byTooltip('Menu'));
+  await tester.tap(find.text('More'));
   await tester.pumpAndSettle();
-  await _tap(tester, find.text(entry));
+  await _tap(tester, find.text(entry).last);
 }
 
 Future<void> _pick(WidgetTester tester, String field, String name) async {
@@ -155,7 +155,7 @@ void main() {
 
   testWidgets('a cashier does not see stock', (tester) async {
     await _pump(tester, role: StaffRole.cashier);
-    await tester.tap(find.byTooltip('Menu'));
+    await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Stock'), findsNothing);
   });

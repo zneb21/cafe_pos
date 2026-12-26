@@ -1,8 +1,9 @@
 // Keeps the whole app on the device so it opens without internet. Only the
 // app's own files pass through here; the cafe's records never do.
 //
-// A new version is fetched in the background as one set, and is used the
-// next time the app is opened, so an order is never interrupted.
+// A new version is fetched in the background as one set. It waits until the
+// page asks for it (see web/index.html) or the app is next opened, so an
+// order is never interrupted.
 const cacheName = 'cafe-nahum-' + 'VERSION';
 const files = ['FILES'];
 
@@ -20,6 +21,10 @@ self.addEventListener('install', (event) => {
     // Straight from the server, so versions are never mixed.
     await cache.addAll(files.map((f) => new Request(f, { cache: 'reload' })));
   })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'use this version') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

@@ -53,7 +53,7 @@ void main() {
     testWidgets('passcode, $name', (tester) async {
       await tester.runAsync(loadRealFonts);
       await TestPos().pump(tester, sizes[name]!);
-      await tester.tap(find.byTooltip('Menu'));
+      await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lock'));
       await tester.pumpAndSettle();

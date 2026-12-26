@@ -40,11 +40,11 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
             if (_matches(t, _query)) t,
         ],
     }..removeWhere((_, topics) => topics.isEmpty);
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Help')),
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
+        child: PaperSheet(
+          maxWidth: 760,
           child: ListView(
             padding: const EdgeInsets.all(NahumSpace.md),
             children: [

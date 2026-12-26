@@ -18,11 +18,11 @@ class HistoryScreen extends ConsumerWidget {
     final orders = ref.watch(historyOrdersProvider);
     final query = ref.watch(historyQueryProvider);
 
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Orders')),
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+        child: PaperSheet(
+          maxWidth: 860,
           child: Column(
             children: [
               Padding(

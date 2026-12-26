@@ -27,6 +27,7 @@ Future<PaymentResult?> showPaySheet(
 }) {
   return showModalBottomSheet<PaymentResult>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     constraints: const BoxConstraints(maxWidth: 560),

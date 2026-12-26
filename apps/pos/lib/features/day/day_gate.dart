@@ -9,7 +9,8 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../common/format.dart';
 import '../../data/providers.dart';
-import '../register/more_panel.dart';
+import '../shell/counter_navigator.dart';
+import '../shell/more_screen.dart';
 import '../help/help_topics.dart';
 import '../register/cart.dart';
 import '../register/menu_provider.dart';
@@ -50,8 +51,7 @@ class _DayGateState extends ConsumerState<DayGate> {
       // At the cutoff, let a sale in progress finish first, but not an
       // order forgotten on the register overnight.
       final cart = ref.read(cartProvider);
-      final busy =
-          !cart.isEmpty || !(ModalRoute.of(context)?.isCurrent ?? true);
+      final busy = !cart.isEmpty || !isOnTop(context);
       final waited = time.difference(db.businessDay.startOf(now));
       if (busy && waited < const Duration(hours: 1)) return;
       ref.invalidate(businessTodayProvider);
@@ -105,19 +105,28 @@ class _Centered extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(NahumSpace.lg),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const NahumLogo(height: 72),
-              const SizedBox(height: NahumSpace.lg),
-              ...children,
-            ],
+    return ColoredBox(
+      color: NahumLook.of(context).counter,
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(NahumSpace.md),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 500),
+            child: PaperSlip(
+              child: Padding(
+                padding: const EdgeInsets.all(NahumSpace.lg),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: NahumSpace.sm),
+                    const NahumLogo(height: 72),
+                    const SizedBox(height: NahumSpace.lg),
+                    ...children,
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -363,7 +372,11 @@ class _ClosedDay extends ConsumerWidget {
         const SizedBox(height: NahumSpace.lg),
         // Reports and backups for the owner, clocking out for everyone.
         OutlinedButton.icon(
-          onPressed: () => showMorePanel(context, dayClosed: true),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const MoreScreen(dayClosed: true),
+            ),
+          ),
           icon: const Icon(Icons.menu),
           label: const Text('Open the menu'),
         ),

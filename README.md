@@ -14,6 +14,7 @@ An offline-first point of sale for **Café Nahum**, a café, bakery and bookshop
 Most POS apps assume an account, a connection and a receipt printer. This café has one device, unreliable internet and a booklet of handwritten receipts. So the app needs none of those: it keeps everything on the device, and after each sale it shows exactly what to write in the booklet.
 
 ## What it does
+- **One bar to everywhere:** selling, the queue, unpaid orders, tables and money are always one tap away, and the queue can stay open beside the menu.
 - **Selling:** a menu board, a drink builder, split bills, tables, pay later, and cash, GCash, Maya, card and bank payments with an optional photo of the receipt.
 - **Philippine tax rules:** 12% VAT, plus senior citizen, PWD and national athlete discounts, each with its own VAT treatment.
 - **Cash control:** opening and closing counts, expenses, and an activity log of every void, refund and price change.

@@ -41,64 +41,71 @@ class _QueueDockState extends ConsumerState<QueueDock> {
     final orders = ref.watch(prepQueueProvider).value ?? const <Order>[];
     final now = ref.watch(clockProvider)();
     final text = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: NahumSpace.md),
-          child: Row(
-            children: [
-              Expanded(child: Text('To make', style: text.headlineSmall)),
-              IconButton(
-                tooltip: 'Hide the queue',
-                onPressed: () =>
-                    ref.read(queueDockedProvider.notifier).set(false),
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: orders.isEmpty
-              ? const EmptyNote(
-                  title: 'All caught up',
-                  body: 'New orders show up here.',
-                )
-              : ListView(
-                  padding: const EdgeInsets.all(NahumSpace.sm),
-                  children: [
-                    for (final stage in const [
-                      PrepStage.ready,
-                      PrepStage.making,
-                      PrepStage.queued,
-                    ])
-                      if (orders.where((o) => o.prepStage == stage).toList()
-                          case final here when here.isNotEmpty) ...[
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            NahumSpace.sm,
-                            NahumSpace.sm,
-                            0,
-                            NahumSpace.xs,
-                          ),
-                          child: Text(stage.label, style: text.titleMedium),
-                        ),
-                        for (final o in here)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: NahumSpace.sm,
-                            ),
-                            child: QueueCard(
-                              order: o,
-                              now: now,
-                              atStation: (_) => true,
-                            ),
-                          ),
-                      ],
-                  ],
+    return ColoredBox(
+      color: NahumLook.of(context).counter,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(
+              left: NahumSpace.md,
+              top: NahumSpace.sm,
+            ),
+            child: Row(
+              children: [
+                Expanded(child: Text('To make', style: text.headlineSmall)),
+                IconButton(
+                  tooltip: 'Hide the queue',
+                  onPressed: () =>
+                      ref.read(queueDockedProvider.notifier).set(false),
+                  icon: const Icon(Icons.close),
                 ),
-        ),
-      ],
+              ],
+            ),
+          ),
+          Expanded(
+            child: orders.isEmpty
+                ? const EmptyNote(
+                    title: 'All caught up',
+                    body: 'New orders show up here.',
+                  )
+                : ListView(
+                    padding: const EdgeInsets.all(NahumSpace.sm),
+                    children: [
+                      for (final stage in const [
+                        PrepStage.ready,
+                        PrepStage.making,
+                        PrepStage.queued,
+                      ])
+                        if (orders.where((o) => o.prepStage == stage).toList()
+                            case final here when here.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              NahumSpace.sm,
+                              NahumSpace.sm,
+                              0,
+                              NahumSpace.xs,
+                            ),
+                            child: Text(stage.label, style: text.titleMedium),
+                          ),
+                          for (final o in here)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: NahumSpace.sm,
+                              ),
+                              child: QueueCard(
+                                order: o,
+                                now: now,
+                                atStation: (_) => true,
+                                compact: true,
+                              ),
+                            ),
+                        ],
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 import '../../data/problem_log.dart';
 import '../../data/providers.dart';
 import '../practice/practice.dart';
+import '../shell/counter_navigator.dart';
 import '../staff/staff_providers.dart';
 import 'help_screen.dart';
 
@@ -31,10 +32,10 @@ const _pages = [
         'eating.',
   ),
   (
-    Icons.menu,
+    Icons.apps,
     'Everything else',
-    'The menu button at the top opens orders, tables, closing the day, and '
-        '*Help* with short answers.',
+    'The bar is on every screen: the queue, unpaid orders, tables. *More* '
+        'has the rest, closing the day, and *Help* with short answers.',
   ),
 ];
 
@@ -69,7 +70,7 @@ class _FirstLookState extends ConsumerState<FirstLook> {
       ProblemLog.add(e, s);
       return;
     }
-    if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+    if (mounted && isOnTop(context)) {
       await showFirstLook(context);
     }
   }

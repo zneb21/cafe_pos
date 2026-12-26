@@ -19,9 +19,9 @@ class ExpensesScreen extends ConsumerWidget {
     final expenses = ref.watch(expensesProvider);
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Expenses')),
-      floatingActionButton: FloatingActionButton.extended(
+      addButton: FloatingActionButton.extended(
         onPressed: () => showDialog<void>(
           context: context,
           builder: (_) => const _ExpenseDialog(),
@@ -30,8 +30,8 @@ class ExpensesScreen extends ConsumerWidget {
         label: const Text('Add expense'),
       ),
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
+        child: PaperSheet(
+          maxWidth: 760,
           child: Column(
             children: [
               Padding(

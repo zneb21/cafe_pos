@@ -68,7 +68,7 @@ void main() {
     // The next order starts without a name.
     expect(find.text('Add name'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Orders queue  ·  1 to make, 0 ready'));
+    await tester.tap(find.text('Queue'));
     await tester.pumpAndSettle();
     expect(find.text('#1  ·  Ana'), findsOneWidget);
     expect(find.text('just now'), findsOneWidget);
@@ -119,7 +119,7 @@ void main() {
       ),
     );
     await pos.pump(tester, const Size(1440, 900));
-    await tester.tap(find.byTooltip('Orders queue  ·  2 to make, 0 ready'));
+    await tester.tap(find.text('Queue'));
     await tester.pumpAndSettle();
 
     expect(find.text('20 min'), findsOneWidget);
@@ -151,7 +151,7 @@ void main() {
     );
     await pos.db.setPrepStage('a', PrepStage.ready, pos.now);
     await pos.pump(tester, const Size(400, 850));
-    await tester.tap(find.byTooltip('Orders queue  ·  0 to make, 1 ready'));
+    await tester.tap(find.text('Queue'));
     await tester.pumpAndSettle();
     expect(find.text('No new orders'), findsOneWidget);
     await tester.tap(find.text('Ready (1)'));

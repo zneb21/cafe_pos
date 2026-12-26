@@ -59,7 +59,7 @@ void main() {
     await tester.tap(find.text('Save order'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Unpaid orders  ·  ₱220.00'));
+    await tester.tap(find.text('Unpaid'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('More for order #1'));
     await tester.pumpAndSettle();
