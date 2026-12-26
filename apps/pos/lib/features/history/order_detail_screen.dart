@@ -448,7 +448,6 @@ class _Thumb extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final file = ref.watch(photoStoreProvider).fileFor(entry.fileName);
     return Semantics(
       button: true,
       label: 'Receipt photo',
@@ -460,19 +459,9 @@ class _Thumb extends ConsumerWidget {
         ),
         child: ClipRRect(
           borderRadius: const BorderRadius.all(NahumRadius.small),
-          child: Image.file(
-            file,
-            width: 64,
-            height: 64,
-            fit: BoxFit.cover,
-            cacheWidth: 192,
-            errorBuilder: (context, _, _) => SizedBox.square(
-              dimension: 64,
-              child: ColoredBox(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                child: const Icon(Icons.receipt_long_outlined),
-              ),
-            ),
+          child: SizedBox.square(
+            dimension: 64,
+            child: ReceiptImage(fileName: entry.fileName, cacheWidth: 192),
           ),
         ),
       ),

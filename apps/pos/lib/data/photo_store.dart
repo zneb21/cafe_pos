@@ -2,7 +2,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+
+import 'device/device.dart';
 
 /// Receipt photos, kept as image files in the app's own folder on the
 /// device. The database stores only each file's name.
@@ -13,7 +14,7 @@ class PhotoStore {
 
   /// The photos folder inside the app's private support folder.
   static Future<PhotoStore> open() async {
-    final base = await getApplicationSupportDirectory();
+    final base = await appFolder();
     final dir = Directory(p.join(base.path, 'payment_photos'));
     await dir.create(recursive: true);
     return PhotoStore(dir);

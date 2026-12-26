@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_ui/nahum_ui.dart';
@@ -181,7 +181,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 Text(
                   'Made on this device each time the day is closed. The '
                   'latest $keepAutomaticBackups are kept. They are lost if '
-                  'the device is, so save a copy elsewhere too.',
+                  '${kIsWeb ? 'the browser\'s data is cleared or the app is '
+                            'removed from the Home Screen' : 'the device is'}, '
+                  'so save a copy elsewhere too.',
                   style: muted,
                 ),
                 if (status?.error != null)

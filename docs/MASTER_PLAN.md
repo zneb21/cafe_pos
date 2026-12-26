@@ -72,6 +72,7 @@ Common POS apps all look alike: a grey grid of buttons, a list of numbers, and a
 
 ## 2. Platform and architecture
 - **Flutter (Dart):** one codebase for Android phones and tablets, iPhone and iPad, Windows and macOS. iOS and macOS builds need a Mac, or a cloud build service, only for building, not for running.
+- **Browser version** (December 2026): the same app at <https://zneb21.github.io/cafe_pos/>, added to an iPad's Home Screen from Safari. It works offline and keeps its records in the browser, unencrypted, so copies off the device matter more there.
 - **Local database:** SQLite through Drift, encrypted with SQLCipher. Photos are kept in the app's private storage.
 - **State and navigation:** Riverpod and go_router.
 - **Offline by design:** the Android release build has no INTERNET permission. This proves nothing leaves the device.

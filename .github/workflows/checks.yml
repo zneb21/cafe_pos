@@ -63,3 +63,42 @@ jobs:
       - name: Build
         working-directory: apps/pos
         run: flutter build apk --debug
+
+  web:
+    name: Browser tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Test the browser's storage
+        working-directory: apps/pos
+        run: |
+          cp web/sqlite3.wasm test/
+          flutter test --platform chrome test/browser_test.dart
+      - name: Build
+        run: dart tool/build_web.dart
+      - name: Keep it for publishing
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: apps/pos/build/web
+
+  publish:
+    name: Publish the web app
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: web
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

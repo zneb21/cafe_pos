@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# SQLite for the browser tests, copied from web/, and CanvasKit
+/test/sqlite3.wasm
+/test/canvaskit/

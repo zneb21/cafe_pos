@@ -41,12 +41,20 @@ This repository is public. `key.properties`, `*.jks` and `*.keystore` are ignore
 
    The file is `build/app/outputs/flutter-apk/app-release.apk`. Without the key the build is unsigned and Android refuses to install it. That is on purpose.
 5. **Windows:** on GitHub, open Actions → **Windows installer** → Run workflow, or push a tag such as `v1.1.0`. It builds the installer, installs it, updates it, removes it, checks that the records survive, and keeps the file under Artifacts.
-6. Install over the old version on a device with real records, after saving a backup.
+6. **Browser (iPad):** every push to `main` that passes the checks is published at <https://zneb21.github.io/cafe_pos/>. To try the same build on this computer first:
+
+   ```powershell
+   dart tool/build_web.dart
+   ```
+
+   `apps/pos/web/sqlite3.wasm` has to match the `sqlite3` package. When that package is updated, take the file from the [same release](https://github.com/simolus3/sqlite3.dart/releases), and run the browser tests (`apps/pos/test/browser_test.dart` says how).
+7. Install over the old version on a device with real records, after saving a backup.
 
 Windows shows a "Windows protected your PC" warning, because the installer has no paid certificate. Choose **More info → Run anyway**.
 
 ## Never change
+- The web address, and the names in `lib/data/device/browser_store.dart`. A browser keeps records by address, so a new one opens an empty app.
 - The Android `applicationId`, the Windows `CompanyName` and `ProductName`, and the installer's `AppId`. Each one is how an update finds the records already on the device.
 
 ## Not checked yet
-iPhone, iPad and Mac builds need a Mac. The project files are there, but nobody has built them.
+iPhone, iPad and Mac builds need a Mac. The project files are there, but nobody has built them. The browser version has been checked in Edge and Chrome, not yet in Safari on an iPad.

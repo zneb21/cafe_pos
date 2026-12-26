@@ -2,26 +2,20 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:nahum_ui/nahum_ui.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:sqlite3/sqlite3.dart';
 
 import 'app.dart';
 import 'common/problem.dart';
+import 'data/device/device.dart';
 import 'data/photo_store.dart';
 import 'data/problem_log.dart';
-import 'data/store/open_store.dart';
 import 'data/store/protection.dart';
+import 'data/store/store.dart';
 import 'features/backup/backup_service.dart';
 import 'features/practice/practice_host.dart';
 import 'features/recovery/locked_store_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Everything stays in the app's private folder on this device.
-  final folder = await getApplicationSupportDirectory();
-  await folder.create(recursive: true);
-  ProblemLog.start(folder);
   ErrorWidget.builder = (_) => const Material(
     child: Center(
       child: Text(
@@ -30,10 +24,58 @@ Future<void> main() async {
       ),
     ),
   );
-  // SQLite's usual place for temporary files is closed to Android apps.
-  sqlite3.tempDirectory = (await getTemporaryDirectory()).path;
+  await _open();
+}
+
+/// Everything stays in the app's private folder on this device.
+Future<void> _open() async {
+  final Directory folder;
+  try {
+    folder = await openDevice(onStopped: _stopped);
+  } catch (e, s) {
+    return _cannotStart(
+      e is AlreadyOpen
+          ? 'Café Nahum is already open in another tab or window. Close that '
+                'one first.'
+          : 'This device would not let the app keep records. Check that it '
+                'has free space and that you are not in private browsing.',
+      e,
+      s,
+      _open,
+    );
+  }
+  ProblemLog.start(folder);
   await _start(folder);
 }
+
+/// The browser refused to keep a change, so what is on screen may not be
+/// saved. Starting again shows what is.
+void _stopped() => _cannotStart(
+  'The browser stopped saving, so the last thing you did may not be kept. '
+  'Check that this device has free space, then start again.',
+  StateError('The browser stopped saving'),
+  null,
+  reloadApp,
+);
+
+void _cannotStart(
+  String message,
+  Object error,
+  StackTrace? stack,
+  VoidCallback again,
+) => runApp(
+  _BeforeTheRegister(
+    Scaffold(
+      body: LoadProblem(
+        message,
+        key: UniqueKey(),
+        error: error,
+        stack: stack,
+        onRetry: again,
+      ),
+    ),
+  ),
+);
 
 /// Opens the café's records and shows the register, or what to do when
 /// they cannot be opened.
@@ -69,20 +111,13 @@ Future<void> _start(Directory folder, {Protection? protection}) async {
       ),
     );
   } catch (e, s) {
-    runApp(
-      _BeforeTheRegister(
-        Scaffold(
-          body: LoadProblem(
-            'The café\'s records could not be opened. They are still on this '
-            'device. Check that it has free space and that the app is not '
-            'already open.',
-            key: UniqueKey(),
-            error: e,
-            stack: s,
-            onRetry: () => _start(folder),
-          ),
-        ),
-      ),
+    _cannotStart(
+      'The café\'s records could not be opened. They are still on this '
+      'device. Check that it has free space and that the app is not '
+      'already open.',
+      e,
+      s,
+      () => _start(folder),
     );
   }
 }

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
-import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +14,7 @@ import '../../data/photo_store.dart';
 import '../../data/problem_log.dart';
 import '../../data/providers.dart';
 import '../../data/store/protection.dart';
+import '../../data/store/store.dart';
 import '../backup/backup_service.dart';
 import '../recovery/recovery.dart';
 import '../staff/staff_providers.dart';
@@ -98,7 +98,7 @@ class _PracticeHostState extends State<PracticeHost> {
     _starting = true;
     try {
       driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-      final db = PosDatabase(NativeDatabase.memory());
+      final db = PosDatabase(await memoryStore());
       final photos = await widget.practicePhotos();
       final at = widget.clock();
       await fillPractice(
