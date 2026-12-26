@@ -10,6 +10,7 @@ import '../backup/backup_screen.dart';
 import '../backup/backup_service.dart';
 import '../practice/practice.dart';
 import '../register/checkout.dart';
+import '../shell/counter_navigator.dart';
 import '../staff/staff_providers.dart';
 import '../unpaid/unpaid_screen.dart';
 import 'cash_counter.dart';
@@ -119,7 +120,7 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
   @override
   Widget build(BuildContext context) {
     final stepNumber = _step.index + 1;
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(
         title: Text(
           _step == _Step.done
@@ -135,13 +136,16 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
           padding: const EdgeInsets.all(NahumSpace.lg),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
-            child: switch (_step) {
-              _Step.unpaid => _unpaidStep(context),
-              _Step.online => _onlineStep(context),
-              _Step.count => _countStep(context),
-              _Step.result => _resultStep(context),
-              _Step.done => _doneStep(context),
-            },
+            child: PaperCard(
+              padding: const EdgeInsets.all(NahumSpace.lg),
+              child: switch (_step) {
+                _Step.unpaid => _unpaidStep(context),
+                _Step.online => _onlineStep(context),
+                _Step.count => _countStep(context),
+                _Step.result => _resultStep(context),
+                _Step.done => _doneStep(context),
+              },
+            ),
           ),
         ),
       ),
@@ -497,7 +501,7 @@ class _ClosingScreenState extends ConsumerState<ClosingScreen> {
         const SizedBox(height: NahumSpace.xl),
         ..._backupNote(context),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => backToRegister(context, ref),
           child: const Text('Done'),
         ),
         if (ref.watch(currentStaffProvider)?.role.canSeeReports ?? false) ...[

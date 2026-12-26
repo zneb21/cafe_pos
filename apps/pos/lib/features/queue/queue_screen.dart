@@ -7,11 +7,12 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../data/device_prefs.dart';
 import '../../data/providers.dart';
+import '../shell/counter_navigator.dart';
 import 'queue_providers.dart';
 import '../../common/problem.dart';
 
 /// Screens at least this wide can keep the queue beside the menu.
-const double queueDockWidth = 1100;
+const double queueDockWidth = 1000;
 
 /// The making queue: New → Making → Ready, with how long each has waited.
 class QueueScreen extends ConsumerStatefulWidget {
@@ -46,7 +47,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
     final station = ref.watch(queueStationProvider);
     final now = ref.watch(clockProvider)();
 
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(
         title: const Text('Orders queue'),
         actions: [
@@ -54,7 +55,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
             BarAction(
               onPressed: () {
                 ref.read(queueDockedProvider.notifier).set(true);
-                Navigator.pop(context);
+                backToRegister(context, ref);
               },
               icon: Icons.push_pin_outlined,
               label: 'Keep beside the menu',
@@ -297,7 +298,14 @@ class _StageColumn extends StatelessWidget {
                   padding: const EdgeInsets.all(NahumSpace.sm),
                   children: [
                     for (final o in orders)
-                      QueueCard(order: o, now: now, atStation: atStation),
+                      Padding(
+                        padding: const EdgeInsets.all(NahumSpace.sm),
+                        child: QueueCard(
+                          order: o,
+                          now: now,
+                          atStation: atStation,
+                        ),
+                      ),
                   ],
                 ),
         ),
@@ -313,8 +321,11 @@ class QueueCard extends ConsumerWidget {
     required this.order,
     required this.now,
     required this.atStation,
+    this.compact = false,
   });
 
+  /// Beside the menu, where there is less room.
+  final bool compact;
   final Order order;
   final DateTime now;
   final bool Function(OrderLine) atStation;
@@ -334,9 +345,10 @@ class QueueCard extends ConsumerWidget {
     final slow = order.prepStage != PrepStage.ready && waited >= 8;
     final actions = ref.read(queueActionsProvider);
 
-    return Card(
+    return PaperSlip(
+      taped: false,
       child: Padding(
-        padding: const EdgeInsets.all(NahumSpace.md),
+        padding: EdgeInsets.all(compact ? 12 : NahumSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -348,7 +360,7 @@ class QueueCard extends ConsumerWidget {
                         ? '#${order.number}'
                         : '#${order.number}  ·  ${order.customerName}',
 
-                    style: text.titleLarge,
+                    style: compact ? text.titleMedium : text.titleLarge,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

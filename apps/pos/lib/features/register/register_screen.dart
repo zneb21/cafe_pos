@@ -6,18 +6,16 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../day/day_gate.dart';
 import '../help/first_look.dart';
-import '../queue/queue_providers.dart';
 import '../queue/queue_dock.dart';
 import '../queue/queue_screen.dart';
+import '../shell/counter_navigator.dart';
 import '../staff/staff_gate.dart';
 import '../stock/stock_providers.dart';
 import '../setup/setup_wizard.dart';
-import '../unpaid/unpaid_screen.dart';
 import 'cart.dart';
 import 'checkout.dart';
 import '../day/day_providers.dart';
 import 'menu_provider.dart';
-import 'more_panel.dart';
 import 'quick_picks.dart';
 import 'widgets/cart_panel.dart';
 import 'widgets/item_builder_sheet.dart';
@@ -36,7 +34,7 @@ import '../../data/problem_log.dart';
 import '../../data/providers.dart';
 
 /// The counter register. Three layouts from one screen:
-/// desktop (categories | menu | order), tablet (menu | order) and
+/// desktop (categories | menu | order, and the queue if wanted), tablet (menu | order) and
 /// phone (menu with an order bar).
 class RegisterScreen extends ConsumerWidget {
   const RegisterScreen({super.key});
@@ -415,6 +413,7 @@ class _RegisterLayout extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: true,
       useSafeArea: true,
       builder: (sheet) => FractionallySizedBox(
         heightFactor: 0.9,
@@ -455,10 +454,10 @@ class _RegisterLayout extends ConsumerWidget {
     final width = MediaQuery.sizeOf(context).width;
     final board = Padding(
       padding: EdgeInsets.fromLTRB(
-        width < 700 ? NahumSpace.sm : NahumSpace.md,
+        width < 640 ? NahumSpace.sm : NahumSpace.md,
         NahumSpace.sm,
-        width < 700 ? NahumSpace.sm : NahumSpace.md,
-        width < 700 ? NahumSpace.sm : NahumSpace.md,
+        width < 640 ? NahumSpace.sm : NahumSpace.md,
+        width < 640 ? NahumSpace.sm : NahumSpace.md,
       ),
       child: MenuPage(
         catalog: catalog,
@@ -478,7 +477,6 @@ class _RegisterLayout extends ConsumerWidget {
       ),
     );
 
-    const buttons = [_QueueButton(), _UnpaidButton(), _MenuButton()];
     final search = _SearchBar(
       // Enter picks the first match, so a typed order needs no mouse.
       onSubmitted: (q) {
@@ -489,17 +487,24 @@ class _RegisterLayout extends ConsumerWidget {
     final docked = width >= queueDockWidth && ref.watch(queueDockedProvider);
 
     if (width >= queueDockWidth) {
+      final roomy = width >= 1240;
       return Row(
         children: [
+          if (docked)
+            SizedBox(width: roomy ? 280 : 232, child: const QueueDock()),
+          // The categories keep their own place whether or not the queue
+          // is open.
           SizedBox(
-            width: docked ? 300 : 232,
+            width: !docked
+                ? 200
+                : roomy
+                ? 156
+                : 132,
             child: Column(
               children: [
-                const _Brand(),
+                _Brand(small: docked),
                 Expanded(
-                  child: docked
-                      ? const QueueDock()
-                      : CategoryRail(catalog: catalog),
+                  child: CategoryRail(catalog: catalog, narrow: docked),
                 ),
               ],
             ),
@@ -510,23 +515,26 @@ class _RegisterLayout extends ConsumerWidget {
                 Row(
                   children: [
                     Expanded(child: search),
-                    ...buttons,
+                    if (!docked) const _ShowQueueButton(),
                   ],
                 ),
-                // The queue takes the rail's place, so the categories move
-                // above the board.
-                if (docked) CategoryChips(catalog: catalog),
                 Expanded(child: board),
               ],
             ),
           ),
-          SizedBox(width: width >= 1400 ? 400 : 360, child: cartPanel),
+          SizedBox(
+            width: width >= 1400
+                ? 400
+                : docked && !roomy
+                ? 308
+                : 340,
+            child: cartPanel,
+          ),
         ],
       );
     }
 
-    if (width >= 700) {
-      final roomy = width >= 960;
+    if (width >= 640) {
       return Row(
         children: [
           Expanded(
@@ -534,27 +542,32 @@ class _RegisterLayout extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    const _Brand(compact: true),
-                    if (roomy) Expanded(child: search) else const Spacer(),
-                    ...buttons,
+                    const _Brand(small: true),
+                    Expanded(child: search),
                   ],
                 ),
-                if (!roomy) search,
-                CategoryChips(catalog: catalog),
+                CategoryChips(
+                  catalog: catalog,
+                  // All of them at once where there is the height for it.
+                  wrap: MediaQuery.sizeOf(context).height >= 700,
+                ),
                 Expanded(child: board),
               ],
             ),
           ),
-          SizedBox(width: 340, child: cartPanel),
+          SizedBox(width: width >= 900 ? 340 : 316, child: cartPanel),
         ],
       );
     }
 
-    // Phones: the search gets its own row so the buttons never squeeze it.
     return Column(
       children: [
-        const Row(children: [_Brand(compact: true), Spacer(), ...buttons]),
-        search,
+        Row(
+          children: [
+            const _Brand(small: true),
+            Expanded(child: search),
+          ],
+        ),
         CategoryChips(catalog: catalog),
         Expanded(child: board),
         CartBar(onOpen: () => _openCart(context, ref)),
@@ -599,7 +612,7 @@ class _KeysState extends State<_Keys> {
 
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent) return false;
-    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    if (!isOnTop(context)) return false;
     final focus = FocusManager.instance.primaryFocus;
     final typing =
         focus?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
@@ -626,78 +639,33 @@ class _KeysState extends State<_Keys> {
 }
 
 class _Brand extends StatelessWidget {
-  const _Brand({this.compact = false});
+  const _Brand({this.small = false});
 
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: NahumSpace.md,
-        vertical: compact ? NahumSpace.sm : NahumSpace.md,
-      ),
-      child: NahumLogo(height: compact ? 40 : 56),
-    );
-  }
-}
-
-/// Opens the making queue; the badge counts orders not ready yet.
-class _QueueButton extends ConsumerWidget {
-  const _QueueButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final orders = ref.watch(prepQueueProvider).value ?? const [];
-    final toMake = orders.where((o) => o.prepStage != PrepStage.ready).length;
-    final ready = orders.length - toMake;
-    return IconButton(
-      tooltip: 'Orders queue  ·  $toMake to make, $ready ready',
-      icon: Badge(
-        isLabelVisible: toMake > 0,
-        label: Text('$toMake'),
-        child: const Icon(Icons.coffee_maker_outlined),
-      ),
-      onPressed: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => const QueueScreen())),
-    );
-  }
-}
-
-/// Shows how much is still owed; hidden when everyone has paid.
-class _UnpaidButton extends ConsumerWidget {
-  const _UnpaidButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final orders = ref.watch(unpaidOrdersProvider).value ?? const [];
-    if (orders.isEmpty) return const SizedBox.shrink();
-    final owed = Money.sum(orders.map((o) => o.balance));
-    return IconButton(
-      tooltip: 'Unpaid orders  ·  ${owed.format()}',
-      icon: Badge(
-        label: Text('${orders.length}'),
-        child: const Icon(Icons.receipt_long_outlined),
-      ),
-      onPressed: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => const UnpaidScreen())),
-    );
-  }
-}
-
-/// Everything beyond the register, in one panel so the top bar stays calm.
-class _MenuButton extends StatelessWidget {
-  const _MenuButton();
+  final bool small;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: NahumSpace.sm),
-    child: IconButton(
-      tooltip: 'Menu',
-      icon: const Icon(Icons.menu),
-      onPressed: () => showMorePanel(context),
+    padding: small
+        ? const EdgeInsets.fromLTRB(12, 12, 4, 8)
+        : const EdgeInsets.all(NahumSpace.md),
+    child: SizedBox(
+      height: small ? 44 : 56,
+      child: const FittedBox(child: NahumLogo()),
+    ),
+  );
+}
+
+/// Opens the queue beside the menu, on screens with room for both.
+class _ShowQueueButton extends ConsumerWidget {
+  const _ShowQueueButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+    padding: const EdgeInsets.fromLTRB(0, NahumSpace.sm, NahumSpace.md, 0),
+    child: IconButton.outlined(
+      tooltip: 'Show the queue here',
+      onPressed: () => ref.read(queueDockedProvider.notifier).set(true),
+      icon: const Icon(Icons.view_sidebar_outlined),
     ),
   );
 }

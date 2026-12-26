@@ -30,65 +30,104 @@ void _show(WidgetRef ref, String id) {
   ref.read(selectedCategoryProvider.notifier).select(id);
 }
 
-/// The categories down the side, for desktops.
+/// The categories down the side, for wide screens.
 class CategoryRail extends ConsumerWidget {
-  const CategoryRail({super.key, required this.catalog});
+  const CategoryRail({super.key, required this.catalog, this.narrow = false});
 
   final MenuCatalog catalog;
+
+  /// Beside the queue: smaller words on two lines.
+  final bool narrow;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = _shownPage(ref, catalog);
     final searching = ref.watch(searchQueryProvider).isNotEmpty;
     final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(NahumSpace.sm),
-      children: [
-        for (final p in _pages(ref, catalog))
-          Pressable(
-            onTap: () => _show(ref, p.id),
-            semanticLabel: p.name,
-            selected: !searching && p.id == shown,
-            borderRadius: const BorderRadius.all(NahumRadius.small),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 50),
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(
-                horizontal: NahumSpace.md,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: !searching && p.id == shown
-                    ? theme.colorScheme.primary
-                    : null,
+    final pages = _pages(ref, catalog);
+    return LayoutBuilder(
+      builder: (context, box) {
+        // A little closer together when that brings them all into view.
+        final each = (box.maxHeight - 2 * NahumSpace.sm) / pages.length - 3;
+        return ListView(
+          padding: const EdgeInsets.all(NahumSpace.sm),
+          children: [
+            for (final p in pages)
+              Pressable(
+                onTap: () => _show(ref, p.id),
+                semanticLabel: p.name,
+                selected: !searching && p.id == shown,
                 borderRadius: const BorderRadius.all(NahumRadius.small),
-              ),
-              child: Text(
-                p.name,
-                style: theme.textTheme.labelLarge!.copyWith(
-                  color: !searching && p.id == shown
-                      ? theme.colorScheme.onPrimary
-                      : theme.colorScheme.onSurface,
+                child: Container(
+                  constraints: BoxConstraints(
+                    minHeight: each.clamp(44.0, NahumTargets.min),
+                  ),
+                  alignment: Alignment.centerLeft,
+                  margin: const EdgeInsets.only(bottom: 3),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: narrow ? NahumSpace.sm : 12,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: !searching && p.id == shown
+                        ? theme.colorScheme.primary
+                        : NahumLook.of(context).board,
+                    borderRadius: const BorderRadius.all(NahumRadius.small),
+                  ),
+                  child: Text(
+                    p.name,
+                    style: theme.textTheme.labelLarge!.copyWith(
+                      fontSize: narrow ? 13 : 15,
+                      height: 1.2,
+                      color: !searching && p.id == shown
+                          ? theme.colorScheme.onPrimary
+                          : theme.colorScheme.onSurface,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
 
-/// The categories in one row that scrolls, for phones and tablets.
+/// The categories above the board: in one row that scrolls on phones, all
+/// in view on tablets.
 class CategoryChips extends ConsumerWidget {
-  const CategoryChips({super.key, required this.catalog});
+  const CategoryChips({super.key, required this.catalog, this.wrap = false});
 
   final MenuCatalog catalog;
+  final bool wrap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = _shownPage(ref, catalog);
     final searching = ref.watch(searchQueryProvider).isNotEmpty;
     final pages = _pages(ref, catalog);
+    Widget chip(({String id, String name}) p) => ChoiceChip(
+      label: Text(p.name),
+      labelStyle: wrap
+          ? Theme.of(context).chipTheme.labelStyle!.copyWith(fontSize: 14)
+          : null,
+      padding: wrap ? const EdgeInsets.symmetric(horizontal: 6) : null,
+      selected: !searching && p.id == shown,
+      showCheckmark: false,
+      onSelected: (_) => _show(ref, p.id),
+    );
+    if (wrap) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: NahumSpace.md),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Wrap(
+            spacing: NahumSpace.xs,
+            children: [for (final p in pages) chip(p)],
+          ),
+        ),
+      );
+    }
     return SizedBox(
       height: 52 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.6),
       child: ListView.separated(
@@ -96,14 +135,7 @@ class CategoryChips extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: NahumSpace.sm),
         itemCount: pages.length,
         separatorBuilder: (_, _) => const SizedBox(width: NahumSpace.xs),
-        itemBuilder: (context, i) => Center(
-          child: ChoiceChip(
-            label: Text(pages[i].name),
-            selected: !searching && pages[i].id == shown,
-            showCheckmark: false,
-            onSelected: (_) => _show(ref, pages[i].id),
-          ),
-        ),
+        itemBuilder: (context, i) => Center(child: chip(pages[i])),
       ),
     );
   }

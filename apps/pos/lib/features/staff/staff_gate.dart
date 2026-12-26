@@ -11,6 +11,7 @@ import '../backup/restore_flow.dart';
 import '../practice/practice.dart';
 import '../recovery/forgot_pin_screen.dart';
 import '../recovery/recovery.dart';
+import '../shell/counter_navigator.dart';
 import 'passcode_screen.dart';
 import 'staff_providers.dart';
 
@@ -70,7 +71,7 @@ class _StaffGateState extends ConsumerState<StaffGate> {
     ref.listen(currentStaffProvider, (before, now) {
       if (now == null) {
         _idle?.cancel();
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        backToRegister(context, ref);
       } else {
         _touched();
       }

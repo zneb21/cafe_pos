@@ -50,7 +50,7 @@ const helpTopics = <String, List<HelpTopic>>{
   'Discounts': [
     HelpTopic('Give a senior or PWD discount', [
       'Tap *Discount* on the order, then *Senior / PWD*.',
-      'Type the name and number from the ID. The law asks the café to keep them.',
+      'Type the number and name from the ID if there is time. Both can be left empty.',
       'If friends are sharing the bill, tap *Only some items are theirs* or set how many people share it.',
       'Tap *Apply discount*. The app works out the 20% and the VAT.',
     ], also: 'osca id athlete naac vat exempt 20%'),

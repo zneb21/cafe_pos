@@ -6,7 +6,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import 'data/device_prefs.dart';
 import 'features/practice/practice.dart';
-import 'features/register/register_screen.dart';
+import 'features/shell/counter_shell.dart';
 
 /// Night Shift turns on automatically from 10 PM until the 5 AM cutoff.
 ThemeMode themeModeFor(DateTime now) =>
@@ -69,7 +69,7 @@ class _NahumPosAppState extends ConsumerState<NahumPosApp>
         LookChoice.day || LookChoice.contrast => ThemeMode.light,
       },
       highContrastTheme: NahumTheme.highContrast(),
-      home: const RegisterScreen(),
+      home: const CounterShell(),
       // On a wide screen a message floats over the menu, never over the
       // Pay buttons on the right.
       builder: (context, child) {

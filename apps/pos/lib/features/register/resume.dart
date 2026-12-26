@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 
+import '../shell/counter_navigator.dart';
 import 'cart.dart';
 import 'split_bill_screen.dart';
 
@@ -36,7 +37,7 @@ Future<void> addItemsTo(
     if (replace != true || !context.mounted) return;
   }
   ref.read(cartProvider.notifier).resume(order);
-  Navigator.of(context).popUntil((route) => route.isFirst);
+  backToRegister(context, ref);
 }
 
 void openSplitBill(BuildContext context, Order order) =>

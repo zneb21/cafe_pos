@@ -108,7 +108,7 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
   @override
   Widget build(BuildContext context) {
     final detail = ref.watch(orderDetailProvider(widget.orderId));
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(
         title: Text(
           detail.value == null
