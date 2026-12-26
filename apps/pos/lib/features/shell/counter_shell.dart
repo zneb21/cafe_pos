@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nahum_domain/nahum_domain.dart';
 import 'package:nahum_ui/nahum_ui.dart';
 
+import '../../common/forms.dart';
 import '../day/day_providers.dart';
 import '../history/history_screen.dart';
 import '../money/money_screen.dart';
@@ -87,7 +88,9 @@ class _CounterShellState extends ConsumerState<CounterShell> {
     WidgetsBinding.instance.scheduleFrame();
   }
 
-  void _go(CounterPlace place) {
+  Future<void> _go(CounterPlace place) async {
+    if (_watcher.unsaved && !await askToLeave(context)) return;
+    if (!mounted) return;
     final navigator = ref.read(counterNavigatorProvider).currentState!;
     if (place == CounterPlace.sell) {
       navigator.popUntil((r) => r.isFirst);
@@ -178,6 +181,10 @@ class _PlaceWatcher extends NavigatorObserver {
           .nonNulls
           .firstOrNull ??
       CounterPlace.sell;
+
+  /// Whether an open screen has something typed in it that would be lost.
+  bool get unsaved =>
+      _open.any((r) => r.popDisposition == RoutePopDisposition.doNotPop);
 
   void _changed() => onMoved(place);
 

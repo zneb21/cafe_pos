@@ -94,6 +94,35 @@ void main() {
     expect(find.text('Apply discount'), findsOneWidget);
   });
 
+  testWidgets('typing that is not saved is never lost to a stray tap', (
+    tester,
+  ) async {
+    await pumpRegister(tester, _ipad);
+    await openMenu(tester, 'Menu & prices');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Nahum Latte'));
+
+    // Nothing typed: no question.
+    await _tap(tester, find.text('Queue'));
+    expect(find.byType(QueueScreen), findsOneWidget);
+
+    await openMenu(tester, 'Menu & prices');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Nahum Latte'));
+    final price = find.widgetWithText(TextField, 'Price 1');
+    await _tap(tester, price);
+    await tester.enterText(price, '180');
+    await tester.pumpAndSettle();
+    for (final way in [find.text('Queue'), find.byType(BackButton)]) {
+      await _tap(tester, way);
+      await _tap(tester, find.text('Stay here'));
+      expect(find.text('180'), findsOneWidget);
+    }
+    await _tap(tester, find.text('Queue'));
+    await _tap(tester, find.text('Leave'));
+    expect(find.byType(QueueScreen), findsOneWidget);
+  });
+
   testWidgets('a phone has the bar along the bottom', (tester) async {
     await pumpRegister(tester, const Size(390, 844));
     await _tap(tester, find.text('Queue'));
