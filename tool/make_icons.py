@@ -57,6 +57,15 @@ for name, k in {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3,
     clear(int(192 * k), int(112 * k),
           RES / f'drawable-night-{name}/splash_emblem.png', (224, 138, 60))
 
+# Browsers and the iPad's Home Screen, which rounds the corners itself.
+WEB = ROOT / 'apps/pos/web'
+tile(64, WEB / 'favicon.png', 0.2)
+tile(180, WEB / 'icons/apple-touch-icon.png')
+for size in (192, 512):
+    tile(size, WEB / f'icons/Icon-{size}.png', 0.2)
+    tile(size, WEB / f'icons/Icon-maskable-{size}.png')
+clear(384, 384, WEB / 'icons/splash.png')
+
 # Windows: one .ico with every size it asks for.
 tmp = ROOT / 'build_icons'
 images = []

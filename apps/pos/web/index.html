@@ -1,46 +1,51 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
+  <!-- Filled in by the build. -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Café Nahum OS point of sale">
+  <title>Café Nahum</title>
+  <meta name="description" content="The point of sale of Café Nahum, on this device only.">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFF8E7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1E140E" media="(prefers-color-scheme: dark)">
 
-  <!-- iOS meta tags & icons -->
+  <!-- Opens without Safari's bars from the Home Screen. -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="nahum_pos">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Café Nahum">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>nahum_pos</title>
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body { height: 100%; margin: 0; background: #F8EBD3; overscroll-behavior: none; }
+    #splash { position: fixed; inset: 0; display: grid; place-items: center; }
+    #splash img { width: 160px; height: 160px; }
+    .save-file { border: 0; border-radius: 16px; padding: 24px; background: #FFF8E7; color: #1E140E; font: 17px system-ui, sans-serif; }
+    .save-file::backdrop { background: rgb(0 0 0 / 50%); }
+    .save-file p { margin: 0 0 20px; }
+    .save-file button { min-width: 112px; min-height: 48px; margin-right: 8px; border: 1px solid #8A2F08; border-radius: 24px; background: none; color: #8A2F08; font: inherit; }
+    .save-file button:last-child { background: #8A2F08; color: #FFF8E7; }
+    @media (prefers-color-scheme: dark) {
+      html, body { background: #1E140E; }
+      #splash img { filter: brightness(1.6); }
+    }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <div id="splash"><img src="icons/splash.png" alt="Café Nahum"></div>
+  <script>
+    addEventListener('flutter-first-frame', () => document.getElementById('splash').remove());
+    // Keeps the whole app on the device, so it opens without internet.
+    if ('serviceWorker' in navigator) {
+      addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+    }
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
