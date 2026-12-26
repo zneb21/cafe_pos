@@ -15,6 +15,7 @@ import 'package:nahum_pos/data/providers.dart';
 import 'package:nahum_pos/data/store/key_guard.dart';
 import 'package:nahum_pos/data/store/open_store.dart';
 import 'package:nahum_pos/data/store/protection.dart';
+import 'package:nahum_pos/data/store/windows_key_guard.dart';
 import 'package:nahum_pos/features/backup/backup_service.dart';
 import 'package:nahum_pos/features/recovery/recovery.dart';
 import 'package:sqlite3/sqlite3.dart' as sql;

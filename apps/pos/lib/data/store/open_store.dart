@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show QueryExecutor;
 import 'package:drift/native.dart';
 import 'package:nahum_data/nahum_data.dart';
 import 'package:path/path.dart' as p;
@@ -7,13 +9,6 @@ import 'package:sqlite3/sqlite3.dart' as sql;
 
 import '../problem_log.dart';
 import 'protection.dart';
-
-/// The database is encrypted and this device no longer has its key. The
-/// recovery code brings it back: [Protection.recoverKey], then open again.
-class StoreLocked implements Exception {
-  StoreLocked(this.protection);
-  final Protection protection;
-}
 
 const _dbName = 'cafe_nahum.sqlite';
 
@@ -157,6 +152,41 @@ Map<String, int> _counts(sql.Database db) => {
         db.select('SELECT count(*) FROM "${row['name']}"').single.values.first!
             as int,
 };
+
+/// A complete copy of [db] as an ordinary SQLite file.
+Future<Uint8List> plainCopy(PosDatabase db, Protection protection) async {
+  final temp = await Directory.systemTemp.createTemp('nahum-backup');
+  try {
+    final copy = File(p.join(temp.path, _dbName));
+    await db.copyTo(copy.path);
+    if (!await isPlainDatabase(copy)) {
+      // The backup is locked as a whole instead, so that it can be opened
+      // on another device.
+      decryptCopy(copy.path, await protection.databaseKey());
+    }
+    return await copy.readAsBytes();
+  } finally {
+    await temp.delete(recursive: true);
+  }
+}
+
+/// Opens a copy made by [plainCopy] for as long as [use] runs.
+Future<T> withCopy<T>(
+  Uint8List bytes,
+  Future<T> Function(QueryExecutor copy) use,
+) async {
+  final temp = await Directory.systemTemp.createTemp('nahum-restore');
+  try {
+    final file = File(p.join(temp.path, _dbName));
+    await file.writeAsBytes(bytes, flush: true);
+    return await use(NativeDatabase(file));
+  } finally {
+    await temp.delete(recursive: true);
+  }
+}
+
+/// An empty database that is never saved, for practising.
+Future<QueryExecutor> memoryStore() async => NativeDatabase.memory();
 
 /// Turns an encrypted copy into a plain database, to go inside a backup
 /// that is locked as a whole.

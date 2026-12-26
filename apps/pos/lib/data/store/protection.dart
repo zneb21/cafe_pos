@@ -5,6 +5,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 
 import '../problem_log.dart';
@@ -13,6 +14,13 @@ import 'key_guard.dart';
 /// A recovery code that does not open what it was tried on.
 class WrongCode implements Exception {
   const WrongCode();
+}
+
+/// The database is encrypted and this device no longer has its key. The
+/// recovery code brings it back: [Protection.recoverKey], then open again.
+class StoreLocked implements Exception {
+  StoreLocked(this.protection);
+  final Protection protection;
 }
 
 /// The café's key, and the recovery code that can always bring it back.
@@ -240,8 +248,9 @@ class Protection {
   // -------------------------------------------------------------- helpers
 
   /// Big files are worked on away from the screen, so it never freezes.
+  /// Browsers have no such place.
   static Future<Uint8List> _run(int size, Future<Uint8List> Function() work) =>
-      size > 512 * 1024 ? Isolate.run(work) : work();
+      !kIsWeb && size > 512 * 1024 ? Isolate.run(work) : work();
 
   static Future<Uint8List> _encrypt(Uint8List bytes, List<int> key) async =>
       (await _cipher.encrypt(bytes, secretKey: SecretKey(key))).concatenation();

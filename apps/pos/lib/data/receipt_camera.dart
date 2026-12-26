@@ -1,8 +1,8 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
 
+import 'device/device.dart' as device;
 import 'picture.dart';
 
 /// Takes a photo of a customer's payment receipt.
@@ -19,7 +19,7 @@ class DeviceReceiptCamera implements ReceiptCamera {
   const DeviceReceiptCamera();
 
   @override
-  bool get usesCamera => Platform.isAndroid || Platform.isIOS;
+  bool get usesCamera => device.hasCamera;
 
   @override
   Future<Uint8List?> take({int maxSide = 1600}) async {

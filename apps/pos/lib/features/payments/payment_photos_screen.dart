@@ -6,6 +6,7 @@ import 'package:nahum_ui/nahum_ui.dart';
 
 import '../../common/format.dart';
 import '../../data/providers.dart';
+import '../menu_admin/menu_photo.dart';
 import '../day/day_providers.dart';
 import 'payment_photos.dart';
 import '../../common/problem.dart';
@@ -204,7 +205,7 @@ class _PhotoTile extends ConsumerWidget {
                 child: ExcludeSemantics(
                   child: Hero(
                     tag: 'payment-photo-${entry.id}',
-                    child: _ReceiptImage(
+                    child: ReceiptImage(
                       fileName: entry.fileName,
                       cacheWidth: 480,
                     ),
@@ -298,7 +299,7 @@ class _PaymentPhotoViewerState extends ConsumerState<PaymentPhotoViewer> {
               maxScale: 5,
               child: Hero(
                 tag: 'payment-photo-${e.id}',
-                child: _ReceiptImage(fileName: e.fileName, fit: BoxFit.contain),
+                child: ReceiptImage(fileName: e.fileName, fit: BoxFit.contain),
               ),
             ),
           ),
@@ -354,8 +355,10 @@ class _PaymentPhotoViewerState extends ConsumerState<PaymentPhotoViewer> {
   }
 }
 
-class _ReceiptImage extends ConsumerWidget {
-  const _ReceiptImage({
+/// A kept receipt photo, or a mark that it cannot be shown.
+class ReceiptImage extends ConsumerWidget {
+  const ReceiptImage({
+    super.key,
     required this.fileName,
     this.fit = BoxFit.cover,
     this.cacheWidth,
@@ -367,15 +370,19 @@ class _ReceiptImage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final file = ref.watch(photoStoreProvider).fileFor(fileName);
-    return Image.file(
-      file,
+    final unreadable = ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: const Center(child: Icon(Icons.broken_image_outlined)),
+    );
+    final picture = ref.watch(pictureProvider(fileName));
+    if (picture.hasError) return unreadable;
+    final bytes = picture.value;
+    if (bytes == null) return const SizedBox.expand();
+    return Image.memory(
+      bytes,
       fit: fit,
       cacheWidth: cacheWidth,
-      errorBuilder: (context, _, _) => ColoredBox(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        child: const Center(child: Icon(Icons.broken_image_outlined)),
-      ),
+      errorBuilder: (_, _, _) => unreadable,
     );
   }
 }

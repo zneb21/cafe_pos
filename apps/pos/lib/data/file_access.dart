@@ -1,8 +1,9 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'device/device.dart' as device;
 
 /// Saving files the owner chooses where to keep (a folder, SD card, USB
 /// drive) and opening one back. Nothing is sent anywhere.
@@ -23,7 +24,7 @@ class DeviceFileAccess implements FileAccess {
   const DeviceFileAccess();
 
   @override
-  bool get canPickFolder => Platform.isWindows || Platform.isLinux;
+  bool get canPickFolder => device.canPickFolder;
 
   @override
   Future<String?> pickFolder() async => (await FilePicker.pickDirectory(
@@ -31,19 +32,8 @@ class DeviceFileAccess implements FileAccess {
   ))?.toFilePath();
 
   @override
-  Future<bool> save(
-    String fileName,
-    Uint8List bytes, {
-    String? mimeType,
-  }) async {
-    final uri = await FilePicker.saveFile(
-      fileName: fileName,
-      bytes: bytes,
-      mimeType: mimeType ?? 'application/octet-stream',
-      dialogTitle: 'Save $fileName',
-    );
-    return uri != null;
-  }
+  Future<bool> save(String fileName, Uint8List bytes, {String? mimeType}) =>
+      device.saveFile(fileName, bytes, mimeType ?? 'application/octet-stream');
 
   @override
   Future<({String name, Uint8List bytes})?> open({
