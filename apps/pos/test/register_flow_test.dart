@@ -7,9 +7,13 @@ import 'package:nahum_pos/app.dart';
 import 'support.dart';
 
 Future<void> openMenu(WidgetTester tester, String item) async {
-  await tester.tap(find.byTooltip('Menu'));
+  await tester.tap(find.text('More'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text(item));
+  // The bar has a few of the same names.
+  final place = find.text(item).last;
+  await tester.ensureVisible(place);
+  await tester.pumpAndSettle();
+  await tester.tap(place);
 }
 
 Future<TestPos> pumpRegister(WidgetTester tester, Size size) async {
@@ -145,7 +149,7 @@ void main() {
     tester,
   ) async {
     final pos = await pumpRegister(tester, const Size(1440, 900));
-    expect(find.byTooltip('Unpaid orders  ·  ₱220.00'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Unpaid, ')), findsNothing);
     await addCarbonara(tester);
 
     await tester.tap(find.text('Pay later'));
@@ -173,7 +177,7 @@ void main() {
     expect(unpaid.single.status, OrderStatus.unpaid);
 
     // The badge opens the list, grouped by customer.
-    await tester.tap(find.byTooltip('Unpaid orders  ·  ₱220.00'));
+    await tester.tap(find.text('Unpaid'));
     await tester.pumpAndSettle();
     expect(find.text('Ana'), findsOneWidget);
     expect(find.textContaining('Italian Carbonara'), findsOneWidget);
@@ -197,7 +201,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Unpaid orders  ·  ₱220.00'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Unpaid, ')), findsNothing);
   });
 
   testWidgets('cancelling pay later keeps the order on the register', (
@@ -231,7 +235,7 @@ void main() {
     await tester.tap(find.text('Save order'));
     await tester.pumpAndSettle();
     expect((await pos.db.unpaidOrders()).single.customerName, 'Ben');
-    expect(find.byTooltip('Unpaid orders  ·  ₱220.00'), findsOneWidget);
+    expect(find.bySemanticsLabel('Unpaid, 1 waiting'), findsOneWidget);
   });
 
   testWidgets('the gallery starts empty with a hint', (tester) async {

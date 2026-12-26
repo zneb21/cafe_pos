@@ -29,7 +29,7 @@ Future<void> _tapText(WidgetTester tester, String t) =>
     _tap(tester, find.text(t));
 
 Future<void> _open(WidgetTester tester, String entry) async {
-  await tester.tap(find.byTooltip('Menu'));
+  await tester.tap(find.text('More'));
   await tester.pumpAndSettle();
   await _tapText(tester, entry);
 }
@@ -218,7 +218,7 @@ void main() {
     final pos = TestPos();
     await fillService(pos);
     await pos.pump(tester, const Size(1440, 1000));
-    await _open(tester, 'Menu');
+    await _open(tester, 'Menu & prices');
     await _tapText(tester, 'Nahum Latte');
     await _tapText(tester, 'Set new prices for later');
     await _type(tester, 'Iced 16oz, now ₱175.00', '189');
@@ -229,7 +229,7 @@ void main() {
           ? find.text('Add a picture')
           : find.text('Take it off'),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).at(1),
     );
     await _tapText(tester, 'Milk');
     await _tapText(tester, 'Peanuts');
@@ -238,8 +238,7 @@ void main() {
     expect(find.textContaining('New prices Sat, Dec 12'), findsOneWidget);
     expect(pos.photos.files.keys.single, startsWith('menu'));
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await _tapText(tester, 'Sell');
     // Still today's price, and Ana is warned about.
     await _tapText(tester, 'Add name');
     await _type(tester, 'Name to call out', 'an');
@@ -311,7 +310,7 @@ void main() {
   ) async {
     final pos = TestPos();
     await pos.pump(tester, const Size(1000, 900));
-    await _open(tester, 'Menu');
+    await _open(tester, 'Menu & prices');
     pos.files.next = (
       name: 'menu.csv',
       bytes: Uint8List.fromList(

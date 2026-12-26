@@ -57,12 +57,12 @@ void main() {
     testWidgets('a new price shows on the register at once', (tester) async {
       final pos = TestPos();
       await pos.pump(tester, const Size(1440, 900));
-      await openMenu(tester, 'Menu');
+      await openMenu(tester, 'Menu & prices');
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Italian Carbonara'),
         300,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find.byType(Scrollable).at(1),
       );
       await tester.tap(find.text('Italian Carbonara'));
       await tester.pumpAndSettle();
@@ -70,7 +70,7 @@ void main() {
       await tester.enterText(find.widgetWithText(TextField, 'Price 1'), '250');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      await tester.pageBack();
+      await tester.tap(find.text('Sell'));
       await tester.pumpAndSettle();
 
       await addCarbonara(tester);

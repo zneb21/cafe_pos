@@ -39,11 +39,11 @@ void main() {
     await tester.tap(find.text('PWD'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextField, 'PWD ID number'),
+      find.widgetWithText(TextField, 'ID number (optional)'),
       'PWD-0912',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Name on the ID'),
+      find.widgetWithText(TextField, 'Name (optional)'),
       'Lola Cruz',
     );
     await tester.pumpAndSettle();
@@ -71,7 +71,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // The kitchen makes it and calls Lola.
-    await tester.tap(find.byTooltip('Orders queue  ·  1 to make, 0 ready'));
+    await tester.tap(find.text('Queue'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start making'));
     await tester.pumpAndSettle();

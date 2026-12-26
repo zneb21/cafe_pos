@@ -18,7 +18,7 @@ Future<void> _tapText(WidgetTester tester, String t) async {
 }
 
 Future<void> _open(WidgetTester tester, String entry) async {
-  await tester.tap(find.byTooltip('Menu'));
+  await tester.tap(find.text('More'));
   await tester.pumpAndSettle();
   await _tapText(tester, entry);
 }
@@ -146,7 +146,7 @@ void main() {
     await _tapText(tester, 'Next order');
 
     // Real customers and backups are not there.
-    await tester.tap(find.byTooltip('Menu'));
+    await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     expect(find.text('Backups'), findsNothing);
     await _tapText(tester, 'Customers');
@@ -158,14 +158,14 @@ void main() {
     await tester.scrollUntilVisible(
       find.textContaining('Works without the internet'),
       400,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).at(1),
     );
     expect(find.text('Recovery code'), findsNothing);
 
     // Locking still works, with a PIN anyone can read.
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Menu'));
+    await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     await _tapText(tester, 'Lock');
     expect(find.text('The practice password is 1234.'), findsOneWidget);

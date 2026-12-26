@@ -23,18 +23,13 @@ Future<void> _tapText(WidgetTester tester, String t) =>
     _tap(tester, find.text(t));
 
 Future<void> _open(WidgetTester tester, String entry) async {
-  await tester.tap(find.byTooltip('Menu'));
+  await tester.tap(find.text('More'));
   await tester.pumpAndSettle();
   await _tapText(tester, entry);
 }
 
 Future<void> _type(WidgetTester tester, String label, String text) async {
   await tester.enterText(find.widgetWithText(TextField, label).first, text);
-  await tester.pumpAndSettle();
-}
-
-Future<void> _back(WidgetTester tester) async {
-  await tester.pageBack();
   await tester.pumpAndSettle();
 }
 
@@ -194,8 +189,7 @@ void main() {
     // 500 voucher and 500 cake deposit from before, and this one.
     var s = await _money(pos, cash: 100, held: 1100);
     expect(s.sales, Money.zero);
-    await _back(tester);
-    await _back(tester);
+    await _tapText(tester, 'Sell');
 
     await _tapText(tester, 'Nahum Latte');
     await _tapText(tester, 'Add  ·  ₱175.00');
@@ -285,7 +279,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Foodpanda'),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).at(1),
     );
     await _tapText(tester, 'Foodpanda');
     await _type(tester, 'Prices are higher by', '20');
@@ -297,7 +291,7 @@ void main() {
         matching: find.text('Save'),
       ),
     );
-    await _back(tester);
+    await _tapText(tester, 'Sell');
 
     await _tapText(tester, 'Nahum Latte');
     await _tapText(tester, 'Add  ·  ₱175.00');

@@ -81,10 +81,10 @@ void main() {
     await pos.pump(tester, const Size(1280, 900));
 
     // Cashiers do not see the Activity screen.
-    await tester.tap(find.byTooltip('Menu'));
+    await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     expect(find.text('Activity'), findsNothing);
-    await tester.tap(find.text('Orders'));
+    await tester.tap(find.text('Orders').last);
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Order #1'));
     await tester.pumpAndSettle();

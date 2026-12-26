@@ -137,6 +137,9 @@ void main() {
     expect(find.text('Pay out'), findsNothing);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    // Then the list of places.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Reopen the day'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Reopen'));

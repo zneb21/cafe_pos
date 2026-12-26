@@ -24,7 +24,7 @@ const _size = String.fromEnvironment('SIZE');
 const _text = int.fromEnvironment('TEXT', defaultValue: 100);
 
 Future<void> _menu(WidgetTester tester, String entry) async {
-  await tester.tap(find.byTooltip('Menu'));
+  await tester.tap(find.text('More'));
   await tester.pumpAndSettle();
   // The panel is on top of a category with the same name.
   final item = find.text(entry).last;
@@ -120,15 +120,24 @@ void main() {
       'Reports',
       'Expenses',
       'Activity',
-      'Menu',
       'Staff',
       'Settings',
       'Backups',
       'Close the day',
-      'Lock',
     ])
       m.toLowerCase().replaceAll(' ', '_'): (t, p) => _menu(t, m),
+    'lock': (t, p) => _menu(t, 'Lock'),
     'stock': (t, p) => _menu(t, 'Stock'),
+    'discount': (t, p) async {
+      await _fill(t);
+      final view = find.textContaining('View order');
+      if (view.evaluate().isNotEmpty) {
+        await t.tap(view);
+        await t.pumpAndSettle();
+      }
+      await t.tap(find.text('Discount'));
+      await t.pumpAndSettle();
+    },
     for (final (name, tooltip, entry) in const [
       ('stock_use', 'More', 'Where it went'),
       ('suppliers', 'More', 'Suppliers'),
@@ -182,7 +191,7 @@ void main() {
       await t.pumpAndSettle();
     },
     'more': (t, p) async {
-      await t.tap(find.byTooltip('Menu'));
+      await t.tap(find.text('More'));
       await t.pumpAndSettle();
     },
     'regular': (t, p) async {
@@ -263,7 +272,7 @@ void main() {
       await t.scrollUntilVisible(
         find.text('Delivery apps'),
         300,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find.byType(Scrollable).at(1),
       );
     },
     'help': (t, p) => _menu(t, 'Help'),
@@ -332,7 +341,7 @@ void main() {
       await t.tap(find.text('Count bills and coins'));
       await t.pumpAndSettle();
     },
-    'menu_admin': (t, p) => _menu(t, 'Menu'),
+    'menu_admin': (t, p) => _menu(t, 'Menu & prices'),
     'item': (t, p) => _item(t),
     'item_low': (t, p) async {
       await _item(t);
@@ -356,7 +365,7 @@ void main() {
           'Extras,Water,,25\nExtras,Ice,,free\n',
         ),
       );
-      await _menu(t, 'Menu');
+      await _menu(t, 'Menu & prices');
       await t.tap(find.byTooltip('More'));
       await t.pumpAndSettle();
       await t.tap(find.text('Load a spreadsheet'));
@@ -398,7 +407,7 @@ Future<void> _show(WidgetTester t, String text) async {
     await t.scrollUntilVisible(
       f,
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).at(1),
     );
   }
   await t.ensureVisible(f.last);
@@ -413,7 +422,7 @@ Future<void> _month(WidgetTester t) async {
 }
 
 Future<void> _item(WidgetTester t) async {
-  await _menu(t, 'Menu');
+  await _menu(t, 'Menu & prices');
   await t.tap(find.text('Nahum Latte').last);
   await t.pumpAndSettle();
 }
@@ -439,6 +448,8 @@ Future<void> _pick(WidgetTester t, String name) async {
 }
 
 Future<void> _fill(WidgetTester t) async {
+  await t.tap(find.text('Nahum House Blends').first);
+  await t.pumpAndSettle();
   await t.tap(find.bySemanticsLabel(RegExp('^Add Nahum Latte, Iced 16oz')));
   await t.tap(find.bySemanticsLabel(RegExp('^Add Nahum Latte, Iced 16oz')));
   await t.tap(find.bySemanticsLabel(RegExp('^Add Dark Mocha, Hot 12oz')));

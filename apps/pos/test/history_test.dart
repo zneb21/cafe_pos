@@ -61,7 +61,8 @@ void main() {
     expect(find.text('Order #3  ·  11:09 AM  ·  Ana'), findsOneWidget);
     expect(find.text('Paid  ·  Cash'), findsOneWidget);
     expect(find.text('Paid  ·  GCash'), findsOneWidget);
-    expect(find.text('Unpaid'), findsOneWidget);
+    // On the order, and in the bar.
+    expect(find.text('Unpaid'), findsNWidgets(2));
     final top = tester.getTopLeft(find.textContaining('Order #3'));
     final bottom = tester.getTopLeft(find.textContaining('Order #1'));
     expect(top.dy, lessThan(bottom.dy));
@@ -84,7 +85,8 @@ void main() {
     final pos = await seeded(tester);
     await tester.tap(find.textContaining('Order #3'));
     await tester.pumpAndSettle();
-    expect(find.text('Unpaid'), findsOneWidget);
+    // On the order, and in the bar.
+    expect(find.text('Unpaid'), findsNWidgets(2));
     await tester.tap(find.text('Pay  ·  ₱220.00'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Complete sale'));
