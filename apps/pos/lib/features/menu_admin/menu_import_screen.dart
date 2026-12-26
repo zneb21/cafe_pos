@@ -97,7 +97,7 @@ class _MenuImportScreenState extends ConsumerState<MenuImportScreen> {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     if (menu == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const NahumPage(body: Center(child: CircularProgressIndicator()));
     }
     final result = importMenu(menu, widget.words);
     final changes = menuChanges(menu, result.menu);

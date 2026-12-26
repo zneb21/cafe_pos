@@ -15,9 +15,9 @@ class AddonGroupsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final menu = ref.watch(menuProvider).value;
     final text = Theme.of(context).textTheme;
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Add-ons')),
-      floatingActionButton: FloatingActionButton.extended(
+      addButton: FloatingActionButton.extended(
         onPressed: () => _edit(context, null),
         icon: const Icon(Icons.add),
         label: const Text('Add group'),
@@ -25,8 +25,8 @@ class AddonGroupsScreen extends ConsumerWidget {
       body: menu == null
           ? const Center(child: CircularProgressIndicator())
           : Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
+              child: PaperSheet(
+                maxWidth: 760,
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(
                     NahumSpace.md,

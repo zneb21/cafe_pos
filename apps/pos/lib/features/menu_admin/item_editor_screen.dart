@@ -215,10 +215,10 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     if (menu == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const NahumPage(body: Center(child: CircularProgressIndicator()));
     }
     const gap = SizedBox(height: NahumSpace.lg);
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(
         title: Text(_item == null ? 'Add item' : 'Edit ${_item!.name}'),
         actions: [
@@ -232,8 +232,8 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
         ],
       ),
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
+        child: PaperSheet(
+          maxWidth: 760,
           child: ListView(
             padding: const EdgeInsets.all(NahumSpace.md),
             children: [
