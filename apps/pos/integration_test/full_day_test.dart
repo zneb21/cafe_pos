@@ -231,7 +231,6 @@ void main() {
     await _wait(tester, find.text('₱175.00'));
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await _tapText(tester, 'Open the menu');
     await _tapText(tester, 'Backups');
     await _tapText(tester, 'Back up now');
     final saving = DateTime.now().add(const Duration(seconds: 60));
