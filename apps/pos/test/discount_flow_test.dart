@@ -16,9 +16,12 @@ void main() {
   }
 
   Future<void> fillHolder(WidgetTester tester, String id, String name) async {
-    await tester.enterText(find.widgetWithText(TextField, 'SC ID number'), id);
     await tester.enterText(
-      find.widgetWithText(TextField, 'Name on the ID'),
+      find.widgetWithText(TextField, 'ID number (optional)'),
+      id,
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Name (optional)'),
       name,
     );
     await tester.pumpAndSettle();
@@ -33,7 +36,6 @@ void main() {
     await tester.tap(find.text('Discount'));
     await tester.pumpAndSettle();
     final apply = find.widgetWithText(FilledButton, 'Apply discount');
-    expect(tester.widget<FilledButton>(apply).onPressed, isNull);
     await fillHolder(tester, 'SC-0457', 'Remedios Cruz');
     // 220 → 196.43 without VAT → less 39.29 = 157.14.
     expect(find.text('₱157.14'), findsOneWidget);
@@ -59,7 +61,7 @@ void main() {
     expect(d.holders.single.idNumber, 'SC-0457');
     final log = await pos.db.auditLogOn(DateTime(2026, 12, 11));
     expect(log.single.action, AuditAction.discountGiven);
-    expect(log.single.detail, 'Order #1: SC SC-0457, Remedios Cruz');
+    expect(log.single.detail, 'Order #1: SC ID No. SC-0457  ·  Remedios Cruz');
     expect(log.single.amount, const Money(6286));
 
     await tester.tap(find.text('Write the receipt'));
@@ -87,27 +89,18 @@ void main() {
     expect(find.text('Pay  ·  ₱817.14'), findsOneWidget);
   });
 
-  testWidgets('a promo needs a reason and can be removed', (tester) async {
+  testWidgets('a promo needs only how much, and can be removed', (
+    tester,
+  ) async {
     await pumpRegister(tester, const Size(1440, 900));
     await addCarbonara(tester);
     await tester.tap(find.text('Discount'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Promo / other'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, 'Percent off'), '10');
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Apply discount'),
-          )
-          .onPressed,
-      isNull,
-    );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Reason'),
-      'Opening week',
-    );
+    final apply = find.widgetWithText(FilledButton, 'Apply discount');
+    expect(tester.widget<FilledButton>(apply).onPressed, isNull);
+    await tester.tap(find.text('10%'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Apply discount'));
     await tester.pumpAndSettle();
@@ -119,5 +112,25 @@ void main() {
     await tester.tap(find.text('Remove discount'));
     await tester.pumpAndSettle();
     expect(find.text('Pay  ·  ₱220.00'), findsOneWidget);
+  });
+
+  testWidgets('a senior discount goes through without ID or name', (
+    tester,
+  ) async {
+    final pos = await pumpRegister(tester, const Size(1180, 820));
+    await addCarbonara(tester);
+    await tester.tap(find.text('Discount'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply discount'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pay  ·  ₱157.14'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Complete sale'));
+    await tester.pumpAndSettle();
+    // Read back from the database as well.
+    final order = (await pos.db.ordersOn(DateTime(2026, 12, 11))).single;
+    expect(order.total, const Money(15714));
+    final holder = (order.discount! as StatutoryDiscount).holders.single;
+    expect((holder.idNumber, holder.name), ('', ''));
   });
 }

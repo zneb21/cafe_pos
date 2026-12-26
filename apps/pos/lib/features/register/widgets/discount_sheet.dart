@@ -29,6 +29,7 @@ Future<DiscountResult?> showDiscountSheet(
   return showModalBottomSheet<DiscountResult>(
     context: context,
     isScrollControlled: true,
+    useRootNavigator: true,
     useSafeArea: true,
     constraints: const BoxConstraints(maxWidth: 600),
     builder: (_) =>
@@ -49,8 +50,6 @@ class _HolderFields {
   SpecialDiscountType type;
   final TextEditingController id;
   final TextEditingController name;
-
-  bool get filled => id.text.trim().isNotEmpty && name.text.trim().isNotEmpty;
 
   DiscountHolder build() =>
       DiscountHolder(type: type, idNumber: id.text, name: name.text);
@@ -147,7 +146,6 @@ class _DiscountSheetState extends State<_DiscountSheet> {
   OrderDiscount? get _discount {
     try {
       if (_kind == _Kind.statutory) {
-        if (!_holders.every((h) => h.filled)) return null;
         if (_basis == _Basis.items && _items.isEmpty) return null;
         return StatutoryDiscount(
           holders: [for (final h in _holders) h.build()],
@@ -215,7 +213,11 @@ class _DiscountSheetState extends State<_DiscountSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    discount == null ? 'Fill in the details' : 'Takes off',
+                    discount != null
+                        ? 'Takes off'
+                        : _kind == _Kind.statutory
+                        ? 'Tick the items that are theirs'
+                        : 'How much off?',
                     style: text.titleMedium,
                   ),
                 ),
@@ -239,7 +241,8 @@ class _DiscountSheetState extends State<_DiscountSheet> {
             FilledButton(
               onPressed: discount == null
                   ? null
-                  : () => Navigator.pop(context, DiscountResult(discount)),
+                  : () => // Read again: the ID, name and reason may have been typed since.
+                        Navigator.pop(context, DiscountResult(_discount)),
               child: const Text('Apply discount'),
             ),
             if (widget.current != null) ...[
@@ -291,19 +294,39 @@ class _DiscountSheetState extends State<_DiscountSheet> {
           ],
         ),
         const SizedBox(height: NahumSpace.sm),
-        TextField(
-          controller: h.id,
-          decoration: InputDecoration(labelText: '${h.type.code} ID number'),
-          onChanged: (_) => setState(() {}),
-        ),
-        const SizedBox(height: NahumSpace.sm),
-        TextField(
-          controller: h.name,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Name on the ID'),
-          onChanged: (_) => setState(() {}),
+        LayoutBuilder(
+          builder: (context, box) {
+            final fields = [
+              TextField(
+                controller: h.id,
+                decoration: const InputDecoration(
+                  labelText: 'ID number (optional)',
+                ),
+              ),
+              TextField(
+                controller: h.name,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Name (optional)'),
+              ),
+            ];
+            final scale = MediaQuery.textScalerOf(context).scale(1);
+            return box.maxWidth < 440 * scale
+                ? Column(spacing: NahumSpace.sm, children: fields)
+                : Row(
+                    spacing: NahumSpace.sm,
+                    children: [for (final f in fields) Expanded(child: f)],
+                  );
+          },
         ),
       ],
+      const SizedBox(height: NahumSpace.xs),
+      Text(
+        'You can skip these. The BIR may ask for them later, so write them '
+        'in the booklet when you can.',
+        style: text.bodySmall!.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
@@ -411,6 +434,23 @@ class _DiscountSheetState extends State<_DiscountSheet> {
         ],
       ),
       const SizedBox(height: NahumSpace.md),
+      Wrap(
+        spacing: NahumSpace.sm,
+        runSpacing: NahumSpace.sm,
+        children: [
+          for (final p in const [5, 10, 15, 20, 50])
+            ChoiceChip(
+              label: Text('$p%'),
+              selected: _percent && double.tryParse(_value.text) == p,
+              showCheckmark: false,
+              onSelected: (_) => setState(() {
+                _percent = true;
+                _value.text = '$p';
+              }),
+            ),
+        ],
+      ),
+      const SizedBox(height: NahumSpace.md),
       Row(
         children: [
           Expanded(
@@ -447,10 +487,9 @@ class _DiscountSheetState extends State<_DiscountSheet> {
         controller: _reason,
         textCapitalization: TextCapitalization.sentences,
         decoration: const InputDecoration(
-          labelText: 'Reason',
+          labelText: 'Reason (optional)',
           hintText: 'e.g. Opening week promo',
         ),
-        onChanged: (_) => setState(() {}),
       ),
     ];
   }

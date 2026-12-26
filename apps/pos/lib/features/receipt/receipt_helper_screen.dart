@@ -44,7 +44,7 @@ class ReceiptHelperScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final info = ref.watch(receiptInfoProvider(orderId));
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Write the receipt')),
       body: info.when(
         data: (i) => i == null
@@ -72,8 +72,8 @@ class _Helper extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(NahumSpace.md),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
+        child: PaperSheet(
+          maxWidth: 520,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -203,13 +203,11 @@ class _ReceiptCard extends ConsumerWidget {
             if (discount is StatutoryDiscount) ...[
               const SizedBox(height: NahumSpace.sm),
               for (final h in discount.holders)
-                Text(
-                  '${h.type.code} ID No. ${h.idNumber}  ·  ${h.name}',
-                  style: text.bodyLarge,
-                ),
+                Text(h.label, style: text.bodyLarge),
             ],
             if (discount is ManualDiscount)
-              Text('Reason: ${discount.reason}', style: text.bodyMedium),
+              if (discount.reason.isNotEmpty)
+                Text('Reason: ${discount.reason}', style: text.bodyMedium),
             if (order.payments.isNotEmpty) ...[
               const SizedBox(height: NahumSpace.sm),
               for (final p in order.payments) ...[

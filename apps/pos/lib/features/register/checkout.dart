@@ -187,9 +187,9 @@ class Checkout {
     if (d == null) return;
     final what = switch (d) {
       final StatutoryDiscount s => [
-        for (final h in s.holders) '${h.type.code} ${h.idNumber}, ${h.name}',
+        for (final h in s.holders) h.label,
       ].join('; '),
-      final ManualDiscount m => '${m.kind.label}: ${m.reason}',
+      final ManualDiscount m => m.label,
     };
     await _ref
         .read(auditProvider)
