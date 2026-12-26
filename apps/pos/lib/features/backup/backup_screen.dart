@@ -112,13 +112,13 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final status = ref.watch(backupStatusProvider).value;
     final automatic = ref.watch(automaticBackupsProvider).value ?? const [];
     final muted = text.bodyMedium!.copyWith(color: scheme.onSurfaceVariant);
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Backups')),
       body: AbsorbPointer(
         absorbing: _busy,
         child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+          child: PaperSheet(
+            maxWidth: 760,
             child: ListView(
               padding: const EdgeInsets.all(NahumSpace.md),
               children: [

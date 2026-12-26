@@ -39,7 +39,7 @@ class FormPage extends StatelessWidget {
     required this.children,
     this.actions = const [],
     this.bottom,
-    this.maxWidth = 640,
+    this.maxWidth = 760,
   });
 
   final String title;
@@ -49,11 +49,11 @@ class FormPage extends StatelessWidget {
   final double maxWidth;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => NahumPage(
     appBar: AppBar(title: Text(title), actions: actions),
     body: Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
+      child: PaperSheet(
+        maxWidth: maxWidth,
         child: Column(
           children: [
             Expanded(

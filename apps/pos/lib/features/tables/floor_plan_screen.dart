@@ -17,9 +17,9 @@ class FloorPlanScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final statuses = ref.watch(tableStatusesProvider);
     final text = Theme.of(context).textTheme;
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Floor plan')),
-      floatingActionButton: FloatingActionButton.extended(
+      addButton: FloatingActionButton.extended(
         onPressed: () => _edit(context, ref, null),
         icon: const Icon(Icons.add),
         label: const Text('Add table'),
@@ -33,8 +33,8 @@ class FloorPlanScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(tableStatusesProvider),
         ),
         data: (all) => Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+          child: PaperSheet(
+            maxWidth: 760,
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
                 NahumSpace.md,

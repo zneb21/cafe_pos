@@ -20,11 +20,11 @@ class CashHistoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final counts = ref.watch(cashCountsProvider);
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Over and short')),
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
+        child: PaperSheet(
+          maxWidth: 760,
           child: counts.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, s) => LoadProblem(

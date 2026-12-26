@@ -144,7 +144,7 @@ class _HoursScreenState extends ConsumerState<HoursScreen> {
 
     return FormPage(
       title: 'Time clock',
-      maxWidth: 720,
+      maxWidth: 860,
       children: [
         if (open.hasError)
           LoadProblem(

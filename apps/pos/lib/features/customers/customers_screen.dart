@@ -36,7 +36,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
   @override
   Widget build(BuildContext context) {
     final customers = ref.watch(customersProvider);
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(
         title: const Text('Customers'),
         actions: [
@@ -47,7 +47,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      addButton: FloatingActionButton.extended(
         onPressed: () => _open(const CustomerEditor()),
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Add a regular'),
@@ -78,8 +78,8 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
+      child: PaperSheet(
+        maxWidth: 860,
         child: Column(
           children: [
             Padding(

@@ -96,7 +96,7 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
     final told = ref.watch(storyProvider(key));
     final today = choice.today();
     final thisMonth = day.year == today.year && day.month == today.month;
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(
         title: const Text('Story'),
         actions: [

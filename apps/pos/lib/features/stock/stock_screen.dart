@@ -56,7 +56,7 @@ class StockScreen extends ConsumerWidget {
     void open(Widget screen) => Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => screen));
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(
         title: const Text('Stock'),
         actions: [
@@ -89,7 +89,7 @@ class StockScreen extends ConsumerWidget {
           const SizedBox(width: NahumSpace.sm),
         ],
       ),
-      floatingActionButton: owner
+      addButton: owner
           ? FloatingActionButton.extended(
               onPressed: () => open(const IngredientScreen()),
               icon: const Icon(Icons.add),
@@ -148,8 +148,8 @@ class _Shelf extends StatelessWidget {
         if (i.batch?.parts.isNotEmpty ?? false) i,
     ];
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
+      child: PaperSheet(
+        maxWidth: 860,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             NahumSpace.md,

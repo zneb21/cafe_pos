@@ -13,9 +13,9 @@ class StaffScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final staff = ref.watch(allStaffProvider);
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('Staff')),
-      floatingActionButton: FloatingActionButton.extended(
+      addButton: FloatingActionButton.extended(
         onPressed: () => showDialog<void>(
           context: context,
           builder: (_) => const StaffDialog(),
@@ -26,7 +26,7 @@ class StaffScreen extends ConsumerWidget {
       body: staff.when(
         data: (list) => Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
                 NahumSpace.md,

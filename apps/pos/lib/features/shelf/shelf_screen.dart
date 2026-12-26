@@ -62,7 +62,7 @@ class ShelfScreen extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     return FormPage(
       title: 'Beans & books',
-      maxWidth: 720,
+      maxWidth: 860,
       bottom: FilledButton.icon(
         onPressed: () => _edit(context),
         icon: const Icon(Icons.add),

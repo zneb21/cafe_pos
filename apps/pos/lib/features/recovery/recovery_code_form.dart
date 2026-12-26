@@ -116,8 +116,8 @@ class RecoveryOffer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
+      child: PaperSheet(
+        maxWidth: 560,
         child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.all(NahumSpace.lg),
@@ -148,11 +148,11 @@ class NewRecoveryCodeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return NahumPage(
       appBar: AppBar(title: const Text('New recovery code')),
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
+        child: PaperSheet(
+          maxWidth: 560,
           child: ListView(
             padding: const EdgeInsets.all(NahumSpace.lg),
             children: [
